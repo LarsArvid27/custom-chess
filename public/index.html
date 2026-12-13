@@ -45,13 +45,13 @@ button{font:inherit;touch-action:manipulation;color:inherit}
 .prof{display:flex;align-items:center;gap:10px;flex:1;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-height:48px}
 .av{width:48px;height:48px;border-radius:12px;background:var(--lt);display:grid;place-items:center;border:3px solid #8b8380;flex:none}
 .av .pc{width:40px;height:40px}
-.pn{display:grid;line-height:1.15}.pn b{font:800 17px/1.1 Rubik,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn small{color:var(--mute);font-size:13px}
+.pn{display:grid;line-height:1.15}.pn b{font:800 17px/1.1 Rubik,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn small{color:var(--mute);font-size:13px}.pn .xpb{display:block;width:84px;height:5px;margin-top:3px;border-radius:3px;background:#12040a;overflow:hidden}.pn .xpb i{display:block;height:100%;background:var(--gold)}
 .coins{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;border-radius:999px;background:#12040a;border:1px solid var(--line);font:800 17px Rubik,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .coins .plus{width:30px;height:30px;border-radius:50%;border:0;background:#3fbf5a;color:#fff;font:900 20px/1 Rubik,sans-serif;cursor:pointer}
 .coin{width:22px;height:22px;flex:none}
 .ibtn{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
 .ibtn svg{width:26px;height:26px}
-@media(max-width:380px){.pn small{display:none}.coins{font-size:15px}}
+@media(max-width:380px){.pn small,.pn .xpb{display:none}.coins{font-size:15px}}
 </style>
 <header class="top" id="top"></header>
 
@@ -210,6 +210,12 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .tray .bart{width:28px;height:28px}
 .stk{position:absolute;left:6px;bottom:calc(100% - 6px);width:84px;height:84px;z-index:5;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .stk .stks{width:100%;height:100%}
+.pop.xp{top:23%;color:#bfe6ff;border-color:#6fa6cf}
+.lvl .xpbar{height:10px;border-radius:5px;background:#12040a;overflow:hidden;margin:4px 0 8px}.lvl .xpbar i{display:block;height:100%;background:var(--gold)}
+.road{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:8px 0}.road.few{grid-template-columns:repeat(auto-fit,90px);justify-content:center}
+.road .ri{display:grid;justify-items:center;gap:2px;padding:6px 4px;border-radius:10px;background:#12040a;border:1px solid var(--line);opacity:.55;text-align:center}
+.road .ri.got{opacity:1;border-color:var(--gold)}.road .ri .sw8{width:40px;height:40px;display:grid;place-items:center}.road .ri .sw8 svg{width:100%;height:100%}
+.road .ri small{color:var(--mute);font-size:11px}.road .ri b{font-size:12px;line-height:1.1}
 .stk.pop{animation:stkpop 2.6s ease-out forwards}
 @keyframes stkpop{0%{transform:scale(.2) rotate(-12deg);opacity:0}12%{transform:scale(1.15) rotate(4deg);opacity:1}20%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(.9) translateY(-8px);opacity:0}}
 .stks{display:block;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)}
@@ -838,6 +844,19 @@ const ORDER=['K','Q','R','B','N','G','S','P'];
 const AB={leap:{n:'Leap',d:'Move one non-knight piece like a knight, to an empty square (no capture). This is your move.'},swap:{n:'Swap',d:'Swap the places of two of your pieces. This is your move.'},freeze:{n:'Freeze',d:'Freeze an enemy piece (not the king) for their next turn. Free: you still move.'}};
 let BUDGET=42,OPMAX=1;const AB_COST=2,PLACE_MS=60000,NM=['White','Black'],FILES='abcdefgh',KEY='customChess.setups.v1',PKEY='customChess.profile.v1';
 const CLOCK=300000,WIN_COINS=10,WIN_CAP=3,DAILY=[20,30,40,50,60,80,100,200];
+/* Levels: playing earns XP, and each new level unlocks pieces or an ability for free.
+   FIRST VERSION: the XP numbers, the level curve and the unlock order are guesses for Lars to tune.
+   The server uses this same code (tools/build-server.mjs); keep the SQL numbers in schema.sql the same. */
+const START_INV={P:8,R:2,N:2,B:2,Q:1,G:1,S:1},START_AB=['leap'];
+const XP={botWin:20,botGame:5,botDuel:20,botDay:600,onWin:30,onGame:10,onDuel:30};
+const UNLOCKS=[{ab:'swap'},{t:'S'},{t:'G'},{ab:'freeze'},{t:'N'},{t:'S'},{t:'B'},{t:'R'},{t:'Q'},{t:'G'},{t:'S',n:2},{t:'N'},{t:'B'},{t:'G'},{t:'S',n:2},{t:'R'},{t:'N'},{t:'B'},{t:'S',n:2}];
+const xpFor=l=>50+25*l;
+function lvlOf(xp){let l=1,x=Math.max(0,Math.floor(Number(xp)||0));while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,in:x,need:xpFor(l)}}
+const unlockAt=i=>i+2;
+function lvlOwn(xp,inv,abil){const l=lvlOf(xp).l,o={...START_INV},a=[...START_AB];
+  UNLOCKS.forEach((u,i)=>{if(unlockAt(i)>l)return;if(u.ab){if(!a.includes(u.ab))a.push(u.ab)}else o[u.t]=(o[u.t]||0)+(u.n||1)});
+  for(const t in inv||{})o[t]=Math.max(o[t]||0,Number(inv[t])||0);for(const k of abil||[])if(!a.includes(k))a.push(k);
+  return{inv:o,abil:a}}
 const LV={1:{d:1,mist:.35,n:'easy'},2:{d:2,mist:.1,n:'medium'},3:{d:3,mist:0,n:'hard'}};
 const BV={K:1000,Q:9,R:5,B:3,N:3,G:3,S:2,P:1};
 /*@end*/
@@ -891,7 +910,11 @@ function movesOf(b,s,fz,x){const o=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){c
 function inCheck(b,s,fz){let k;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(p&&p.t==='K'&&p.s===s)k=[r,c]}return!!k&&movesOf(b,s^1,fz).some(m=>m[2]===k[0]&&m[3]===k[1])}
 const cost=st=>st.pieces.reduce((a,p)=>a+PC[p.t].v,0)+st.abil.length*AB_COST;
 /*@end*/
-const owned=t=>t==='K'?1:((S&&S.prof.inv&&S.prof.inv[t])||0),ownsAb=k=>!!(S&&S.prof.abil&&S.prof.abil.includes(k));
+const mine=()=>lvlOwn(S.prof.xp,S.prof.inv,S.prof.abil),owned=t=>t==='K'?1:(mine().inv[t]||0),ownsAb=k=>mine().abil.includes(k);
+const myLvl=()=>lvlOf(S.prof.xp).l;
+/* The next level that unlocks this piece or ability (0 = none left). */
+function nextUnlock(x){const l=myLvl(),i=UNLOCKS.findIndex((u,i)=>unlockAt(i)>l&&(u.t===x||u.ab===x));return i<0?0:unlockAt(i)}
+const unlockName=u=>u.ab?AB[u.ab].n:`${u.n>1?u.n+' ':''}${u.n>1?PC[u.t].n+'s':PC[u.t].n}`;
 const plural=(n,t)=>PC[t].n.toLowerCase()+(n===1?'':'s');
 function errs(st){
   const e=[],k=st.pieces.filter(p=>p.t==='K').length,u=cost(st);
@@ -921,9 +944,8 @@ function botArmy(){
 
 
 let S,tick=null,drag=null,ghost=null,lastDrag=0;
-const NET={on:false,sb:null,user:null,admin:false,offers:null,win:-1,duel:null,t:{}};
-const START_INV={P:8,R:2,N:2,B:2,Q:1,G:1,S:1};
-const PROF0={sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,shop:{w:-1,b:[0,0,0,0]},gm:'normal',bot:'waddles',name:'Player',avatar:'G',coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null};
+const NET={on:false,sb:null,user:null,admin:false,duel:null,t:{}};
+const PROF0={sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,xp:0,xDay:'',xN:0,gm:'normal',bot:'waddles',name:'Player',avatar:'G',coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null};
 function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object')return{...PROF0,...v}}catch(e){}return{...PROF0}}
 function saveProf(){try{localStorage.setItem(PKEY,JSON.stringify(S.prof))}catch(e){}netSaveProf()}
 const TABS=['shop','deck','home','bots','friends'];
@@ -1151,7 +1173,7 @@ function vBotSheet(){
 
 /* ===== Top bar and tab bar ===== */
 function vTop(){const p=S.prof;
-  return `<button class="prof" data-a="sheet" data-v="profile" aria-label="Profile"><span class="av">${pz(p.avatar,0)}</span><span class="pn"><b>${esc(p.name)}</b><small>${p.wins} ${p.wins===1?'win':'wins'} from ${p.games} ${p.games===1?'game':'games'}</small></span></button>
+  return `<button class="prof" data-a="sheet" data-v="profile" aria-label="Profile"><span class="av">${pz(p.avatar,0)}</span><span class="pn"><b>${esc(p.name)}</b><small>Level ${lvlOf(p.xp).l}</small><i class="xpb"><i style="width:${Math.round(lvlOf(p.xp).in/lvlOf(p.xp).need*100)}%"></i></i></span></button>
 <span class="coins">${COIN}${fmt(p.coins)}<button class="plus" data-a="tab" data-v="shop" data-st="coins" aria-label="Buy coins">+</button></span>
 <button class="ibtn" data-a="sheet" data-v="settings" aria-label="Settings">${icon('gear','width:26px;height:26px;margin:0')}</button>`}
 function vNav(){const L=[['shop','Shop'],['deck','Board'],['home','Play'],['bots','Bots'],['friends','Friends']];
@@ -1165,20 +1187,7 @@ function vHome(){
 <button class="big" data-a="play"><b>Play</b><small>${bad?'Fix your board first':cost(d)+' of '+BUDGET+' points'}</small></button>
 <button class="tile" data-a="cycleMode" aria-label="Change mode">${icon('cycle','width:30px;height:30px;margin:0')}<small>Mode</small><b>${esc(gmName())}</b></button></div></div>`}
 
-/* Shop: rotating piece offers (every 8 hours), cosmetics, and coins and Pro */
-const H8=8*3600e3,PRICE={P:40,S:80,N:150,B:150,G:180,R:250,Q:500},ABPRICE={leap:200,swap:250,freeze:300};
-function offers(){
-  if(NET.user&&NET.offers){const w=Math.floor(Date.now()/H8);if(w===NET.win)return{win:w,out:NET.offers};netRefreshShop()}
-  const win=Math.floor(Date.now()/H8),r=seed(win*7919+101);r();r();
-  const types=['P','P','S','S','N','B','G','G','R','Q'],out=[],used=new Set(),withAb=r()<.5;
-  for(let i=0;i<4;i++){
-    const pickAb=r(),abs=['leap','swap','freeze'].filter(k=>!ownsAb(k));
-    if(i===3&&withAb&&abs.length){const ab=abs[Math.floor(pickAb*abs.length)];out.push({k:'ab',id:ab,stock:1,price:ABPRICE[ab]});continue}
-    let t,guard=0;do t=types[Math.floor(r()*types.length)];while(used.has(t)&&guard++<20);used.add(t);
-    const stock=t==='Q'?1:t==='P'?2+Math.floor(r()*4):1+Math.floor(r()*3),deal=r()<.3;
-    out.push({k:'pc',id:t,stock,price:Math.round(PRICE[t]*(deal?.8:1)/5)*5,deal})}
-  return{win,out}}
-function shopState(){const o=offers(),p=S.prof;if(!p.shop||p.shop.w!==o.win){p.shop={w:o.win,b:[0,0,0,0]};saveProf()}return o}
+/* Shop: cosmetics, and coins and Pro. Pieces are not sold: they unlock by leveling up. */
 const COS=[
  {id:'walnut',k:'board',n:'Walnut',p:0,lt:'#efd6a6',dk:'#b5774a'},{id:'marble',k:'board',n:'Marble',p:300,lt:'#ecebe6',dk:'#8f9aa6'},{id:'ice',k:'board',n:'Ice',p:400,lt:'#e3f3ff',dk:'#6fa6cf'},{id:'rose',k:'board',n:'Rose',p:400,lt:'#f6dede',dk:'#c27c8a'},{id:'midnight',k:'board',n:'Midnight',p:500,lt:'#c9cfe0',dk:'#4b5675'},
  {id:'classic',k:'skin',n:'Classic',p:0,w:['#fbf7f1','#2a1d17','#2a1d17'],b:['#2b221e','#0e0a08','#f1e4d5']},{id:'wood',k:'skin',n:'Wooden',p:450,w:['#e8c896','#5a3a1e','#5a3a1e'],b:['#6a3a22','#1e0f06','#f0d8b0']},{id:'glass',k:'skin',n:'Glass',p:600,w:['#eaf7ff','#2b5a7a','#2b5a7a'],b:['#1f3a50','#08141c','#bfe6ff']},{id:'pearl',k:'skin',n:'Pearl and onyx',p:700,w:['#fff6ee','#7a6552','#7a6552'],b:['#1b1b2b','#000000','#c9b8ff']},
@@ -1198,21 +1207,16 @@ function cosPreview(c){
   if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${pz(S.prof.avatar,0)}</span></div>`;
   return `<div class="sw8 chips">${c.st.map(stkSvg).join('')}</div>`}
 const buyBtn=(key,price)=>{const p=S.prof,ok=p.coins>=price;return `<button class="pbtn${ok?' ok':''}" ${ok?`data-a="buy" data-v="${key}"`:'disabled'} aria-label="Buy for ${price} coins">${S.confirm===key?'Sure?':COIN+fmt(price)}</button>`};
-function shopLeft(){const ms=H8-(Date.now()%H8),h=Math.floor(ms/3600e3),m=Math.floor(ms%3600e3/60e3);return `${h}h ${String(m).padStart(2,'0')}m`}
 function vShop(){
-  const tab=S.shopTab||'pieces',p=S.prof;
-  const tabs=`<div class="seg">${[['pieces','Pieces'],['cosmetic','Cosmetics'],['coins','Coins and Pro']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="shopTab" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const tab=S.shopTab==='coins'?'coins':'cosmetic',p=S.prof;
+  const tabs=`<div class="seg">${[['cosmetic','Cosmetics'],['coins','Coins and Pro']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="shopTab" data-v="${k}">${n}</button>`).join('')}</div>`;
   const card=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
   const tag=(t,cls='')=>`<span class="tagd ${cls}">${t}</span>`;
   let body='';
-  if(tab==='pieces'){
-    const o=shopState();
-    body=`<p class="mute">New offers in <b id="shopT">${shopLeft()}</b></p><div class="shop">${o.out.map((x,i)=>{const left=x.stock-(p.shop.b[i]||0),ab=x.k==='ab',have=ab&&ownsAb(x.id);
-      return card(ab?icon(x.id,'width:60%;height:60%;margin:0;color:#2a1306'):pz(x.id,0),ab?AB[x.id].n:PC[x.id].n,have?'<button class="pbtn" disabled>Owned</button>':left<=0?'<button class="pbtn" disabled>Sold out</button>':buyBtn('o'+i,x.price),(x.deal?tag('-20%'):'')+(left>0&&!have?tag('×'+left,'st'):''),ab?'Ability':`Own ${owned(x.id)}`)}).join('')}</div>`}
   if(tab==='cosmetic')body=Object.keys(COSK).map(k=>`<h3>${COSK[k]}</h3><div class="shop">${COS.filter(c=>c.k===k).map(c=>{const own=cosOwn(c.id),inUse=k!=='emote'&&p.cos[k]===c.id;
     return card(cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,''),esc(c.n),own?(k==='emote'?'<button class="pbtn" disabled>Owned</button>':inUse?'<button class="pbtn" disabled>In use</button>':`<button class="pbtn ok" data-a="useCos" data-v="${c.id}">Use</button>`):c.reward?'<button class="pbtn" disabled>Day 8</button>':buyBtn('c'+c.id,c.p),'',c.k==='board'?'':'')}).join('')}</div>`).join('');
   if(tab==='coins')body=`<div class="shop">${[500,1200,3000,7500].map(n=>card(COIN.replace('class="coin"','class="coin" style="width:60%;height:60%"'),fmt(n),'<button class="pbtn" disabled>Soon</button>')).join('')}</div>
-<div class="panel"><h3>Pro</h3><p>Unlimited move reviews after ranked games, and 100 coins every week you log in.</p><button class="btn" disabled>Coming with the app</button></div>`;
+<div class="panel"><h3>Pro</h3><p>Game analysis: see your best moves and your mistakes after every game.</p><button class="btn" disabled>Coming with the app</button></div>`;
   return `<div class="inner"><h2>Shop</h2>${tabs}${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}${body}</div>`}
 
 function emptyArt(kind){
@@ -1234,7 +1238,7 @@ ${board({rows:[6,7],cell})}
 <p class="${S.msg||e.length?'msg':'okm'}">${S.msg?esc(S.msg):e.length?e.join(' '):'Ready to play.'}</p>
 <div class="pal">${ORDER.map(t=>{const u=st.pieces.filter(p=>p.t===t).length,o=owned(t);return `<div class="pbw"><button class="pb${S.brush===t?' on':''}${o?'':' lock'}" data-a="brush" data-t="${t}" data-help="${t}">${pz(t,0)}<small>${PC[t].n}${PC[t].v?' '+PC[t].v:''}</small>${t==='K'?'':`<span class="own${u>=o?' full':''}">${u} of ${o}</span>`}</button><button class="qh" data-a="help" data-t="${t}" aria-label="How the ${PC[t].n.toLowerCase()} moves">?</button></div>`}).join('')}</div>
 ${S.esel?'<div class="row"><button class="btn" data-a="rm">Remove selected piece</button></div>':''}
-<h3>Abilities, ${AB_COST} points each</h3><div class="abs">${Object.keys(AB).map(k=>!ownsAb(k)&&st.abil.includes(k)?`<button class="ab on lock" data-a="abil" data-k="${k}">${icon(k)}<span><b>${AB[k].n}</b><small>Not owned. Tap to remove it from this board.</small></span></button>`:ownsAb(k)?`<button class="ab${st.abil.includes(k)?' on':''}" data-a="abil" data-k="${k}">${icon(k)}<span><b>${AB[k].n}</b><small>${AB[k].d}</small></span></button>`:`<button class="ab lock" data-a="tab" data-v="shop" data-st="pieces">${icon(k)}<span><b>${AB[k].n}</b><small>Not owned yet. Look in the Shop.</small></span></button>`).join('')}</div></div>
+<h3>Abilities, ${AB_COST} points each</h3><div class="abs">${Object.keys(AB).map(k=>!ownsAb(k)&&st.abil.includes(k)?`<button class="ab on lock" data-a="abil" data-k="${k}">${icon(k)}<span><b>${AB[k].n}</b><small>Not owned. Tap to remove it from this board.</small></span></button>`:ownsAb(k)?`<button class="ab${st.abil.includes(k)?' on':''}" data-a="abil" data-k="${k}">${icon(k)}<span><b>${AB[k].n}</b><small>${AB[k].d}</small></span></button>`:`<button class="ab lock" data-a="sheet" data-v="level">${icon(k)}<span><b>${AB[k].n}</b><small>Unlocks at level ${nextUnlock(k)}.</small></span></button>`).join('')}</div></div>
 <div class="side"><div class="panel"><label for="sname"><b>Board name</b></label><input class="inp" id="sname" value="${esc(st.name)}" maxlength="30" autocomplete="off">
 <button class="btn ${inUse?'':'pri'} wide" style="margin-top:10px" data-a="use"${inUse||e.length?' disabled':''}>${inUse?'Used in battle':'Use in battle'}</button>
 <div class="row"><button class="btn" data-a="new">New</button><button class="btn" data-a="dup">Duplicate</button><button class="btn" data-a="clear">Clear</button><button class="btn" data-a="del">${S.del?'Tap again to delete':'Delete'}</button></div></div>
@@ -1250,6 +1254,16 @@ const botSide=()=>vs()?colOf(1):-1,human=s=>s!==botSide();
 const pn=p=>vs()?(p?curBot().name:'You'):'Player '+(p+1);
 const who=s=>pn(pl(s)),lc=t=>t.startsWith('The ')?'the'+t.slice(3):t==='You'?'you':t,verb=(t,a,b)=>t==='You'?a:b;
 function setArmies(){S.armies=[0,1].map(s=>JSON.parse(JSON.stringify(S.decks[pl(s)])))}
+function roadItem(i,got){const u=UNLOCKS[i];return `<div class="ri${got?' got':''}"><small>Level ${unlockAt(i)}</small><span class="sw8">${u.ab?icon(u.ab,'width:70%;height:70%;margin:0;color:#2a1306'):pz(u.t,0)}</span><b>${unlockName(u)}</b></div>`}
+function vLevel(){const L=lvlOf(S.prof.xp),left=UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>L.l);
+  return `<div class="lvl"><p><b>Level ${L.l}</b> <span class="mute">${L.in} of ${L.need} XP</span></p><div class="xpbar"><i style="width:${Math.round(L.in/L.need*100)}%"></i></div>
+<p class="mute">Win games to level up. Every level unlocks new pieces or an ability.</p>
+<div class="road">${UNLOCKS.map((u,i)=>roadItem(i,unlockAt(i)<=L.l)).join('')}</div>${left.length?'':'<p class="mute">You have unlocked everything.</p>'}</div>`}
+/* Show "+25 XP", and the level-up sheet when a new level was reached. */
+function xpShow(n,fromXp,delay){if(!(n>0))return;const a=lvlOf(fromXp).l,b=myLvl();
+  setTimeout(()=>{const d=document.createElement('div');d.className='pop xp';d.textContent='+'+n+' XP';document.body.appendChild(d);setTimeout(()=>d.remove(),1900);
+    if(b>a){S.lvlUp={to:b,got:UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>a&&unlockAt(i)<=b)};S.sheet='lvlup';sfx('coin');render()}
+    else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()},delay+700)}
 function popCoins(n){sfx('coin');const d=document.createElement('div');d.className='pop';d.innerHTML='+'+n+' '+COIN;document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
 function duelResult(){
   const D=S.duel,pts=[0,0];D.forEach(r=>{if(r.w>=0)pts[r.w]++});
@@ -1335,7 +1349,9 @@ function vSheet(){
   if(S.sheet==='profile')h=`<h2>Profile</h2><label for="pname"><b>Player name</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
 <p style="margin:14px 0 0"><b>Avatar</b></p><div class="avs">${ORDER.map(t=>`<button class="${p.avatar===t?'on':''}" data-a="avatar" data-t="${t}" aria-label="${PC[t].n}">${pz(t,0)}</button>`).join('')}</div>
 <div class="stats"><div><b>${p.games}</b><small>Games</small></div><div><b>${p.wins}</b><small>Wins</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>Win rate</small></div></div>
-`;
+${vLevel()}`;
+  if(S.sheet==='level')h=`<h2>Levels</h2>${vLevel()}`;
+  if(S.sheet==='lvlup'&&S.lvlUp)h=`<div class="ribbon">Level ${S.lvlUp.to}!</div><p style="text-align:center;font-weight:600">${S.lvlUp.got.length?'You unlocked:':'Keep playing to unlock more.'}</p><div class="road few">${S.lvlUp.got.map(i=>roadItem(i,true)).join('')}</div>`;
   if(S.sheet==='daily')h=vDaily();
   if(S.sheet==='bot')h=vBotSheet();
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>Online matches need the game server, which isn't built yet.</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">Play a bot</button><button class="btn" data-a="local">Two players, one device</button></div>`;
@@ -1361,8 +1377,12 @@ function settle(){const G=S.G;if(!G||!G.over||G.paid)return;G.paid=true;
   if(NET.user){const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===1&&duelResult().w===0;netGameEnd(S.dg,won,dw,isTB()?2300:300);return}
   if(NET.on)return;
   const p=S.prof,t=today();if(p.wDay!==t){p.wDay=t;p.wN=0}
-  p.games++;if(G.over.w>=0&&pl(G.over.w)===0)p.wins++;
-  if(S.dg===1&&duelResult().w===0&&p.wN<WIN_CAP){p.wN++;p.coins+=WIN_COINS;setTimeout(()=>popCoins(WIN_COINS),isTB()?2300:300)}saveProf()}
+  const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===1&&duelResult().w===0;
+  p.games++;if(won)p.wins++;
+  if(dw&&p.wN<WIN_CAP){p.wN++;p.coins+=WIN_COINS;setTimeout(()=>popCoins(WIN_COINS),isTB()?2300:300)}
+  if(p.xDay!==t){p.xDay=t;p.xN=0}
+  const gx=Math.max(0,Math.min((won?XP.botWin:XP.botGame)+(dw?XP.botDuel:0),XP.botDay-p.xN)),from=p.xp||0;
+  p.xN+=gx;p.xp=from+gx;xpShow(gx,from,isTB()?2300:300);saveProf()}
 function render(){
   if(S.scr==='game')settle();
   const tab=TABS.includes(S.scr);
@@ -1384,7 +1404,6 @@ const fmtClk=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)
 function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000)}}
 function loop(){
   if(!S)return;
-  if(S.scr==='shop'){const el=document.getElementById('shopT');if(el){el.textContent=shopLeft();if(S.prof.shop&&S.prof.shop.w!==Math.floor(Date.now()/H8))render()}}
   if(S.scr==='search'){const el=document.getElementById('srchT');if(el&&S.q){const t=Math.floor((Date.now()-S.q.t0)/1000);el.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}return}
   if(S.scr==='wait'||(S.net&&S.scr==='reveal')){if(S.net&&S.net.m&&S.net.m.status==='prep'&&Date.now()>=srvToLocal(S.net.m.prep_until)+500)netTick();return}
   if(S.scr==='place'){updTimer();if(Date.now()>=S.deadline){endDrag();ready();render();maybeBot()}return}
@@ -1582,7 +1601,7 @@ function tapEdit(r,c,start){
   const t=S.brush;
   if(t==='K'&&st.pieces.some(p=>p.t==='K')){S.msg='You already have a king. Tap or drag it to move it.';return}
   if(rk===1&&PC[t].v>2){S.msg='The front row only takes pieces worth 2 points or less.';return}
-  if(t!=='K'&&st.pieces.filter(p=>p.t===t).length>=owned(t)){S.msg=owned(t)?`You own ${owned(t)} ${plural(owned(t),t)}. Get more in the Shop.`:`You don't own a ${PC[t].n.toLowerCase()} yet. Look in the Shop.`;return}
+  if(t!=='K'&&st.pieces.filter(p=>p.t===t).length>=owned(t)){{const nu=nextUnlock(t);S.msg=owned(t)?`You have ${owned(t)} ${plural(owned(t),t)}.${nu?` You get another one at level ${nu}.`:''}`:`You don't have a ${PC[t].n.toLowerCase()} yet.${nu?` It unlocks at level ${nu}.`:''}`}return}
   if(PC[t].op&&st.pieces.filter(p=>PC[p.t].op).length>=OPMAX){S.msg=OPMAX>1?'At most two overpowered pieces in Mayhem.':'Only one overpowered piece (the queen) per army.';return}
   if(cost(st)+PC[t].v>BUDGET){S.msg=`That would go over ${BUDGET} points.`;return}
   st.pieces.push({t,rk,f});persist()}
@@ -1638,12 +1657,8 @@ function act(a,d){
     case'shopTab':S.shopTab=d.v;break;
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
     case'buy':{if(needServer())break;if(S.confirm!==d.v){S.confirm=d.v;return}S.confirm=null;
-      if(NET.user){if(S.busyNet)return;if(d.v[0]==='o'){const x=shopState().out[+d.v.slice(1)];netCall('buy_offer',{p_slot:+d.v.slice(1)},()=>{S.msg=`Bought ${x.k==='ab'?'the '+AB[x.id].n+' ability':'a '+PC[x.id].n.toLowerCase()}.`})}
-        else{const c=COS.find(y=>y.id===d.v.slice(1));netCall('buy_cosmetic',{p_id:c.id},()=>{S.msg=`Bought ${c.n}${c.k==='emote'?' stickers':''}.`})}return}
-      if(d.v[0]==='o'){const o=shopState(),i=+d.v.slice(1),x=o.out[i];if(!x||(p.shop.b[i]||0)>=x.stock||p.coins<x.price)return;
-        p.coins-=x.price;p.shop.b[i]=(p.shop.b[i]||0)+1;if(x.k==='ab'){if(!p.abil.includes(x.id))p.abil.push(x.id)}else p.inv[x.id]=(p.inv[x.id]||0)+1;
-        S.msg=`Bought ${x.k==='ab'?'the '+AB[x.id].n+' ability':'a '+PC[x.id].n.toLowerCase()}.`}
-      else{const c=COS.find(y=>y.id===d.v.slice(1));if(!c||cosOwn(c.id)||p.coins<c.p)return;p.coins-=c.p;p.cos.own.push(c.id);if(c.k!=='emote'){p.cos[c.k]=c.id;applyCos()}S.msg=`Bought ${c.n}${c.k==='emote'?' stickers':''}.`}
+      if(NET.user){if(S.busyNet)return;const c=COS.find(y=>y.id===d.v.slice(1));if(!c)return;netCall('buy_cosmetic',{p_id:c.id},()=>{S.msg=`Bought ${c.n}${c.k==='emote'?' stickers':''}.`});return}
+      {const c=COS.find(y=>y.id===d.v.slice(1));if(!c||cosOwn(c.id)||p.coins<c.p)return;p.coins-=c.p;p.cos.own.push(c.id);if(c.k!=='emote'){p.cos[c.k]=c.id;applyCos()}S.msg=`Bought ${c.n}${c.k==='emote'?' stickers':''}.`}
       saveProf();break}
     case'cycleBoard':{const L=S.setups,i=L.findIndex(x=>x.id===deck().id);p.deck=L[(i+1)%L.length].id;saveProf();break}
     case'botMode':{p.gm=d.v==='mayhem'?'mayhem':'normal';saveProf();syncRules();break}
@@ -1837,10 +1852,10 @@ async function netSignedIn(user){
 
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
 function netMerge(m,all){if(!m)return;const p=S.prof;
-  Object.assign(p,{elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
+  Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
   if(all&&m.settings)for(const k of['sound','coords','hints','gm','bot','deck'])if(k in m.settings)p[k]=m.settings[k];
-  NET.admin=!!m.is_admin;NET.offers=m.shop.out;NET.win=m.shop.win;p.shop={w:m.shop.win,b:m.shop.b};
+  NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
 
 function netSaveProf(){if(!NET.user)return;later('prof',800,()=>{const p=S.prof;
@@ -1852,10 +1867,9 @@ function netSaveBoards(now){if(!NET.user)return;const f=()=>NET.sb.from('boards'
 /* Shop, daily reward and bot duels go through the server when signed in. */
 function netCall(fn,args,ok){S.busyNet=true;render();
   rpc(fn,args).then(m=>{S.busyNet=false;netMerge(m);ok&&ok(m);render()}).catch(e=>{S.busyNet=false;S.msg=netWhy(e);rpc('me').then(m=>{netMerge(m);render()}).catch(()=>render())})}
-function netRefreshShop(){if(NET.user&&!NET.t.shopBusy){NET.t.shopBusy=1;rpc('me').then(m=>{netMerge(m);render()}).catch(()=>{}).finally(()=>NET.t.shopBusy=0)}}
 function netDuelStart(bot){NET.duel=null;if(!NET.user)return;rpc('start_bot_duel',{p_bot:bot,p_tz:netTz()}).then(id=>NET.duel=id).catch(()=>{})}
-function netGameEnd(game,won,duelWon,delay){if(!NET.user||!NET.duel)return;const t0=Date.now();
-  rpc('finish_bot_game',{p_duel:NET.duel,p_game:game,p_won:won,p_duel_won:duelWon}).then(m=>{netMerge(m);
+function netGameEnd(game,won,duelWon,delay){if(!NET.user||!NET.duel)return;const t0=Date.now(),from=S.prof.xp||0;
+  rpc('finish_bot_game',{p_duel:NET.duel,p_game:game,p_won:won,p_duel_won:duelWon}).then(m=>{netMerge(m);xpShow(m.xp_gained,from,Math.max(0,delay-(Date.now()-t0)));
     if(m.awarded>0)setTimeout(()=>popCoins(m.awarded),Math.max(0,delay-(Date.now()-t0)));if(TABS.includes(S.scr))$('#top').innerHTML=vTop()}).catch(()=>{})}
 
 /* Art comes from the server for everyone. Only the admin can change it. */
@@ -1958,6 +1972,7 @@ function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(ol
     if(m.ready[me]){S.scr='wait';render();return}
     if(S.scr!=='place'&&S.scr!=='reveal'){S.scr='reveal'}
     render();return}
+  if(m.status==='done'&&m.outcome&&m.outcome.xp&&!N.xpShown){N.xpShown=true;const from=S.prof.xp||0,n=m.outcome.xp[me];rpc('me').then(x=>{netMerge(x);xpShow(n,from,1500)}).catch(()=>{})}
   if(m.status==='done'){N.done=true;if(!S.G){S.dg=1;setArmies();netGame(m)}render()}}
 
 function netGame(m){const e=m.state;
@@ -1989,7 +2004,7 @@ function netTick(){const N=S.net;if(!N||N.ticking||Date.now()-(N.lastTick||0)<15
   fnCall({t:'tick',id:N.id}).then(r=>r.match&&netApply(r.match)).catch(()=>{}).finally(()=>N.ticking=false)}
 function vWait(){const N=S.net;return `<div class="inner srch"><div class="panel center"><div class="spin" aria-hidden="true"></div><p><b>Waiting for ${esc(N?N.opp.name:'your opponent')}…</b></p><p class="mute">The game starts when you're both ready, or when the minute is over.</p></div></div>`}
 function netResultLine(){const m=S.net&&S.net.m;if(!m||!m.outcome||!m.outcome.delta)return'';const me=S.net.me,d=m.outcome.delta[me],f=m.mode==='competitive'?'rank':'elo';
-  return `<p class="elo ${d>0?'up':d<0?'dn':''}"><b>${d>0?'+':''}${d} ${f}</b> <span class="mute">now ${m.outcome.rating[me]}</span></p>`}
+  return `<p class="elo ${d>0?'up':d<0?'dn':''}"><b>${d>0?'+':''}${d} ${f}</b> <span class="mute">now ${m.outcome.rating[me]}</span>${m.outcome.xp?` <b class="xpl">+${m.outcome.xp[me]} XP</b>`:''}</p>`}
 
 /* Back in an unfinished match after a reload or reconnect. */
 function netResume(){if(!NET.user||S.net)return;const since=new Date(Date.now()-15*60000).toISOString();
