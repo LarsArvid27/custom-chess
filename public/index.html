@@ -1169,15 +1169,18 @@ const CLOCK=300000,WIN_COINS=10,WIN_CAP=3,DAILY=[20,30,40,50,60,80,100,200];
 /* Levels: playing earns XP, and each new level unlocks pieces or an ability for free.
    FIRST VERSION: the XP numbers, the level curve and the unlock order are guesses for Lars to tune.
    The server uses this same code (tools/build-server.mjs); keep the SQL numbers in schema.sql the same. */
-const START_INV={P:8,R:2,N:2,B:2,Q:1,G:1,S:1},START_AB=['leap'];
+/* 14 Dec 2026 (Lars): every piece comes as a set of 4. Starting pieces are 4 each (pawns stay 8), and unlocking a new piece gives 4 at once.
+   Players use them however they want; the points budget and the overpowered-piece limit still apply when building a board.
+   Each new piece or ability unlocks once, at the level it first unlocked before (guesses for Lars to tune). */
+const SET=4,START_INV={P:8,R:SET,N:SET,B:SET,Q:SET,G:SET,S:SET},START_AB=['leap'];
 const XP={botWin:20,botGame:5,botDuel:20,botDay:600,onWin:30,onGame:10,onDuel:30};
-const UNLOCKS=[{ab:'swap'},{t:'S'},{t:'G'},{ab:'freeze'},{t:'N'},{t:'L'},{t:'B'},{t:'R'},{t:'Q'},{ab:'sprint'},{t:'S',n:2},{t:'N'},{ab:'push'},{t:'G'},{t:'X'},{t:'R'},{ab:'bodyguard'},{t:'B'},{t:'A'},
-  {ab:'duck'},{t:'S',n:2},{t:'L'},{t:'C'},{ab:'revive'},{t:'N'},{t:'X'},{ab:'trap'},{t:'B'},{t:'D'}];
+const UNLOCKS=[{lv:2,ab:'swap'},{lv:5,ab:'freeze'},{lv:7,t:'L'},{lv:11,ab:'sprint'},{lv:14,ab:'push'},{lv:16,t:'X'},{lv:18,ab:'bodyguard'},{lv:20,t:'A'},
+  {lv:21,ab:'duck'},{lv:24,t:'C'},{lv:25,ab:'revive'},{lv:28,ab:'trap'},{lv:30,t:'D'}];
 const xpFor=l=>50+25*l;
 function lvlOf(xp){let l=1,x=Math.max(0,Math.floor(Number(xp)||0));while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,in:x,need:xpFor(l)}}
-const unlockAt=i=>i+2;
+const unlockAt=i=>UNLOCKS[i].lv;
 function lvlOwn(xp,inv,abil){const l=lvlOf(xp).l,o={...START_INV},a=[...START_AB];
-  UNLOCKS.forEach((u,i)=>{if(unlockAt(i)>l)return;if(u.ab){if(!a.includes(u.ab))a.push(u.ab)}else o[u.t]=(o[u.t]||0)+(u.n||1)});
+  UNLOCKS.forEach((u,i)=>{if(unlockAt(i)>l)return;if(u.ab){if(!a.includes(u.ab))a.push(u.ab)}else o[u.t]=Math.max(o[u.t]||0,u.n||SET)});
   for(const t in inv||{})o[t]=Math.max(o[t]||0,Number(inv[t])||0);for(const k of abil||[])if(!a.includes(k))a.push(k);
   return{inv:o,abil:a}}
 const LV={1:{d:1,mist:.35,n:'easy'},2:{d:2,mist:.1,n:'medium'},3:{d:3,mist:0,n:'hard'}};
@@ -1316,7 +1319,7 @@ const mine=()=>lvlOwn(S.prof.xp,S.prof.inv,S.prof.abil),owned=t=>t==='K'?1:(mine
 const myLvl=()=>lvlOf(S.prof.xp).l;
 /* The next level that unlocks this piece or ability (0 = none left). */
 function nextUnlock(x){const l=myLvl(),i=UNLOCKS.findIndex((u,i)=>unlockAt(i)>l&&(u.t===x||u.ab===x));return i<0?0:unlockAt(i)}
-const unlockName=u=>u.ab?abN(u.ab):u.n>1?u.n+' '+tx(PC[u.t].n+'s'):pcN(u.t);
+const unlockName=u=>u.ab?abN(u.ab):(u.n||SET)+' '+tx(PC[u.t].n+'s');
 const plural=(n,t)=>n===1?pcL(t):tx(PC[t].n+'s').toLowerCase();
 function errs(st){
   const e=[],k=st.pieces.filter(p=>p.t==='K').length,u=cost(st);
@@ -1691,7 +1694,7 @@ function setArmies(){S.armies=[0,1].map(s=>JSON.parse(JSON.stringify(S.decks[pl(
 function roadItem(i,got){const u=UNLOCKS[i];return `<div class="ri${got?' got':''}"><small>${tx('Level {n}',{n:unlockAt(i)})}</small><span class="sw8">${u.ab?icon(u.ab,'width:70%;height:70%;margin:0;color:#2a1306'):pz(u.t,0)}</span><b>${unlockName(u)}</b></div>`}
 function vLevel(){const L=lvlOf(S.prof.xp),left=UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>L.l);
   return `<div class="lvl"><p><b>${tx('Level {n}',{n:L.l})}</b> <span class="mute">${tx('{a} of {b} XP',{a:L.in,b:L.need})}</span></p><div class="xpbar"><i style="width:${Math.round(L.in/L.need*100)}%"></i></div>
-<p class="mute">${tx('Win games to level up. Every level unlocks new pieces or an ability.')}</p>
+<p class="mute">${tx('Win games to level up and unlock new pieces (4 of each) and abilities.')}</p>
 <div class="road">${UNLOCKS.map((u,i)=>roadItem(i,unlockAt(i)<=L.l)).join('')}</div>${left.length?'':`<p class="mute">${tx('You have unlocked everything.')}</p>`}</div>`}
 /* Show "+25 XP", and the level-up sheet when a new level was reached. */
 function xpShow(n,fromXp,delay){if(!(n>0))return;const a=lvlOf(fromXp).l,b=myLvl();
