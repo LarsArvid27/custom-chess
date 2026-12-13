@@ -638,7 +638,7 @@ var CCE = (() => {
         add(from.r + f, from.c + 1);
         break;
       case "L":
-        slide([[f, 0]], 7);
+        slide([[f, 0]], 3);
         add(from.r, from.c - 1, true, false);
         add(from.r, from.c + 1, true, false);
         add(from.r - f, from.c, true, false);
@@ -1300,7 +1300,7 @@ function gen(b,r,c,x){
     case'N':jump(b,r,c,1,2,o);break;
     case'G':jump(b,r,c,1,3,o);break;
     case'S':add(r+f,c);add(r+f,c-1);add(r+f,c+1);break;
-    case'L':line([[f,0]],7);add(r,c-1,1,0);add(r,c+1,1,0);add(r-f,c,1,0);break;
+    case'L':line([[f,0]],3);add(r,c-1,1,0);add(r,c+1,1,0);add(r-f,c,1,0);break;
     case'X':for(const[dr,dc]of[...O,...X])add(r+dr,c+dc,1,0);break;
     case'A':line(X,7);jump(b,r,c,1,2,o);break;
     case'C':line(O,7);jump(b,r,c,1,2,o);break;
@@ -1386,7 +1386,7 @@ const RULE_LI=['Each army costs up to {b} points plus a free king. Pawn 1, Soldi
 'Pawns and soldiers promote only to piece types your board started with, other than pawn, soldier and bomb, or to a queen if it had none.',
 'A player with no legal moves loses. Kings alone, or the same position three times, is a draw.',
 'Giraffe: leaps 3 squares one way and 1 the other, over pieces. Soldier: steps one square forward or diagonally forward, moving and capturing, and promotes.',
-'Lancer: any distance straight forward, or one square sideways or back without capturing. Bomb: one square any way, never captures; the piece that captures it is destroyed too (not a king). Archbishop: bishop + knight. Chancellor: rook + knight. Dragon: queen + knight.'];
+'Lancer: up to 3 squares straight forward, or one square sideways or back without capturing. Bomb: one square any way, never captures; the piece that captures it is destroyed too (not a king). Archbishop: bishop + knight. Chancellor: rook + knight. Dragon: queen + knight.'];
 const RULES=()=>`<details class="panel"><summary>${tx('Rules')}</summary><ul class="rules">${RULE_LI.map(x=>`<li>${tx(x,{b:BUDGET})}</li>`).join('')}</ul></details>`;
 
 /* ===== Stage art: ten famous games, positions computed from the game scores ===== */
@@ -1775,7 +1775,7 @@ ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k=
 ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
 /* ===== Sheets: piece help, daily, profile, settings, mode ===== */
-const HELP={L:'Any distance straight forward, moving or capturing. One square sideways or back, moving only (no capture). Worth 2, so it can stand on the front row.',
+const HELP={L:'Up to 3 squares straight forward, moving or capturing. One square sideways or back, moving only (no capture). Worth 2, so it can stand on the front row.',
   X:'One square in any direction, but it never captures. When an enemy piece captures it, the bomb explodes and that piece is destroyed too. A king can capture it safely.',
   A:'Moves like a bishop or like a knight. Overpowered piece.',C:'Moves like a rook or like a knight. Overpowered piece.',D:'Moves like a queen or like a knight. Overpowered piece, Mayhem only.',K:'One square in any direction. Castling: if the king and a rook on its back row have not moved and nothing stands between them, the king moves two squares toward the rook and the rook lands on the square it crossed. Not while in check, and not if an enemy piece could reach a square the king crosses or lands on.',Q:'Any distance in a straight line or diagonal.',R:'Any distance in a straight line.',B:'Any distance diagonally.',N:'Jumps 2 squares one way and 1 the other, over pieces.',G:'Jumps 3 squares one way and 1 the other, over pieces.',S:'One square forward or diagonally forward, moving or capturing. Promotes on the last row to a piece type your board started with, or a queen if it had none.',P:'One square forward, two from its starting row. Captures one square diagonally forward, and en passant. Promotes on the last row to a piece type your board started with, or a queen if it had none.'};
 function vHelp(t){
