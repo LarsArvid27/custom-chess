@@ -110,6 +110,21 @@ setTimeout(done,t);s.addEventListener('click',done)})();
 .prof{display:flex;align-items:center;gap:10px;flex:1;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-height:48px}
 .av{width:48px;height:48px;border-radius:12px;background:var(--lt);display:grid;place-items:center;border:3px solid #8b8380;flex:none}
 .av .pc{width:40px;height:40px}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.flag{font-family:"Twemoji Country Flags","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400;font-style:normal;line-height:1;margin-left:6px;flex:none}
+.nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pn{min-width:0}.pn b{display:flex;align-items:center;min-width:0}
+.tray .av{width:28px;height:28px;border-width:2px;border-radius:8px}.tray .av .pc{width:24px;height:24px}.tray .tn{display:flex;align-items:center;min-width:0}
+.avs .ph{position:relative;overflow:hidden;aspect-ratio:1/1;border-radius:12px;background:var(--lt);border:3px dashed #8b8380;cursor:pointer;display:grid;place-items:center;text-align:center;font:700 12px/1.15 Rubik,sans-serif;color:#2a1306;padding:4px}
+.avs .ph.on{border:3px solid var(--gold);padding:0}.avs .ph img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.avs .ph input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.phprev{display:flex;align-items:center;gap:14px;margin:8px 0 14px}.phprev img{width:96px;height:96px;border-radius:14px;object-fit:cover;border:3px solid var(--gold);flex:none}
+.flagb{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 4px}.flagb .flag{font-size:22px;margin:0}
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px;max-height:55vh;overflow:auto}
+.flags button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 14px Rubik,sans-serif;cursor:pointer;min-height:44px}
+.flags button.on{border-color:var(--gold)}.flags .flag{font-size:22px;margin:0}
+.flags .fh{grid-column:1/-1;margin:8px 0 0;font-weight:700;color:var(--mute);font-size:13px}
+.fsvg{display:inline-flex;align-items:center}.fsvg svg{width:1.3em;height:.87em;border-radius:2px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .pn{display:grid;line-height:1.15}.pn b{font:800 17px/1.1 Rubik,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn small{color:var(--mute);font-size:13px}.pn .xpb{display:block;width:84px;height:5px;margin-top:3px;border-radius:3px;background:#12040a;overflow:hidden}.pn .xpb i{display:block;height:100%;background:var(--gold)}
 .coins{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;border-radius:999px;background:#12040a;border:1px solid var(--line);font:800 17px Rubik,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .coins .plus{width:30px;height:30px;border-radius:50%;border:0;background:#3fbf5a;color:#fff;font:900 20px/1 Rubik,sans-serif;cursor:pointer}
@@ -1113,8 +1128,8 @@ var CCE = (() => {
 const $=s=>document.querySelector(s);
 /*@shared*/
 const PC={K:{v:0,n:'King'},D:{v:12,n:'Dragon',op:1,my:1},Q:{v:9,n:'Queen',op:1},C:{v:9,n:'Chancellor',op:1},A:{v:8,n:'Archbishop',op:1},R:{v:5,n:'Rook'},B:{v:3,n:'Bishop'},N:{v:3,n:'Knight'},G:{v:3,n:'Giraffe'},X:{v:3,n:'Bomb'},L:{v:2,n:'Lancer'},S:{v:2,n:'Soldier'},P:{v:1,n:'Pawn'},U:{v:0,n:'Duck'}};
-/* Board pieces in palette order. U (the Duck) is not here: it only comes from the Duck ability. AV: pieces players can pick as avatar (the server checks this list). */
-const ORDER=['K','D','Q','C','A','R','B','N','G','X','L','S','P'],AV=['K','Q','R','B','N','G','S','P'];
+/* Board pieces in palette order. U (the Duck) is not here: it only comes from the Duck ability. AV: pieces players can pick as avatar, all of the art set (the server checks this list in update_profile). */
+const ORDER=['K','D','Q','C','A','R','B','N','G','X','L','S','P'],AV=['K','D','Q','C','A','R','B','N','G','X','L','S','P','U'];
 const AB={leap:{n:'Leap',c:2,d:'Move one non-knight piece like a knight, to an empty square (no capture). This is your move.'},swap:{n:'Swap',c:2,d:'Swap the places of two of your pieces. This is your move.'},freeze:{n:'Freeze',c:2,d:'Freeze an enemy piece (not the king) for their next turn. Free: you still move.'},
   duck:{n:'Duck',c:2,d:'Put a duck on an empty square. It stays all game: nobody can capture it, move it or pass through it (knight jumps go over it). This is your move.'},
   sprint:{n:'Sprint',c:1,d:'Move one pawn or soldier two squares straight forward, over empty squares (no capture, not onto the last row). This is your move.'},
@@ -1160,6 +1175,76 @@ const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const icon=(k,st='')=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="${st}">${IC[k]}</svg>`;
 const BSYM={},sid=(t,s)=>s&&BSYM[t]?`p-${t}-b`:`p-${t}`;
 const pz=(t,s)=>`<svg class="pc ${t==='U'?'duck':s?'b':'w'}" viewBox="0 0 100 100"><use href="#${sid(t,s)}"/></svg>`;
+/* ===== Profile pictures and flags =====
+   Everyone starts with a random piece as avatar. Signed-in players can use their own photo instead: it is cropped
+   to a square and shrunk to 256x256 in the browser (this also drops the photo's hidden location data), then stored
+   in Supabase Storage (public bucket "avatars", one folder per player). The flag is a country the player picks.
+   Flags are emoji. Where the system has no flag emoji (Windows), the Twemoji flag font flags.woff2 is loaded
+   (from country-flag-emoji-polyfill, MIT; flag art by Twemoji, CC-BY 4.0). */
+const randAv=()=>AV[Math.floor(Math.random()*AV.length)];
+const PHOTO_RE=/^[0-9a-f-]{36}\/[0-9]{1,16}\.(webp|jpg)$/;
+const photoUrl=ph=>PHOTO_RE.test(ph||'')?SB_URL+'/storage/v1/object/public/avatars/'+ph:'';
+/* What goes inside an avatar box: the player's photo, or their piece. Other players' photos can be hidden in Settings. */
+const avIn=(o,mine)=>{const t=AV.includes(o&&o.avatar)?o.avatar:'G',u=o&&(mine||S.prof.photos!==false)&&photoUrl(o.photo);
+  return u?`<img src="${u}" alt="" decoding="async" data-av="${t}">`:pz(t,0)};
+document.addEventListener('error',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&im.dataset&&im.dataset.av)im.outerHTML=pz(im.dataset.av,0)},true);
+const CCS='ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSYEYTZAZMZW'.match(/../g);
+/* Identity flags (drawn here, most have no emoji): stripe colours top to bottom. The server checks these ids too. */
+const IDF={pride:{n:'Pride (LGBTQ+)',s:['#E40303','#FF8C00','#FFED00','#008026','#004DFF','#750787']},trans:{n:'Transgender',s:['#5BCEFA','#F5A9B8','#FFFFFF','#F5A9B8','#5BCEFA']},
+  bi:{n:'Bisexual',s:['#D60270','#D60270','#9B4F96','#0038A8','#0038A8']},lesbian:{n:'Lesbian',s:['#D52D00','#EF7627','#FF9A56','#FFFFFF','#D162A4','#B55690','#A30262']},
+  gay:{n:'Gay',s:['#078D70','#26CEAA','#98E8C1','#FFFFFF','#7BADE2','#5049CC','#3D1A78']},pan:{n:'Pansexual',s:['#FF218C','#FFD800','#21B1FF']},
+  nb:{n:'Non-binary',s:['#FCF434','#FFFFFF','#9C59D1','#2C2C2C']},ace:{n:'Asexual',s:['#000000','#A3A3A3','#FFFFFF','#800080']},inter:{n:'Intersex',s:['#FFD800'],o:1}};
+const IDS=Object.keys(IDF);
+const flagOk=c=>typeof c==='string'&&(/^[A-Z]{2}$/.test(c)&&CCS.includes(c)||IDS.includes(c));
+const idSvg=c=>{const f=IDF[c],h=20/f.s.length;return `<svg viewBox="0 0 30 20" aria-hidden="true">${f.s.map((x,i)=>`<rect y="${(i*h).toFixed(2)}" width="30" height="${(h+.05).toFixed(2)}" fill="${x}"/>`).join('')}${f.o?'<circle cx="15" cy="10" r="5" fill="none" stroke="#7902AA" stroke-width="1.8"/>':''}</svg>`};
+const flagEm=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+let RGN=null;const cName=c=>{if(IDF[c])return IDF[c].n;try{RGN=RGN||new Intl.DisplayNames(['en'],{type:'region'});return RGN.of(c)||c}catch(e){return c}};
+const flagH=c=>flagOk(c)?`<span class="flag${IDF[c]?' fsvg':''}" role="img" title="${esc(cName(c))}" aria-label="${esc(cName(c))}">${IDF[c]?idSvg(c):flagEm(c)}</span>`:'';
+/* First guess of a player's flag: the country of the device's time zone, else the region in the browser language. */
+const TZC='Africa:Abidjan=CI,Accra=GH,Addis_Ababa=ET,Algiers=DZ,Asmara=ER,Asmera=ER,Bamako=ML,Bangui=CF,Banjul=GM,Bissau=GW,Blantyre=MW,Brazzaville=CG,Bujumbura=BI,Cairo=EG,Casablanca=MA,Ceuta=ES,Conakry=GN,Dakar=SN,Dar_es_Salaam=TZ,Djibouti=DJ,Douala=CM,El_Aaiun=EH,Freetown=SL,Gaborone=BW,Harare=ZW,Johannesburg=ZA,Juba=SS,Kampala=UG,Khartoum=SD,Kigali=RW,Kinshasa=CD,Lagos=NG,Libreville=GA,Lome=TG,Luanda=AO,Lubumbashi=CD,Lusaka=ZM,Malabo=GQ,Maputo=MZ,Maseru=LS,Mbabane=SZ,Mogadishu=SO,Monrovia=LR,Nairobi=KE,Ndjamena=TD,Niamey=NE,Nouakchott=MR,Ouagadougou=BF,Porto-Novo=BJ,Sao_Tome=ST,Timbuktu=ML,Tripoli=LY,Tunis=TN,Windhoek=NA|America:Adak=US,Anchorage=US,Anguilla=AI,Antigua=AG,Araguaina=BR,Argentina/Buenos_Aires=AR,Argentina/Catamarca=AR,Argentina/ComodRivadavia=AR,Argentina/Cordoba=AR,Argentina/Jujuy=AR,Argentina/La_Rioja=AR,Argentina/Mendoza=AR,Argentina/Rio_Gallegos=AR,Argentina/Salta=AR,Argentina/San_Juan=AR,Argentina/San_Luis=AR,Argentina/Tucuman=AR,Argentina/Ushuaia=AR,Aruba=AW,Asuncion=PY,Atikokan=CA,Atka=US,Bahia=BR,Bahia_Banderas=MX,Barbados=BB,Belem=BR,Belize=BZ,Blanc-Sablon=CA,Boa_Vista=BR,Bogota=CO,Boise=US,Buenos_Aires=AR,Cambridge_Bay=CA,Campo_Grande=BR,Cancun=MX,Caracas=VE,Catamarca=AR,Cayenne=GF,Cayman=KY,Chicago=US,Chihuahua=MX,Ciudad_Juarez=MX,Coral_Harbour=CA,Cordoba=AR,Costa_Rica=CR,Coyhaique=CL,Creston=CA,Cuiaba=BR,Curacao=CW,Danmarkshavn=GL,Dawson=CA,Dawson_Creek=CA,Denver=US,Detroit=US,Dominica=DM,Edmonton=CA,Eirunepe=BR,El_Salvador=SV,Ensenada=MX,Fort_Nelson=CA,Fort_Wayne=US,Fortaleza=BR,Glace_Bay=CA,Godthab=GL,Goose_Bay=CA,Grand_Turk=TC,Grenada=GD,Guadeloupe=GP,Guatemala=GT,Guayaquil=EC,Guyana=GY,Halifax=CA,Havana=CU,Hermosillo=MX,Indiana/Indianapolis=US,Indiana/Knox=US,Indiana/Marengo=US,Indiana/Petersburg=US,Indiana/Tell_City=US,Indiana/Vevay=US,Indiana/Vincennes=US,Indiana/Winamac=US,Indianapolis=US,Inuvik=CA,Iqaluit=CA,Jamaica=JM,Jujuy=AR,Juneau=US,Kentucky/Louisville=US,Kentucky/Monticello=US,Knox_IN=US,Kralendijk=BQ,La_Paz=BO,Lima=PE,Los_Angeles=US,Louisville=US,Lower_Princes=SX,Maceio=BR,Managua=NI,Manaus=BR,Marigot=MF,Martinique=MQ,Matamoros=MX,Mazatlan=MX,Mendoza=AR,Menominee=US,Merida=MX,Metlakatla=US,Mexico_City=MX,Miquelon=PM,Moncton=CA,Monterrey=MX,Montevideo=UY,Montreal=CA,Montserrat=MS,Nassau=BS,New_York=US,Nipigon=CA,Nome=US,Noronha=BR,North_Dakota/Beulah=US,North_Dakota/Center=US,North_Dakota/New_Salem=US,Nuuk=GL,Ojinaga=MX,Panama=PA,Pangnirtung=CA,Paramaribo=SR,Phoenix=US,Port-au-Prince=HT,Port_of_Spain=TT,Porto_Acre=BR,Porto_Velho=BR,Puerto_Rico=PR,Punta_Arenas=CL,Rainy_River=CA,Rankin_Inlet=CA,Recife=BR,Regina=CA,Resolute=CA,Rio_Branco=BR,Rosario=AR,Santa_Isabel=MX,Santarem=BR,Santiago=CL,Santo_Domingo=DO,Sao_Paulo=BR,Scoresbysund=GL,Shiprock=US,Sitka=US,St_Barthelemy=BL,St_Johns=CA,St_Kitts=KN,St_Lucia=LC,St_Thomas=VI,St_Vincent=VC,Swift_Current=CA,Tegucigalpa=HN,Thule=GL,Thunder_Bay=CA,Tijuana=MX,Toronto=CA,Tortola=VG,Vancouver=CA,Virgin=VI,Whitehorse=CA,Winnipeg=CA,Yakutat=US,Yellowknife=CA|Antarctica:Casey=AQ,Davis=AQ,DumontDUrville=AQ,Macquarie=AU,Mawson=AQ,McMurdo=AQ,Palmer=AQ,Rothera=AQ,South_Pole=AQ,Syowa=AQ,Troll=AQ,Vostok=AQ|Arctic:Longyearbyen=SJ|Asia:Aden=YE,Almaty=KZ,Amman=JO,Anadyr=RU,Aqtau=KZ,Aqtobe=KZ,Ashgabat=TM,Ashkhabad=TM,Atyrau=KZ,Baghdad=IQ,Bahrain=BH,Baku=AZ,Bangkok=TH,Barnaul=RU,Beirut=LB,Bishkek=KG,Brunei=BN,Calcutta=IN,Chita=RU,Choibalsan=MN,Chongqing=CN,Chungking=CN,Colombo=LK,Dacca=BD,Damascus=SY,Dhaka=BD,Dili=TL,Dubai=AE,Dushanbe=TJ,Famagusta=CY,Gaza=PS,Harbin=CN,Hebron=PS,Ho_Chi_Minh=VN,Hong_Kong=HK,Hovd=MN,Irkutsk=RU,Istanbul=TR,Jakarta=ID,Jayapura=ID,Jerusalem=IL,Kabul=AF,Kamchatka=RU,Karachi=PK,Kashgar=CN,Kathmandu=NP,Katmandu=NP,Khandyga=RU,Kolkata=IN,Krasnoyarsk=RU,Kuala_Lumpur=MY,Kuching=MY,Kuwait=KW,Macao=MO,Macau=MO,Magadan=RU,Makassar=ID,Manila=PH,Muscat=OM,Nicosia=CY,Novokuznetsk=RU,Novosibirsk=RU,Omsk=RU,Oral=KZ,Phnom_Penh=KH,Pontianak=ID,Pyongyang=KP,Qatar=QA,Qostanay=KZ,Qyzylorda=KZ,Rangoon=MM,Riyadh=SA,Saigon=VN,Sakhalin=RU,Samarkand=UZ,Seoul=KR,Shanghai=CN,Singapore=SG,Srednekolymsk=RU,Taipei=TW,Tashkent=UZ,Tbilisi=GE,Tehran=IR,Tel_Aviv=IL,Thimbu=BT,Thimphu=BT,Tokyo=JP,Tomsk=RU,Ujung_Pandang=ID,Ulaanbaatar=MN,Ulan_Bator=MN,Urumqi=CN,Ust-Nera=RU,Vientiane=LA,Vladivostok=RU,Yakutsk=RU,Yangon=MM,Yekaterinburg=RU,Yerevan=AM|Atlantic:Azores=PT,Bermuda=BM,Canary=ES,Cape_Verde=CV,Faeroe=FO,Faroe=FO,Jan_Mayen=NO,Madeira=PT,Reykjavik=IS,South_Georgia=GS,St_Helena=SH,Stanley=FK|Australia:ACT=AU,Adelaide=AU,Brisbane=AU,Broken_Hill=AU,Canberra=AU,Currie=AU,Darwin=AU,Eucla=AU,Hobart=AU,LHI=AU,Lindeman=AU,Lord_Howe=AU,Melbourne=AU,NSW=AU,North=AU,Perth=AU,Queensland=AU,South=AU,Sydney=AU,Tasmania=AU,Victoria=AU,West=AU,Yancowinna=AU|Brazil:Acre=BR,DeNoronha=BR,East=BR,West=BR|Canada:Atlantic=CA,Central=CA,Eastern=CA,Mountain=CA,Newfoundland=CA,Pacific=CA,Saskatchewan=CA,Yukon=CA|Chile:Continental=CL,EasterIsland=CL|Europe:Amsterdam=NL,Andorra=AD,Astrakhan=RU,Athens=GR,Belfast=GB,Belgrade=RS,Berlin=DE,Bratislava=SK,Brussels=BE,Bucharest=RO,Budapest=HU,Busingen=DE,Chisinau=MD,Copenhagen=DK,Dublin=IE,Gibraltar=GI,Guernsey=GG,Helsinki=FI,Isle_of_Man=IM,Istanbul=TR,Jersey=JE,Kaliningrad=RU,Kiev=UA,Kirov=RU,Kyiv=UA,Lisbon=PT,Ljubljana=SI,London=GB,Luxembourg=LU,Madrid=ES,Malta=MT,Mariehamn=AX,Minsk=BY,Monaco=MC,Moscow=RU,Nicosia=CY,Oslo=NO,Paris=FR,Podgorica=ME,Prague=CZ,Riga=LV,Rome=IT,Samara=RU,San_Marino=SM,Sarajevo=BA,Saratov=RU,Simferopol=UA,Skopje=MK,Sofia=BG,Stockholm=SE,Tallinn=EE,Tirane=AL,Tiraspol=MD,Ulyanovsk=RU,Uzhgorod=UA,Vaduz=LI,Vatican=VA,Vienna=AT,Vilnius=LT,Volgograd=RU,Warsaw=PL,Zagreb=HR,Zaporozhye=UA,Zurich=CH|Indian:Antananarivo=MG,Chagos=IO,Christmas=CX,Cocos=CC,Comoro=KM,Kerguelen=TF,Mahe=SC,Maldives=MV,Mauritius=MU,Mayotte=YT,Reunion=RE|Mexico:BajaNorte=MX,BajaSur=MX,General=MX|Pacific:Apia=WS,Auckland=NZ,Bougainville=PG,Chatham=NZ,Chuuk=FM,Easter=CL,Efate=VU,Enderbury=KI,Fakaofo=TK,Fiji=FJ,Funafuti=TV,Galapagos=EC,Gambier=PF,Guadalcanal=SB,Guam=GU,Honolulu=US,Johnston=US,Kanton=KI,Kiritimati=KI,Kosrae=FM,Kwajalein=MH,Majuro=MH,Marquesas=PF,Midway=UM,Nauru=NR,Niue=NU,Norfolk=NF,Noumea=NC,Pago_Pago=AS,Palau=PW,Pitcairn=PN,Pohnpei=FM,Ponape=FM,Port_Moresby=PG,Rarotonga=CK,Saipan=MP,Samoa=AS,Tahiti=PF,Tarawa=KI,Tongatapu=TO,Truk=FM,Wake=UM,Wallis=WF,Yap=FM|US:Alaska=US,Aleutian=US,Arizona=US,Central=US,East-Indiana=US,Eastern=US,Hawaii=US,Indiana-Starke=US,Michigan=US,Mountain=US,Pacific=US,Samoa=AS';
+let TZM=null;
+function guessFlag(){
+  try{if(!TZM){TZM={};for(const g of TZC.split('|')){const i=g.indexOf(':');for(const x of g.slice(i+1).split(',')){const[k,v]=x.split('=');TZM[g.slice(0,i)+'/'+k]=v}}}
+    const c=TZM[Intl.DateTimeFormat().resolvedOptions().timeZone];if(flagOk(c))return c}catch(e){}
+  for(const l of navigator.languages||[navigator.language||'']){const m=/[-_]([A-Za-z]{2})$/.exec(l||''),c=m&&m[1].toUpperCase();if(flagOk(c))return c}
+  return''}
+/* Load the flag font only where flag emoji don't show (same test as country-flag-emoji-polyfill). */
+(function(){try{const cv=document.createElement('canvas');cv.width=cv.height=1;const t=cv.getContext('2d',{willReadFrequently:true});
+  t.textBaseline='top';t.font='100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';t.scale(.01,.01);
+  const px=(c,x)=>{t.clearRect(0,0,100,100);t.fillStyle=c;t.fillText(x,0,0);return t.getImageData(0,0,1,1).data.join(',')};
+  const ok=x=>{const a=px('#fff',x),b=px('#000',x);return a===b&&!b.startsWith('0,0,0,')};
+  if(!ok('\u{1F1E8}\u{1F1ED}')){const st=document.createElement('style');st.textContent='@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF;src:url(flags.woff2) format("woff2");font-display:swap}';document.head.appendChild(st)}}catch(e){}})();
+function flagList(){const q=(S.fq||'').trim().toLowerCase(),p=S.prof;
+  const L=CCS.map(c=>[c,cName(c)]).filter(x=>!q||x[1].toLowerCase().includes(q)||x[0].toLowerCase()===q).sort((a,b)=>a[1].localeCompare(b[1]));
+  const I=IDS.filter(c=>!q||IDF[c].n.toLowerCase().includes(q)),bt=([c,n])=>`<button class="${p.flag===c?'on':''}" data-a="setFlag" data-v="${c}">${flagH(c)}<span>${esc(n)}</span></button>`;
+  return `${q?'':`<button class="${!p.flag?'on':''}" data-a="setFlag" data-v="">No flag</button>`}${I.length?`<p class="fh">Pride flags</p>${I.map(c=>bt([c,IDF[c].n])).join('')}`:''}${L.length&&I.length?'<p class="fh">Countries</p>':''}${L.map(([c,n])=>`<button class="${p.flag===c?'on':''}" data-a="setFlag" data-v="${c}">${flagH(c)}<span>${esc(n)}</span></button>`).join('')}${L.length||I.length?'':'<p class="mute">Nothing found.</p>'}`}
+/* Turn the chosen picture into a small square WebP (or JPEG) and show it for a yes/no. */
+async function photoPrep(f){S.phMsg='';
+  if(!NET.user){S.phMsg='Sign in to use your own photo.';render();return}
+  if(f.size>30e6){S.phMsg='That picture is too big.';render();return}
+  try{let src;try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}
+    catch(e){src=await new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('bad'))};im.src=u})}
+    const w=src.width,h=src.height,z=Math.min(w,h);if(!z)throw Error('bad');
+    const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+    g.drawImage(src,(w-z)/2,(h-z)/2,z,z,0,0,256,256);
+    const enc=(t,q)=>new Promise(ok=>c.toBlob(ok,t,q));
+    let b=await enc('image/webp',.82);if(!b||b.type!=='image/webp')b=await enc('image/jpeg',.85);
+    if(b&&b.size>90000)b=await enc(b.type,.6);
+    if(!b||b.size>100000||!/^image\/(webp|jpeg)$/.test(b.type))throw Error('bad');
+    if(S.ph)URL.revokeObjectURL(S.ph.url);S.ph={blob:b,url:URL.createObjectURL(b)}}
+  catch(e){S.phMsg="That picture couldn't be opened. Try a JPG or PNG photo."}
+  render()}
+/* Upload the photo, then point the profile at it, then remove the old file. */
+async function photoSave(){const ph=S.ph;if(!ph||ph.busy||!NET.user)return;ph.busy=true;S.phMsg='';render();
+  const old=S.prof.photo,path=NET.user.id+'/'+Date.now()+'.'+(ph.blob.type==='image/webp'?'webp':'jpg'),bk=NET.sb.storage.from('avatars');
+  try{const{error}=await slow(bk.upload(path,ph.blob,{contentType:ph.blob.type,cacheControl:'31536000',upsert:false}),25000);if(error)throw error;
+    netMerge(await rpc('update_profile',{p:{photo:path}}));URL.revokeObjectURL(ph.url);S.ph=null;
+    if(old&&old!==path)bk.remove([old]).catch(()=>{})}
+  catch(e){ph.busy=false;S.phMsg=netDown(e)?netWhy(e):"That photo couldn't be saved. Try again later."}
+  render()}
+/* Back to a piece: the profile stops using the photo, and the file is removed. */
+function photoClear(){const old=S.prof.photo;if(!old)return;S.prof.photo='';
+  if(NET.user)rpc('update_profile',{p:{photo:'',avatar:S.prof.avatar}}).then(m=>{netMerge(m);NET.sb.storage.from('avatars').remove([old]).catch(()=>{});render()}).catch(e=>{S.phMsg=netWhy(e);render()})}
 const COIN='<svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#f6bd3c" stroke="#a8620d" stroke-width="1.5"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#c97a12" stroke-width="1.6"/><path d="M9.5 15.5h5M10.5 15.5l.6-4.5h1.8l.6 4.5M12 11V8.5" stroke="#8a4f0a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
 const fmt=n=>n.toLocaleString('en-US');
 
@@ -1238,8 +1323,8 @@ function botArmy(){
 
 let S,tick=null,drag=null,ghost=null,lastDrag=0;
 const NET={on:false,sb:null,user:null,admin:false,duel:null,t:{}};
-const PROF0={sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,xp:0,xDay:'',xN:0,gm:'normal',bot:'waddles',name:'Player',avatar:'G',coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null};
-function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object')return{...PROF0,...v}}catch(e){}return{...PROF0}}
+const PROF0={sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,xp:0,xDay:'',xN:0,gm:'normal',bot:'waddles',name:'Player',avatar:'G',photo:'',flag:null,photos:true,coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null};
+function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object')return{...PROF0,...v}}catch(e){}return{...PROF0,avatar:randAv()}}
 function saveProf(){try{localStorage.setItem(PKEY,JSON.stringify(S.prof))}catch(e){}netSaveProf()}
 const TABS=['shop','deck','home','bots','friends'];
 const GMODES=[['normal','Normal'],['competitive','Competitive'],['mayhem','Mayhem']];
@@ -1397,7 +1482,9 @@ function botArmyFor(b,gm=S.prof.gm){
   return gm==='mayhem'?mayhemize(a,b):a}
 /*@end*/
 function botArt(b){
-  if(b.kind==='net')return `<svg class="bart" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#4a1a24"/><use href="#p-${/^[KQRBNGSP]$/.test(b.avatar||'')?b.avatar:'G'}" x="18" y="16" width="64" height="64" style="--pf:#fbf7f1;--ps:#2a1d17;--pd:#2a1d17"/></svg>`;
+  if(b.kind==='net'){const u=S.prof.photos!==false&&photoUrl(b.photo);
+    if(u)return `<svg class="bart" viewBox="0 0 100 100"><defs><clipPath id="bc-net"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#4a1a24"/><image href="${u}" width="100" height="100" clip-path="url(#bc-net)" preserveAspectRatio="xMidYMid slice"/></svg>`;
+    return `<svg class="bart" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#4a1a24"/><use href="#p-${AV.includes(b.avatar)?b.avatar:'G'}" x="18" y="16" width="64" height="64" style="--pf:#fbf7f1;--ps:#2a1d17;--pd:#2a1d17"/></svg>`}
   const up=loadBotArt()[b.id];
   if(up)return `<svg class="bart" viewBox="0 0 100 100"><defs><clipPath id="bc-${b.id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><image href="${up}" width="100" height="100" clip-path="url(#bc-${b.id})" preserveAspectRatio="xMidYMid slice"/></svg>`;
   if(b.kind==='char'){
@@ -1467,7 +1554,7 @@ function vBotSheet(){
 
 /* ===== Top bar and tab bar ===== */
 function vTop(){const p=S.prof;
-  return `<button class="prof" data-a="sheet" data-v="profile" aria-label="Profile"><span class="av">${pz(p.avatar,0)}</span><span class="pn"><b>${esc(p.name)}</b><small>Level ${lvlOf(p.xp).l}</small><i class="xpb"><i style="width:${Math.round(lvlOf(p.xp).in/lvlOf(p.xp).need*100)}%"></i></i></span></button>
+  return `<button class="prof" data-a="sheet" data-v="profile" aria-label="Profile"><span class="av">${avIn(p,1)}</span><span class="pn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>Level ${lvlOf(p.xp).l}</small><i class="xpb"><i style="width:${Math.round(lvlOf(p.xp).in/lvlOf(p.xp).need*100)}%"></i></i></span></button>
 <span class="coins">${COIN}${fmt(p.coins)}<button class="plus" data-a="tab" data-v="shop" data-st="coins" aria-label="Buy coins">+</button></span>
 <button class="ibtn" data-a="sheet" data-v="settings" aria-label="Settings">${icon('gear','width:26px;height:26px;margin:0')}</button>`}
 function vNav(){const L=[['shop','Shop'],['deck','Board'],['home','Play'],['bots','Bots'],['friends','Friends']];
@@ -1513,7 +1600,7 @@ let APPLIED_SKIN=null;
 function cosPreview(c){
   if(c.k==='board'){let q='';for(let r=0;r<8;r++)for(let f=0;f<8;f++)if((r+f)%2)q+=`<rect x="${f}" y="${r}" width="1" height="1"/>`;return `<svg class="bsw" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${c.lt}"/><g fill="${c.dk}">${q}</g></svg>`}
   if(c.k==='skin')return `<div class="sw8">${[0,1].map(i=>`<svg class="pc" viewBox="0 0 72 72">${skinSvg(c,i,i?'P':'K')}</svg>`).join('')}</div>`;
-  if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${pz(S.prof.avatar,0)}</span></div>`;
+  if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${avIn(S.prof,1)}</span></div>`;
   return `<div class="sw8 chips">${c.st.map(stkSvg).join('')}</div>`}
 const buyBtn=(key,price)=>{const p=S.prof,ok=p.coins>=price;return `<button class="pbtn${ok?' ok':''}" ${ok?`data-a="buy" data-v="${key}"`:'disabled'} aria-label="Buy for ${price} coins">${S.confirm===key?'Sure?':COIN+fmt(price)}</button>`};
 function vShop(){
@@ -1631,7 +1718,7 @@ function vGame(){
   const ev=e.event,evTxt=!ev?'':ev.t==='bomb'?`Boom! The bomb took the ${PC[ev.lost].n.toLowerCase()} with it.`:`A ${PC[ev.piece].n.toLowerCase()} stepped on a trap. It is frozen for 2 turns.`;
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?`${NM[me]}: choose a promotion.`:!hum?esc(curBot().name)+' is thinking…':`<b>${bot?'Your move':who(me)+' ('+NM[me]+') to move'}.</b> ${S.ab?PR[S.ab]:''}`;
   if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?'Your':esc(curBot().name)+"'s"):NM[me]+"'s"} king is in check.</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();return `<div class="tray">${isBot?botArt(curBot()):''}<span class="tn">${esc(who(s))}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&!S.net?`<button class="cbtn" data-a="chat" aria-label="Stickers">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&!S.net?`<button class="cbtn" data-a="chat" aria-label="Stickers">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
@@ -1662,15 +1749,20 @@ function vDaily(){
   const p=S.prof,can=canClaim(),done=p.dDay>=8&&can?0:p.dDay,next=can?done:-1;
   const CHEST='<svg class="cs" viewBox="0 0 40 34"><rect x="5" y="14" width="30" height="17" rx="2" fill="#8a4f2a" stroke="#3e2316" stroke-width="1.5"/><path d="M5 15a15 9 0 0 1 30 0z" fill="#a8623a" stroke="#3e2316" stroke-width="1.5"/><path d="M5 15h30M20 6v25" stroke="#f6bd3c" stroke-width="3"/><rect x="17" y="13" width="6" height="7" rx="1" fill="#f6bd3c" stroke="#8a4f0a"/></svg>';
   const msg=S.claimed?`You got ${S.claimed}`:S.missed&&can?'You missed a day, so the calendar started again from day 1.':can?'Your reward is ready to claim!':`Come back tomorrow for day ${p.dDay>=8?1:p.dDay+1}.`;
-  return `<div class="ribbon">Daily reward</div><p style="text-align:center;font-weight:600">${esc(msg)}</p><div class="cal">${DAILY.map((r,i)=>`<div class="day${i<done?' done':''}${i===next?' next':''}"><b>Day ${i+1}</b>${i===7&&!cosOwn('gold')?`<span class="av" style="width:36px;height:36px;border-color:#f6bd3c">${pz(p.avatar,0)}</span>`:i===7?CHEST:STACK}<span>${i===7&&!cosOwn('gold')?'Gold border':r}</span>${i<done?'<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2f8a46"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>':''}</div>`).join('')}</div>
+  return `<div class="ribbon">Daily reward</div><p style="text-align:center;font-weight:600">${esc(msg)}</p><div class="cal">${DAILY.map((r,i)=>`<div class="day${i<done?' done':''}${i===next?' next':''}"><b>Day ${i+1}</b>${i===7&&!cosOwn('gold')?`<span class="av" style="width:36px;height:36px;border-color:#f6bd3c">${avIn(p,1)}</span>`:i===7?CHEST:STACK}<span>${i===7&&!cosOwn('gold')?'Gold border':r}</span>${i<done?'<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2f8a46"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>':''}</div>`).join('')}</div>
 <button class="btn pri wide" data-a="claim"${can?'':' disabled'}>${can?'Claim':'Claimed today'}</button>`}
 
 function vSheet(){
   const p=S.prof;let h='';
   if(S.sheet==='profile')h=`<h2>Profile</h2><label for="pname"><b>Player name</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
-<p style="margin:14px 0 0"><b>Avatar</b></p><div class="avs">${AV.map(t=>`<button class="${p.avatar===t?'on':''}" data-a="avatar" data-t="${t}" aria-label="${PC[t].n}">${pz(t,0)}</button>`).join('')}</div>
+<p style="margin:14px 0 0"><b>Flag</b></p><button class="btn flagb" data-a="sheet" data-v="flag">${p.flag?flagH(p.flag)+'<span>'+esc(cName(p.flag))+'</span>':'<span>No flag</span>'}<span class="mute" style="margin-left:auto">Change</span></button>
+<p style="margin:14px 0 0"><b>Picture</b></p>${S.phMsg?`<p class="msg">${esc(S.phMsg)}</p>`:''}
+${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="Your new photo"><div class="row"><button class="btn pri" data-a="photoSave"${S.ph.busy?' disabled':''}>${S.ph.busy?'Saving…':'Use this photo'}</button><button class="btn" data-a="photoCancel"${S.ph.busy?' disabled':''}>Cancel</button></div></div>`:''}
+<div class="avs">${NET.user?`<label class="ph${p.photo?' on':''}">${p.photo?avIn(p,1):'Your photo'}<input type="file" accept="image/*" data-photo="1" aria-label="${p.photo?'Change your photo':'Use your own photo'}"></label>`:''}${AV.map(t=>`<button class="${!p.photo&&p.avatar===t?'on':''}" data-a="avatar" data-t="${t}" aria-label="${PC[t].n}">${pz(t,0)}</button>`).join('')}</div>
+${NET.user?`<p class="mute" style="margin:-6px 0 12px;font-size:13px">Other players see your photo. No rude or offensive photos: they will be removed.</p>`:''}
 <div class="stats"><div><b>${p.games}</b><small>Games</small></div><div><b>${p.wins}</b><small>Wins</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>Win rate</small></div></div>
 ${vLevel()}`;
+  if(S.sheet==='flag')h=`<h2>Your flag</h2><input class="inp" id="fq" placeholder="Search" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>Levels</h2>${vLevel()}`;
   if(S.sheet==='lvlup'&&S.lvlUp)h=`<div class="ribbon">Level ${S.lvlUp.to}!</div><p style="text-align:center;font-weight:600">${S.lvlUp.got.length?'You unlocked:':'Keep playing to unlock more.'}</p><div class="road few">${S.lvlUp.got.map(i=>roadItem(i,true)).join('')}</div>`;
   if(S.sheet==='daily')h=vDaily();
@@ -1681,6 +1773,7 @@ ${vLevel()}`;
 <div class="set"><span>Sounds</span><button class="sw" data-a="toggle" data-v="sound" aria-pressed="${p.sound}" aria-label="Sounds"></button></div>
 <div class="set"><span>Board coordinates</span><button class="sw" data-a="toggle" data-v="coords" aria-pressed="${p.coords}" aria-label="Board coordinates"></button></div>
 <div class="set"><span>Show possible moves</span><button class="sw" data-a="toggle" data-v="hints" aria-pressed="${p.hints}" aria-label="Show possible moves"></button></div>
+<div class="set"><span>Show other players' photos</span><button class="sw" data-a="toggle" data-v="photos" aria-pressed="${p.photos!==false}" aria-label="Show other players' photos"></button></div>
 ${NET.user?`<div class="set"><span>Signed in as ${esc(NET.user.email||'your account')}</span><button class="btn" data-a="signOut">Sign out</button></div>`:''}
 <div class="set"><span>Reset boards to the three starters</span><button class="btn" data-a="resetDecks">${S.reset?'Tap again':'Reset'}</button></div>
 <div style="margin-top:14px">${RULES}</div>${NET.user?`<div class="set dang"><span>Delete my account and everything in it</span><button class="btn" data-a="delAcct">${S.delA?'Tap again to delete':'Delete account'}</button></div>`:''}`;
@@ -2013,7 +2106,7 @@ function act(a,d){
   switch(a){
     case'auMode':S.au={...S.au,mode:d.v,msg:''};break;
     case'signOut':if(NET.sb)NET.sb.auth.signOut();return;
-    case'delAcct':{if(!S.delA){S.delA=true;break}S.delA=false;rpc('delete_account').then(()=>NET.sb.auth.signOut()).catch(e=>{S.msg=netWhy(e);render()});return}
+    case'delAcct':{if(!S.delA){S.delA=true;break}S.delA=false;(S.prof.photo?NET.sb.storage.from('avatars').remove([S.prof.photo]).catch(()=>{}):Promise.resolve()).then(()=>rpc('delete_account')).then(()=>NET.sb.auth.signOut()).catch(e=>{S.msg=netWhy(e);render()});return}
     case'tab':stopTick();syncRules();if(d.st)S.shopTab=d.st;if(d.v==='home'&&S.scr!=='home')newArt();S.scr=d.v;S.sheet=null;if(d.v==='deck'){S.eid=S.eid||deck().id;S.esel=null}break;
     case'leave':if(S.net){if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play'&&!S.resign){S.resign=true;S.msg='Leaving now resigns the game. Tap Leave again to go.';return}if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play')netSend({t:'resign'});netLeave()}syncRules();if(S.scr==='studio'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}stopTick();S.G=null;newArt();S.scr='home';break;
     case'sheet':S.sheet=d.v;S.claimed='';break;
@@ -2023,8 +2116,11 @@ function act(a,d){
     case'copyTpl':navigator.clipboard.writeText(TEMPLATE).then(()=>{const m=$('#cpmsg');if(m)m.textContent='Template copied. Paste it into a new file named piece-template.svg.'},()=>{const m=$('#cpmsg');if(m)m.textContent='Copying was blocked here. Use the template file from the chat instead.'});return;
     case'claim':{if(needServer()){S.sheet=null;break}syncDaily();if(!canClaim())return;if(NET.user){if(S.busyNet)return;netCall('claim_daily',{p_tz:netTz()},m=>{S.claimed=m.claimed==='gold'?'the gold avatar border!':m.claimed+' coins.';S.missed=false});return}if(p.dDay>=8)p.dDay=0;const r=DAILY[p.dDay];if(p.dDay===7&&!cosOwn('gold')){p.cos.own.push('gold');p.cos.border='gold';applyCos();S.claimed='the gold avatar border!'}else{p.coins+=r;S.claimed=r+' coins.'}S.missed=false;p.dDay++;p.dLast=today();saveProf();break}
     case'close':S.sheet=null;S.reset=false;break;
-    case'avatar':p.avatar=d.t;saveProf();break;
-    case'toggle':p[d.v]=!p[d.v];saveProf();break;
+    case'avatar':p.avatar=d.t;photoClear();saveProf();break;
+    case'setFlag':p.flag=flagOk(d.v)?d.v:'';S.fq='';S.sheet='profile';saveProf();break;
+    case'photoSave':photoSave();return;
+    case'photoCancel':if(S.ph)URL.revokeObjectURL(S.ph.url);S.ph=null;S.phMsg='';break;
+    case'toggle':p[d.v]=d.v==='photos'?p.photos===false:!p[d.v];saveProf();break;
     case'mode':p.mode=d.v;saveProf();break;
     case'lvl':p.lvl=+d.v;saveProf();break;
     case'resetDecks':if(!S.reset){S.reset=true;return}S.setups=DEFAULTS();p.deck=S.setups[0].id;S.eid=null;persist();saveProf();S.reset=false;break;
@@ -2131,7 +2227,7 @@ ${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}
 ${a&&a.kind==='img'?`<label class="btn">${a.b?'Replace':'Add'} Black version<input type="file" accept="image/png,image/webp" data-art="${t}" data-v="b" hidden></label>`:''}
 ${a?`<button class="btn" data-a="artReset" data-t="${t}">Back to default</button>`:''}</div>`}).join('')}</div>
 <h2 style="margin-top:24px">Bot portraits</h2><div class="arts">${BOTS.map(b=>{const has=!!loadBotArt()[b.id];return `<div class="acard"><div class="bpv">${botArt(b)}</div><b>${esc(b.name)}</b><label class="btn">${has?'Replace':'Upload'} portrait<input type="file" accept="image/png,image/webp,image/jpeg" data-botart="${b.id}" hidden></label>${has?`<button class="btn" data-a="botArtReset" data-id="${b.id}">Back to default</button>`:''}</div>`}).join('')}</div></div>`}
-document.addEventListener('change',async e=>{const el=e.target;if(el.dataset&&el.dataset.botart&&el.files&&el.files[0]){try{const u=await shrink(el.files[0]);const A=loadBotArt();A[el.dataset.botart]=u;localStorage.setItem(BKEY,JSON.stringify(A));if(NET.admin)netPushArt('bot',A);S.msg=''}catch(err){S.msg='That portrait could not be saved. Try a smaller image.'}render();return}
+document.addEventListener('change',async e=>{const el=e.target;if(el.dataset&&el.dataset.photo){const f=el.files&&el.files[0];el.value='';if(f)photoPrep(f);return}if(el.dataset&&el.dataset.botart&&el.files&&el.files[0]){try{const u=await shrink(el.files[0]);const A=loadBotArt();A[el.dataset.botart]=u;localStorage.setItem(BKEY,JSON.stringify(A));if(NET.admin)netPushArt('bot',A);S.msg=''}catch(err){S.msg='That portrait could not be saved. Try a smaller image.'}render();return}
   if(!el.dataset||!el.dataset.art)return;const f=el.files&&el.files[0];if(!f)return;
   try{await importArt(el.dataset.art,el.dataset.v,f);S.msg=''}catch(err){S.msg=err.message||"That file couldn't be used."}render()});
 
@@ -2153,6 +2249,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(S.scr==='auth'&&S.au){if(e.target.id==='aem')S.au.email=e.target.value;if(e.target.id==='apw')S.au.pw=e.target.value}
   if(e.target.id==='sname'){cur().name=e.target.value.trim()||'Untitled';persist()}
+  if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
   if(e.target.id==='pname'){S.prof.name=e.target.value.trim()||'Player';saveProf();$('#top').innerHTML=vTop()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}});
 let lp=null,skipClick=false;
@@ -2222,6 +2319,7 @@ async function netInit(){
 async function netSignedIn(user){
   NET.user=user;S.au={...(S.au||{}),busy:true,msg:''};
   try{const m=await rpc('me');netMerge(m,true);
+    if(m.flag==null){if(S.prof.flag==null)S.prof.flag=guessFlag();netSaveProf()}
     const{data:bd}=await slow(NET.sb.from('boards').select('data').eq('user_id',user.id).maybeSingle());
     if(bd&&Array.isArray(bd.data)&&bd.data.length){S.setups=bd.data;try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}}
     else netSaveBoards(true);
@@ -2233,14 +2331,15 @@ async function netSignedIn(user){
 
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
 function netMerge(m,all){if(!m)return;const p=S.prof;
-  Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
+  if(m.flag!=null)p.flag=m.flag;
+  Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
-  if(all&&m.settings)for(const k of['sound','coords','hints','gm','bot','deck'])if(k in m.settings)p[k]=m.settings[k];
+  if(all&&m.settings)for(const k of['sound','coords','hints','photos','gm','bot','deck'])if(k in m.settings)p[k]=m.settings[k];
   NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
 
 function netSaveProf(){if(!NET.user)return;later('prof',800,()=>{const p=S.prof;
-  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{sound:p.sound,coords:p.coords,hints:p.hints,gm:p.gm,bot:p.bot,deck:p.deck}}})
+  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{sound:p.sound,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,deck:p.deck}}})
     .then(m=>{const n=S.prof.name;netMerge(m);if($('#pname')&&document.activeElement===$('#pname'))S.prof.name=n;else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()})
     .catch(e=>{S.msg=netWhy(e);rpc('me').then(m=>{netMerge(m);render()}).catch(()=>{})})})}
 function netSaveBoards(now){if(!NET.user)return;const f=()=>NET.sb.from('boards').upsert({user_id:NET.user.id,data:S.setups,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn(error.message)});now?f():later('boards',1200,f)}
@@ -2386,7 +2485,7 @@ function netReady(place){const N=S.net;S.scr='wait';render();
   fnCall({t:'ready',id:N.id,place}).then(r=>r.match&&netApply(r.match)).catch(e=>{S.msg=netWhy(e);netResync()})}
 function netTick(){const N=S.net;if(!N||N.ticking||Date.now()-(N.lastTick||0)<1500)return;N.ticking=true;N.lastTick=Date.now();
   fnCall({t:'tick',id:N.id}).then(r=>r.match&&netApply(r.match)).catch(()=>{}).finally(()=>N.ticking=false)}
-function vWait(){const N=S.net;return `<div class="inner srch"><div class="panel center"><div class="spin" aria-hidden="true"></div><p><b>Waiting for ${esc(N?N.opp.name:'your opponent')}…</b></p><p class="mute">The game starts when you're both ready, or when the minute is over.</p></div></div>`}
+function vWait(){const N=S.net;return `<div class="inner srch"><div class="panel center">${N?`<div class="bsh" style="justify-content:center">${botArt(N.opp)}<b>${esc(N.opp.name)}</b>${N.opp.isBot?'':flagH(N.opp.flag)}</div>`:''}<div class="spin" aria-hidden="true"></div><p><b>Waiting for ${esc(N?N.opp.name:'your opponent')}…</b></p><p class="mute">The game starts when you're both ready, or when the minute is over.</p></div></div>`}
 function netResultLine(){const m=S.net&&S.net.m;if(!m||!m.outcome||!m.outcome.delta)return'';const me=S.net.me,d=m.outcome.delta[me],f=m.mode==='competitive'?'rank':'elo';
   return `<p class="elo ${d>0?'up':d<0?'dn':''}"><b>${d>0?'+':''}${d} ${f}</b> <span class="mute">now ${m.outcome.rating[me]}</span>${m.outcome.xp?` <b class="xpl">+${m.outcome.xp[me]} XP</b>`:''}</p>`}
 
@@ -2411,6 +2510,7 @@ const start=d=>{
   if(!S.art||!ARTS[S.art])newArt();
   if(!S.prof.inv)S.prof.inv={...START_INV};if(!S.prof.abil)S.prof.abil=['leap'];if(!S.prof.cos||!S.prof.cos.own)S.prof.cos={...PROF0.cos,own:[...PROF0.cos.own]};
   if(S.prof.cos.cosV!==2){const c=S.prof.cos;c.own=c.own.filter(x=>x!=='gold');if(!c.own.includes('plain'))c.own.push('plain');if(c.border==='gold')c.border='plain';c.cosV=2;saveProf()}
+  if(S.prof.flag==null)S.prof.flag=guessFlag();
   syncDaily();syncRules();applyCos();
   if(location.hash==='#studio'){S.scr='studio';S.sheet=null}
   else if(S.scr==='studio')S.scr='home';
