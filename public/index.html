@@ -1762,7 +1762,7 @@ ${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="Your new photo"><div cla
 ${NET.user?`<p class="mute" style="margin:-6px 0 12px;font-size:13px">Other players see your photo. No rude or offensive photos: they will be removed.</p>`:''}
 <div class="stats"><div><b>${p.games}</b><small>Games</small></div><div><b>${p.wins}</b><small>Wins</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>Win rate</small></div></div>
 ${vLevel()}`;
-  if(S.sheet==='flag')h=`<h2>Your flag</h2><input class="inp" id="fq" placeholder="Search for a country" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
+  if(S.sheet==='flag')h=`<h2>Your flag</h2><input class="inp" id="fq" placeholder="Search" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>Levels</h2>${vLevel()}`;
   if(S.sheet==='lvlup'&&S.lvlUp)h=`<div class="ribbon">Level ${S.lvlUp.to}!</div><p style="text-align:center;font-weight:600">${S.lvlUp.got.length?'You unlocked:':'Keep playing to unlock more.'}</p><div class="road few">${S.lvlUp.got.map(i=>roadItem(i,true)).join('')}</div>`;
   if(S.sheet==='daily')h=vDaily();
