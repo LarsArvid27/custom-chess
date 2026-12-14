@@ -180,6 +180,7 @@ setTimeout(done,t);s.addEventListener('click',done)})();
 .sq.d .co{color:var(--lt)}.co.rk{left:3px;top:3px}.co.fl{right:3px;bottom:3px}
 .sq.last{background-image:linear-gradient(rgba(255,214,40,.45),rgba(255,214,40,.45))}
 .sq.best{box-shadow:inset 0 0 0 4px #3ecf6a}
+.expl{margin-top:10px}.expl p{margin:0 0 8px;line-height:1.45}
 .sq.sel{box-shadow:inset 0 0 0 4px var(--sel)}
 .sq.ok::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(25,35,110,.38);z-index:2}
 .sq.cap::after,.sq.tgt::after{content:"";position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(25,35,110,.42);z-index:2}
@@ -1616,62 +1617,128 @@ const armyFor=b=>b.id==='fish'?mk(b.name,...fishArmyRows()):botArmyFor(b);
 const FISH_MS=1500;
 /* ===== Pro: game analysis with the same engine =====
    Every position of the finished game is searched for a short time. Each action (a move, or an ability with its move)
-   is judged by how much it lowered the mover's winning chances. Abilities can't be suggested, only judged. */
+   is judged by how much it lowered the mover's winning chances. Abilities can't be suggested, only judged.
+   Online, a game can only be analysed once the whole duel is over (so nobody gets help during the match). */
 const isPro=()=>!!(NET.admin||S.prof.pro);
-const ANA_MS=350;
+const ANA_MS=350,EXPL_MS=1500;
 const winPct=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,cp))))-1);
 /* Short name of what happened between two states, like "Nf3", "Bxe5", "O-O", "e8=Q" or "Freeze, Rd1". */
 function actTxt(a,b){
   const s=a.turn,out=[],left=[...b.abilities[s]];
   for(const k of a.abilities[s]){const i=left.indexOf(k);if(i<0)out.push(abN(k));else left.splice(i,1)}
   const m=b.lastMove;
-  if(m&&JSON.stringify(m)!==JSON.stringify(a.lastMove)&&a.board[m.from.r][m.from.c]&&a.board[m.from.r][m.from.c].s===s){
-    if(m.kind==='castle')out.push(m.to.c>m.from.c?'O-O':'O-O-O');
-    else{const p=a.board[m.from.r][m.from.c],cap=a.board[m.to.r][m.to.c]||m.kind==='enPassant',pn=p.t==='P'?(cap?FILES[m.from.c]:''):p.t;
-      out.push(pn+(cap?'x':'')+fishSq(m.to)+(m.promotion?'='+m.promotion:''))}}
+  if(m&&JSON.stringify(m)!==JSON.stringify(a.lastMove)&&a.board[m.from.r][m.from.c]&&a.board[m.from.r][m.from.c].s===s)out.push(mvTxt(a,m));
   return out.join(', ')||tx('Pass')}
+function mvTxt(a,m){
+  if(m.kind==='castle')return m.to.c>m.from.c?'O-O':'O-O-O';
+  const p=a.board[m.from.r][m.from.c],cap=a.board[m.to.r][m.to.c]||m.kind==='enPassant',pn=p.t==='P'?(cap?FILES[m.from.c]:''):p.t;
+  return pn+(cap?'x':'')+fishSq(m.to)+(m.promotion?'='+m.promotion:'')}
 const ANA_K=[[30,'blunder','??','Blunder'],[20,'mistake','?','Mistake'],[10,'inacc','?!','Inaccuracy']];
-function anaStart(){
-  const G=S.G;if(!G||!G.hist)return;
-  if(G.ana&&!G.ana.err){S.scr='ana';return}
-  G.ana={res:[],done:0,i:G.hist.length-1,err:''};S.scr='ana';
-  const H=G.hist,A=G.ana;
-  (async()=>{for(let i=0;i<H.length;i++){
-      if(S.G!==G||G.ana!==A)return;
+/* Games that can be analysed now: online only after the duel is over (then both games). */
+function anaGames(){
+  const L=[S.prevG,S.G].filter(g=>g&&g.over&&g.hist);
+  if(S.net&&!(S.net.m&&S.net.m.status==='done'))return[];
+  return L}
+function anaStart(G){
+  if(!G||!G.hist)return;S.anaG=G;S.scr='ana';
+  if(!G.ana||G.ana.err)G.ana={res:[],done:0,i:G.hist.length-1,err:'',ex:null};
+  const H=G.hist,A=G.ana;if(A.run||A.done>=H.length)return;A.run=true;
+  (async()=>{try{for(let i=A.done;i<H.length;i++){
+      if(S.anaG!==G||G.ana!==A||S.scr!=='ana')return;
       const e=H[i];
       if(e.result)A.res[i]={cp:e.result.winner===null?0:e.result.winner===e.turn?1e4:-1e4};
       else{let r=null;try{r=await fishSearch(e,ANA_MS)}catch(err){A.err=tx('The analysis engine could not start on this device.');render();return}
         A.res[i]=r||{cp:-1e4}}
-      A.done=i+1;if(S.scr==='ana')render()}})()}
+      A.done=i+1;if(S.scr==='ana')render()}}finally{A.run=false}})()}
 /* Judge action i (from position i to i+1) for the side that made it. */
-function anaJudge(i){
-  const G=S.G,H=G.hist,R=G.ana.res,a=H[i],b=H[i+1];if(!R[i]||!R[i+1])return null;
+function anaJudge(G,i){
+  const H=G.hist,R=G.ana.res,a=H[i],b=H[i+1];if(!R[i]||!R[i+1])return null;
   const before=R[i].cp,after=b.result?R[i+1].cp*(b.turn===a.turn?1:-1):(b.turn===a.turn?R[i+1].cp:-R[i+1].cp);
   const loss=Math.max(0,winPct(before)-winPct(after)),best=R[i].move&&b.lastMove&&JSON.stringify(b.lastMove)!==JSON.stringify(a.lastMove)&&fishUci(R[i].move)===fishUci(b.lastMove)&&actTxt(a,b).indexOf(',')<0;
   const k=best?null:ANA_K.find(x=>loss>=x[0]);
-  return{loss,best,k,side:a.turn,acc:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669))}}
-function vAna(){
-  const G=S.G;if(!G||!G.ana)return vHome();
-  const H=G.hist,A=G.ana,n=H.length,i=Math.min(A.i,n-1),e=H[i],flip=S.flip,me=vs()?colOf(0):0;
-  const J=[];for(let k=0;k+1<n;k++)J.push(anaJudge(k));
-  const prev=i>0?H[i-1]:null,bestM=i>0&&A.res[i-1]&&A.res[i-1].move,jj=i>0?J[i-1]:null;
+  return{loss,best,k,side:a.turn,before,after,acc:Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669))}}
+
+/* ----- Explain: why a move was good or bad, with the line of moves that shows it ----- */
+/* Turn the engine's line (UCI moves) into game states, stopping where the game's rules differ. */
+function pvStates(e,pv){
+  const out=[e];let g=e;
+  for(const u of pv||[]){if(g.result||out.length>12)break;const m=CCE.legalMoves(g).find(x=>fishUci(x)===u);if(!m)break;
+    try{g=CCE.applyMove(g,m)}catch(err){break}out.push(g)}
+  return out}
+/* What happens along a line for side s: biggest piece won and lost (and when), material balance, a king capture. */
+function lineFacts(L,s){
+  let net=0,gain=null,lost=null,king=null;
+  for(let k=1;k<L.length;k++){const a=L[k-1],b=L[k],mv=a.turn;
+    const took=b.captured[mv].length>a.captured[mv].length?b.captured[mv][b.captured[mv].length-1]:null;
+    const boom=b.event&&b.event.t==='bomb'?b.event.lost:null;
+    if(took==='K'){king={by:mv,at:k};break}
+    const win=(t,v)=>{net+=v;if(!gain||v>PC[gain.t].v)gain={t,at:k}},lose=(t,v)=>{net-=v;if(!lost||v>PC[lost.t].v)lost={t,at:k}};
+    if(k>6)continue;/* material only counts in the first few moves, where the engine's line is reliable */
+    if(took)(mv===s?win:lose)(took,PC[took].v);
+    if(boom)(mv===s?lose:win)(boom,PC[boom].v)}
+  return{net,gain,lost,king}}
+/* The moves of a line, up to ply n. */
+const lineTxt=(L,n=8)=>L.slice(1,n+1).map((g,k)=>mvTxt(L[k],g.lastMove)).join(' ');
+async function anaExplain(G,i){
+  const A=G.ana,H=G.hist,a=H[i-1],b=H[i];if(!a||!b)return;
+  A.ex={i,busy:true,lines:null,txt:'',show:null,k:0};render();
+  let ra=null,rb=null;
+  try{ra=a.result?null:await fishSearch(a,EXPL_MS);rb=b.result?null:await fishSearch(b,EXPL_MS)}catch(err){}
+  if(G.ana!==A||!A.ex||A.ex.i!==i)return;
+  const[you,P,O]=asGame(G,()=>[vs()&&a.turn===colOf(0),who(a.turn),who(a.turn^1)]),s=a.turn,j=anaJudge(G,i-1)||{};
+  const bestL=ra?pvStates(a,ra.pv):[a],replyL=rb?pvStates(b,rb.pv):[b],all=[a,...replyL];
+  const fb=lineFacts(bestL,s),fr=lineFacts(all,s),mv=actTxt(a,b),T=[];
+  /* Two ways to say each thing: to the player ("you"), or about someone else. */
+  const say=(yt,ot,v)=>T.push(tx(you?yt:ot,{a:mv,p:P,o:O,...v}));
+  const pct=c=>Math.round(winPct(c||0));
+  if(b.result&&b.result.winner===s)say('{a} captures the king: you win the game.','{a} captures the king: {p} wins the game.');
+  else if(fr.king&&fr.king.by!==s&&fr.king.at<=2)say('{a} leaves your king open: {o} captures it with {l}.','{a} leaves the king open: {o} captures it with {l}.',{l:lineTxt(replyL,fr.king.at-1)});
+  else if(fr.king&&fr.king.by!==s)say('After {a}, {o} can force a king capture in {n} moves: {l}.','After {a}, {o} can force a king capture in {n} moves: {l}.',{n:Math.ceil(fr.king.at/2),l:lineTxt(replyL,fr.king.at-1)});
+  else if(fr.king&&fr.king.by===s)say('{a} forces a king capture in {n} moves: {l}.','{a} forces a king capture in {n} moves: {l}.',{n:Math.ceil(fr.king.at/2),l:lineTxt(replyL,fr.king.at-1)});
+  else if(fr.net<=-2&&fr.lost)say('After {a}, you lose your {x}: {l}.','After {a}, {p} loses the {x}: {l}.',{x:pcL(fr.lost.t),l:lineTxt(replyL,fr.lost.at-1)});
+  else if(fr.net>=2&&fr.gain)say('{a} wins a {x}: {l}.','{a} wins a {x}: {l}.',{x:pcL(fr.gain.t),l:lineTxt(replyL,fr.gain.at-1)});
+  else if(j.k)say('No piece is lost right away, but your position gets worse: your winning chances drop from {x}% to {y}%. The engine expects {l}.','No piece is lost right away, but the position of {p} gets worse: winning chances drop from {x}% to {y}%. The engine expects {l}.',{x:pct(j.before),y:pct(j.after),l:lineTxt(replyL,6)||'…'});
+  else say('{a} keeps the position: you have {x}% winning chances.','{a} keeps the position: {p} has {x}% winning chances.',{x:pct(j.after)});
+  const same=j.best||(ra&&b.lastMove&&fishUci(ra.move)===fishUci(b.lastMove)&&mv.indexOf(',')<0);
+  if(ra&&!same&&bestL.length>1){const m=mvTxt(a,ra.move);
+    if(fb.king&&fb.king.by===s)T.push(tx(fb.king.at<2?'Better was {m}: it captures the king.':'Better was {m}: it forces a king capture in {n} moves ({l}).',{m,n:Math.ceil(fb.king.at/2),l:lineTxt(bestL,fb.king.at)}));
+    else if(fb.net>=2&&fb.gain)T.push(tx('Better was {m}: it wins a {x} ({l}).',{m,x:pcL(fb.gain.t),l:lineTxt(bestL,fb.gain.at)}));
+    else if(fr.net<0&&fb.net>fr.net)T.push(tx('Better was {m}: no material is lost ({l}).',{m,l:lineTxt(bestL,6)}));
+    else T.push(tx('Better was {m}, with the idea {l}.',{m,l:lineTxt(bestL,6)}))}
+  else if(same)T.push(tx("This was the engine's first choice."));
+  A.ex={i,busy:false,bm:same?null:ra&&ra.move,txt:T.join(' '),lines:{reply:replyL.length>1?replyL:null,best:!same&&bestL.length>1?bestL:null},show:null,k:0};render()}
+
+function vAna(){const G=S.anaG;if(!G||!G.ana)return vHome();return asGame(G,()=>vAna1(G))}
+/* Colours and names as they were in that game of the duel. */
+function asGame(G,f){const k=S.dg;if(G.dg!==undefined)S.dg=G.dg;try{return f()}finally{S.dg=k}}
+function vAna1(G){
+  const H=G.hist,A=G.ana,n=H.length,i=Math.min(A.i,n-1),flip=vs()?colOf(0)===1:S.flip;
+  const X=A.ex&&A.ex.i===i?A.ex:null,LN=X&&X.show&&X.lines&&X.lines[X.show],e=LN?LN[Math.min(X.k,LN.length-1)]:H[i];
+  const J=[];for(let k=0;k+1<n;k++)J.push(anaJudge(G,k));
+  const prev=LN?(X.k>0?LN[X.k-1]:null):(i>0?H[i-1]:null),bestM=LN?null:X&&!X.busy?X.bm:i>0&&A.res[i-1]&&A.res[i-1].move,jj=i>0?J[i-1]:null;
   const lm=e.lastMove&&prev&&JSON.stringify(e.lastMove)!==JSON.stringify(prev.lastMove)?e.lastMove:null;
   const cell=(r,c)=>{const p=e.board[r][c];let k='';
     if(lm&&((lm.from.r===r&&lm.from.c===c)||(lm.to.r===r&&lm.to.c===c)))k+=' last';
-    if(jj&&!jj.best&&bestM&&((bestM.from.r===r&&bestM.from.c===c)||(bestM.to.r===r&&bestM.to.c===c)))k+=' best';
+    if(jj&&bestM&&!(H[i].lastMove&&fishUci(bestM)===fishUci(H[i].lastMove))&&((bestM.from.r===r&&bestM.from.c===c)||(bestM.to.r===r&&bestM.to.c===c)))k+=' best';
     return{p,k}};
-  const cpW=A.res[i]?(e.turn?-A.res[i].cp:A.res[i].cp):null,wp=cpW===null?50:winPct(cpW);
+  const ri=LN?null:A.res[i],cpW=ri?(e.turn?-ri.cp:ri.cp):null,wp=cpW===null?50:winPct(cpW);
   const evTxt=cpW===null?'…':Math.abs(cpW)>=9000?(cpW>0?tx('White wins'):tx('Black wins')):(cpW>0?'+':'')+(cpW/100).toFixed(1);
   const sum=s=>{const L=J.filter(x=>x&&x.side===s);if(!L.length)return'';const c=k=>L.filter(x=>x.k&&x.k[1]===k).length;
-    return `<div class="anas"><b>${esc(s===me&&vs()?tx('You'):who(s))}</b> <span>${tx('Accuracy {n}%',{n:Math.round(L.reduce((a,x)=>a+x.acc,0)/L.length)})}</span><small>${ANA_K.map(k=>`<i class="ak ${k[1]}">${k[2]}</i> ${c(k[1])}`).join(' ')}</small></div>`};
+    return `<div class="anas"><b>${esc(who(s))}</b> <span>${tx('Accuracy {n}%',{n:Math.round(L.reduce((a,x)=>a+x.acc,0)/L.length)})}</span><small>${ANA_K.map(k=>`<i class="ak ${k[1]}">${k[2]}</i> ${c(k[1])}`).join(' ')}</small></div>`};
   const rows=[];let mn=1;for(let k=0;k+1<n;k++){const j=J[k],a=H[k];
     rows.push(`<button class="anr${k+1===i?' on':''}" data-a="anaGo" data-v="${k+1}"><span class="mn">${mn}${a.turn?'…':'.'}</span><span class="${a.turn?'bk':'wt'}">${esc(actTxt(a,H[k+1]))}</span>${j?j.best?`<i class="ak best">★</i>`:j.k?`<i class="ak ${j.k[1]}">${j.k[2]}</i>`:'':'<i class="ak">·</i>'}</button>`);if(a.turn&&!H[k+1].turn)mn++}
-  const note=!prev?tx('Start position'):!jj?'':jj.best?tx('Best move.'):tx(jj.k?'{k}. Best was {m}.':'Good. Best was {m}.',{k:jj.k?tx(jj.k[3]):'',m:bestM?actTxt(prev,CCE.applyMove(prev,bestM)):'?'});
-  return `<div class="inner lay"><div class="bcol"><div class="fbar"><button class="btn" data-a="anaBack">${tx('Back')}</button><span class="mute">${tx('Game analysis')}</span></div>
+  const note=LN?tx('Line, move {a} of {b}',{a:X.k,b:LN.length-1}):!prev?tx('Start position'):!jj?'':jj.before<=-9000&&!jj.best?tx('The game was already lost here. Best was {m}.',{m:bestM?mvTxt(prev,bestM):'?'}):jj.best||(X&&!X.busy&&!X.bm)?tx('Best move.'):tx(jj.k?'{k}. Best was {m}.':'Good. Best was {m}.',{k:jj.k?tx(jj.k[3]):'',m:bestM?mvTxt(prev,bestM):'?'});
+  const nav=LN?`<button class="btn" data-a="exK" data-v="0">⏮</button><button class="btn" data-a="exK" data-v="${X.k-1}">◀</button><button class="btn" data-a="exK" data-v="${X.k+1}">▶</button><button class="btn" data-a="exK" data-v="${LN.length-1}">⏭</button>`
+    :`<button class="btn" data-a="anaGo" data-v="0" aria-label="${tx('First')}">⏮</button><button class="btn" data-a="anaGo" data-v="${i-1}" aria-label="${tx('Back')}">◀</button><button class="btn" data-a="anaGo" data-v="${i+1}" aria-label="${tx('Next')}">▶</button><button class="btn" data-a="anaGo" data-v="${n-1}" aria-label="${tx('Last')}">⏭</button>`;
+  const exBox=!jj?'':!X?`<div class="row"><button class="btn" data-a="explain">💡 ${tx('Explain')}</button></div>`
+    :X.busy?`<div class="panel expl"><b>${tx('Thinking about this move…')}</b></div>`
+    :`<div class="panel expl"><p>${esc(X.txt)}</p><div class="row">${X.lines.reply?`<button class="btn${X.show==='reply'?' pri':''}" data-a="exLine" data-v="reply">${tx('Show what follows')}</button>`:''}${X.lines.best?`<button class="btn${X.show==='best'?' pri':''}" data-a="exLine" data-v="best">${tx('Show the better move')}</button>`:''}${X.show?`<button class="btn" data-a="exLine" data-v="">${tx('Back to the game')}</button>`:''}</div></div>`;
+  const gp=anaGames().length>1?`<div class="seg">${anaGames().map((g,k)=>`<button class="${g===G?'on':''}" data-a="anaG" data-v="${k}">${tx('Game {n}',{n:k+1})}</button>`).join('')}</div>`:'';
+  return `<div class="inner lay"><div class="bcol"><div class="fbar"><button class="btn" data-a="anaBack">${tx('Back')}</button><span class="mute">${tx('Game analysis')}</span></div>${gp}
 <div class="evb" title="${evTxt}"><i style="width:${wp}%"></i><span>${evTxt}</span></div>
 ${board({rows:ord(flip),cols:ord(flip),cell,cls:'anab'})}
 <p class="st">${esc(note)}</p>
-<div class="row anav"><button class="btn" data-a="anaGo" data-v="0" aria-label="${tx('First')}">⏮</button><button class="btn" data-a="anaGo" data-v="${i-1}" aria-label="${tx('Back')}">◀</button><button class="btn" data-a="anaGo" data-v="${i+1}" aria-label="${tx('Next')}">▶</button><button class="btn" data-a="anaGo" data-v="${n-1}" aria-label="${tx('Last')}">⏭</button></div></div>
+<div class="row anav">${nav}</div>${exBox}</div>
 <div class="side">${A.err?`<p class="msg">${esc(A.err)}</p>`:A.done<n?`<div class="panel"><b>${tx('Analysing… {a} of {b}',{a:A.done,b:n})}</b><div class="cbar"><i style="width:${Math.round(A.done/n*100)}%;animation:none"></i></div></div>`:''}
 <div class="panel">${sum(0)}${sum(1)}<div class="anl">${rows.join('')}</div></div>
 <p class="mute" style="font-size:12px">${tx('Analysis by Fairy-Stockfish. It judges abilities by the position they leave, but can not suggest them.')}</p></div></div>`}
@@ -1889,7 +1956,8 @@ function duelResult(){
     const t=[sum('time',0),sum('time',1)];if(Math.abs(t[0]-t[1])>=1000)return{w:t[0]>t[1]?0:1,how:tx('Decided on time left, {a} to {b}.',{a:fmtClk(Math.max(...t)),b:fmtClk(Math.min(...t))})};return{w:-1,how:tx('One win each, with equal material and time.')}}
   return{w:-1,how:tx('Two draws.')}}
 const isTB=()=>S.duel.length===2&&S.duel[0].w>=0&&S.duel[1].w>=0&&S.duel[0].w!==S.duel[1].w;
-const anaBtn=()=>`<div class="row"><button class="btn" data-a="ana">${tx('Analyse this game')} <span class="probadge">Pro</span></button></div>`;
+const anaBtn=()=>{const L=anaGames();if(!L.length)return S.net?`<p class="mute">${tx('Game analysis opens when the whole duel is over.')}</p>`:'';
+  return `<div class="row">${L.map((g,k)=>`<button class="btn" data-a="ana" data-v="${k}">${L.length>1?tx('Analyse game {n}',{n:k+1}):tx('Analyse this game')} <span class="probadge">Pro</span></button>`).join('')}</div>`};
 function duelBox(){
   const G=S.G;if(!G||!G.over)return'';
   if(S.dg===1&&isTB()&&G.calc!=='done'){if(!G.calc){G.calc='run';setTimeout(()=>{if(S.G===G){G.calc='done';render()}},2000)}
@@ -1914,7 +1982,8 @@ ${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${board({rows:ord(s),cols:ord(s),c
 <div class="panel"><h3>${tx('{p} brought',{p:who(s^1)})}</h3>${chips(o,s^1)}<p class="mute">${ptsTx(cost(o))}</p></div></div></div>`}
 const vCover=()=>`<div class="panel center"><h2>${tx('Pass the device to {p}',{p:who(1)})}</h2><button class="btn pri" data-a="coverGo">${tx("I'm {p}: start placing",{p:who(1)})}</button></div>`;
 function vGame(){
-  if(!S.G.hist)S.G.hist=[S.G.e];else if(S.G.hist[S.G.hist.length-1]!==S.G.e)S.G.hist.push(S.G.e);
+  if(S.lastG!==S.G){S.prevG=S.dg&&S.lastG&&S.lastG.over?S.lastG:null;S.lastG=S.G}
+  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else if(S.G.hist[S.G.hist.length-1]!==S.G.e)S.G.hist.push(S.G.e);
   const G=S.G,e=G.e,bot=vs(),me=e.turn,hum=human(me),flip=S.flip,fzs=new Set([...CCE.frozenIds(e,0),...CCE.frozenIds(e,1)]),chk=!G.over&&CCE.isInCheck(e,me);
   const tg=new Set(),show=S.prof.hints||S.ab,mv=new Map(),K8=q=>q.r*8+q.c;
   if(show)for(const m of G.mv)mv.set(m.to.r*8+m.to.c,m);
@@ -2393,8 +2462,12 @@ function act(a,d){
     case'next':S.G=null;S.dg=1;setArmies();if(S.net){const m=S.net.m;S.deadline=srvToLocal(m.prep_until);if(m.status==='play'){netGame(m)}else if(m.ready[S.net.me])S.scr='wait';else S.scr='reveal';break}S.scr='reveal';break;
     case'again':if(S.net){netLeave();S.G=null;netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs())S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal';break;
     case'botView':S.sheet='bot';S.botView=d.id;break;
-    case'ana':if(!isPro()){S.sheet='pro';break}anaStart();break;
-    case'anaGo':{const G=S.G;if(!G||!G.ana)break;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));break}
+    case'ana':{if(!isPro()){S.sheet='pro';break}const L=anaGames();anaStart(L[+d.v||0]);break}
+    case'anaG':anaStart(anaGames()[+d.v||0]);break;
+    case'anaGo':{const G=S.anaG;if(!G||!G.ana)break;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));G.ana.ex=null;break}
+    case'explain':{const G=S.anaG;if(G&&G.ana&&G.ana.i>0)anaExplain(G,G.ana.i);return}
+    case'exLine':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex;if(X){X.show=d.v||null;X.k=d.v?1:0}break}
+    case'exK':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex,L=X&&X.lines&&X.lines[X.show];if(L)X.k=Math.max(0,Math.min(L.length-1,+d.v||0));break}
     case'anaBack':S.scr=S.G?'game':'home';break;
     case'botPlay':p.bot=d.id;p.mode='bot';saveProf();S.sheet=null;act('duel',{});break;
     case'chat':S.chatOpen=!S.chatOpen;break;
