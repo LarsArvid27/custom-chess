@@ -1864,7 +1864,7 @@ function speak(side,id,delay=0){
 function vBots(){
   const card=b=>`<button class="bot${S.prof.bot===b.id?' on':''}" data-a="botView" data-id="${b.id}">${botArt(b)}<span class="bn"><b>${esc(b.name)}</b><small>${b.elo} elo</small></span><small class="bt">${esc(tx(b.tag))}</small></button>`;
   const mm=S.prof.gm==='mayhem'?'mayhem':'normal';
-  return `<div class="inner"><div class="seg botseg">${[['normal','Normal'],['mayhem','Mayhem']].map(([k,n])=>`<button class="${mm===k?'on':''}" data-a="botMode" data-v="${k}" aria-pressed="${mm===k}">${tx(n)}</button>`).join('')}</div><h2>${tx('Ducks')}</h2><div class="bots">${BOTS.filter(b=>b.kind==='duck').map(card).join('')}</div><h2 style="margin-top:22px">${tx('Characters')}</h2><div class="bots">${BOTS.filter(b=>b.kind==='char').map(card).join('')}</div><h2 style="margin-top:22px">${tx('Boss')}</h2><div class="bots boss">${BOTS.filter(b=>b.kind==='boss').map(card).join('')}</div></div>`}
+  return `<div class="inner"><div class="seg botseg">${[['normal','Normal'],['mayhem','Mayhem']].map(([k,n])=>`<button class="${mm===k?'on':''}" data-a="botMode" data-v="${k}" aria-pressed="${mm===k}">${tx(n)}</button>`).join('')}</div><div class="seg botseg" role="group" aria-label="${tx('Your colour')}">${[['w','White'],['b','Black'],['r','Random']].map(([k,n])=>`<button class="${(S.prof.bcol||'w')===k?'on':''}" data-a="botCol" data-v="${k}" aria-pressed="${(S.prof.bcol||'w')===k}">${tx(n)}</button>`).join('')}</div><h2>${tx('Ducks')}</h2><div class="bots">${BOTS.filter(b=>b.kind==='duck').map(card).join('')}</div><h2 style="margin-top:22px">${tx('Characters')}</h2><div class="bots">${BOTS.filter(b=>b.kind==='char').map(card).join('')}</div><h2 style="margin-top:22px">${tx('Boss')}</h2><div class="bots boss">${BOTS.filter(b=>b.kind==='boss').map(card).join('')}</div></div>`}
 function vBotSheet(){
   const b=BOTS.find(x=>x.id===S.botView)||curBot(),ar=b.id==='fish'?fishArmyRows():b.army,army=ar?mk(b.name,ar[0],ar[1]):null;
   return `<div class="bsh">${botArt(b)}<div><h2 style="margin:0">${esc(b.name)}</h2><p class="mute" style="margin:2px 0 0">${b.elo} elo</p></div></div><p>${esc(tx(b.tag))}</p>${army?`<div class="pvb">${board({rows:[0,1],cols:R8,coords:false,cls:'mini',cell:(r,c)=>{const p=army.pieces.find(q=>q.rk===r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}</div>`:''}<button class="btn pri wide" data-a="botPlay" data-id="${b.id}">${tx(S.prof.gm==='mayhem'?'Duel {p} in Mayhem':'Duel {p}',{p:esc(b.name)})}</button>`}
@@ -1966,7 +1966,9 @@ const fbar=t=>`<div class="fbar"><button class="btn" data-a="leave">${tx('Leave'
 function vPick(){
   return `<div class="inner">${fbar(tx('Two players, one device'))}<h2>${tx('Player 2: choose your board')}</h2>
 <div class="cards">${S.setups.map(st=>{const e=errs(st);return `<button class="card" data-a="pick" data-id="${esc(st.id)}"${e.length?' disabled':''}>${board({rows:[6,7],cls:'mini',coords:false,cell:(r,c)=>{const p=st.pieces.find(q=>q.rk===7-r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}<span class="cn"><b>${esc(st.name)}</b><span>${tx('{n} pts',{n:cost(st)})}</span></span>${st.abil.length?`<span class="cab">${st.abil.map(k=>`<span>${icon(k)}${abN(k)}</span>`).join('')}</span>`:''}${e.length?`<span class="hot">${e[0]}</span>`:''}</button>`}).join('')}</div></div>`}
-const swp=()=>S.net?(S.dg^S.net.me):S.dg,pl=s=>swp()?s^1:s,colOf=p=>swp()?p^1:p;
+const swp=()=>S.net?(S.dg^S.net.me):S.dg^(vs()?S.bside||0:0),pl=s=>swp()?s^1:s,colOf=p=>swp()?p^1:p;
+/* Your colour against bots (14 Dec 2026, Lars): White, Black or Random, chosen in the Bots tab. */
+const pickSide=()=>S.prof.bcol==='b'?1:S.prof.bcol==='r'?rnd(2):0;
 const botSide=()=>vs()?colOf(1):-1,human=s=>s!==botSide();
 const pn=p=>vs()?(p?curBot().name:tx('You')):tx('Player {n}',{n:p+1});
 const who=s=>pn(pl(s)),lc=t=>LANG==='en'&&t.startsWith('The ')?'the'+t.slice(3):t;
@@ -2001,7 +2003,7 @@ function duelBox(){
   if(S.dg===1&&isTB()&&G.calc!=='done'){if(!G.calc){G.calc='run';setTimeout(()=>{if(S.G===G){G.calc='done';render()}},2000)}
     return `<div class="modal"><div class="panel calc"><h3>${tx('Calculating…')}</h3><div class="cbar"><i></i></div><small>${tx('Calculating captured material and time left')}</small></div></div>`}
   const won=w=>w<0?tx('draw'):vs()&&!w?tx('you won'):tx('{p} won',{p:lc(pn(w))});
-  const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
+  const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i^(S.bside||0)),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
   if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
   const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
   return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}<div class="row"><button class="btn pri" data-a="again">${tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
@@ -2466,7 +2468,7 @@ function act(a,d){
     case'play':{syncRules();const dk=deck();if(errs(dk).length){S.scr='deck';S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}if(NET.user){netSearch();return}if(needServer())break;S.sheet='online';break}
     case'netCancel':clearTimeout(NET.t.q);S.q=null;fnCall({t:'cancel'}).catch(()=>{});S.scr='home';break;
     case'duel':{syncRules();const dk=deck();if(errs(dk).length){S.sheet=null;S.scr='deck';S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
-      S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);
+      S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);S.bside=vs()?pickSide():0;
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
@@ -2475,6 +2477,7 @@ function act(a,d){
       {const c=COS.find(y=>y.id===d.v.slice(1));if(!c||cosOwn(c.id)||p.coins<c.p)return;p.coins-=c.p;p.cos.own.push(c.id);if(c.k!=='emote'){p.cos[c.k]=c.id;applyCos()}S.msg=tx(c.k==='emote'?'Bought {n} stickers.':'Bought {n}.',{n:tx(c.n)})}
       saveProf();break}
     case'cycleBoard':{const L=S.setups,i=L.findIndex(x=>x.id===deck().id);p.deck=L[(i+1)%L.length].id;saveProf();break}
+    case'botCol':{p.bcol=['w','b','r'].includes(d.v)?d.v:'w';saveProf();break}
     case'botMode':{p.gm=d.v==='mayhem'?'mayhem':'normal';saveProf();syncRules();break}
     case'cycleMode':{const i=GMODES.findIndex(m=>m[0]===p.gm);p.gm=GMODES[(i+1)%GMODES.length][0];saveProf();syncRules();break}
     case'local':p.mode='2p';saveProf();act('duel',{});break;
@@ -2498,7 +2501,7 @@ function act(a,d){
     case'flip':S.flip=!S.flip;break;
     case'resign':if(!S.resign){S.resign=true;return}if(S.net){S.resign=false;netSend({t:'resign'});return}{const G=S.G,l=vs()?colOf(0):G.e.turn;commit(CCE.resign(G.e,l));syncOver()}break;
     case'next':S.G=null;S.dg=1;setArmies();if(S.net){const m=S.net.m;S.deadline=srvToLocal(m.prep_until);if(m.status==='play'){netGame(m)}else if(m.ready[S.net.me])S.scr='wait';else S.scr='reveal';break}S.scr='reveal';break;
-    case'again':if(S.net){netLeave();S.G=null;netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs())S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal';break;
+    case'again':if(S.net){netLeave();S.G=null;netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs()){S.bside=pickSide();S.decks[1]=armyFor(curBot())}setArmies();S.scr='reveal';break;
     case'botView':S.sheet='bot';S.botView=d.id;break;
     case'ana':{if(!isPro()){S.sheet='pro';break}const L=anaGames();anaStart(L[+d.v||0]);break}
     case'anaG':anaStart(anaGames()[+d.v||0]);break;
@@ -2680,12 +2683,12 @@ function netMerge(m,all){if(!m)return;const p=S.prof;
   if(m.flag!=null)p.flag=m.flag;
   Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
-  if(all&&m.settings)for(const k of['sound','coords','hints','photos','gm','bot','deck','lang'])if(k in m.settings)p[k]=m.settings[k];
+  if(all&&m.settings)for(const k of['sound','coords','hints','photos','gm','bot','bcol','deck','lang'])if(k in m.settings)p[k]=m.settings[k];
   NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
 
 function netSaveProf(){if(!NET.user)return;later('prof',800,()=>{const p=S.prof;
-  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{lang:p.lang||'',sound:p.sound,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,deck:p.deck}}})
+  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{lang:p.lang||'',sound:p.sound,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,bcol:p.bcol||'w',deck:p.deck}}})
     .then(m=>{const n=S.prof.name;netMerge(m);if($('#pname')&&document.activeElement===$('#pname'))S.prof.name=n;else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()})
     .catch(e=>{S.msg=netWhy(e);rpc('me').then(m=>{netMerge(m);render()}).catch(()=>{})})})}
 function netSaveBoards(now){if(!NET.user)return;const f=()=>NET.sb.from('boards').upsert({user_id:NET.user.id,data:S.setups,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn(error.message)});now?f():later('boards',1200,f)}
