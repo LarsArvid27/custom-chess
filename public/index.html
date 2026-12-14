@@ -164,6 +164,15 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .nb.on{background:linear-gradient(#4a1b28,#2a0b14);color:var(--gold)}
 .nb.on svg{transform:translateY(-3px) scale(1.12)}
 .nb .pc{width:32px;height:32px}
+.nb{position:relative}.nbd{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b2e;color:#fff;font-size:12px;line-height:20px;font-weight:800;border:2px solid #fff;box-sizing:border-box}
+.fr{max-width:620px;margin:0 auto}.fr .panel{margin:10px 0}.fr h3{margin:18px 0 6px}
+.frc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.frc .row{margin:0}
+.frc .code{display:block;font-size:28px;letter-spacing:.14em;color:var(--gold);font-variant-numeric:tabular-nums}
+.frin{display:flex;gap:8px;align-items:center}.frin .inp{text-transform:uppercase;letter-spacing:.12em;margin:6px 0}
+.fri{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.frn{display:grid;flex:1;min-width:0}.frn b{display:flex;gap:6px;align-items:center;min-width:0}.frn .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frn small{color:var(--mute);display:flex;align-items:center;gap:5px}.frb{display:flex;gap:6px;flex:none}.frb .btn{padding:8px 12px}
+.ond{width:9px;height:9px;border-radius:50%;background:#7a6b6e;display:inline-block}.ond.on{background:#3ddc6a}.ond.play{background:#f6bd3c}
 </style>
 <main class="wrap" id="app"></main>
 <nav class="nav" id="nav"></nav>
@@ -1906,7 +1915,7 @@ function vTop(){const p=S.prof;
 <span class="coins">${COIN}${fmt(p.coins)}<button class="plus" data-a="tab" data-v="shop" data-st="coins" aria-label="${tx('Buy coins')}">+</button></span>
 <button class="ibtn" data-a="sheet" data-v="settings" aria-label="${tx('Settings')}">${icon('gear','width:26px;height:26px;margin:0')}</button>`}
 function vNav(){const L=[['shop','Shop'],['deck','Board'],['home','Play'],['bots','Bots'],['friends','Friends']];
-  return L.map(([k,n])=>`<button class="nb${S.scr===k?' on':''}" data-a="tab" data-v="${k}"${S.scr===k?' aria-current="page"':''}>${k==='home'?pz('K',0):icon(k,'width:30px;height:30px;margin:0')}<span>${tx(n)}</span></button>`).join('')}
+  return L.map(([k,n])=>`<button class="nb${S.scr===k?' on':''}" data-a="tab" data-v="${k}"${S.scr===k?' aria-current="page"':''}>${k==='home'?pz('K',0):icon(k,'width:30px;height:30px;margin:0')}<span>${tx(n)}</span>${k==='friends'&&frCount()?`<b class="nbd" aria-label="${tx('{n} new',{n:frCount()})}">${frCount()}</b>`:''}</button>`).join('')}
 
 /* ===== Tabs ===== */
 function vHome(){
@@ -1980,7 +1989,6 @@ function emptyArt(kind){
   if(kind==='tour')return `<svg viewBox="0 0 260 150"><g fill="none" stroke="#62303b" stroke-width="4"><path d="M20 20h40v30H20M20 100h40v30H20M60 35h30v80H60M90 75h30"/><path d="M240 20h-40v30h40M240 100h-40v30h40M200 35h-30v80h30M170 75h-30"/></g><path d="M110 50h40v12a20 20 0 0 1-40 0z" fill="#f6bd3c" stroke="#a8620d" stroke-width="3"/><path d="M110 54h-10a10 10 0 0 0 10 14M150 54h10a10 10 0 0 1-10 14" stroke="#f6bd3c" stroke-width="4" fill="none"/><rect x="122" y="82" width="16" height="10" fill="#c97a12"/><rect x="112" y="92" width="36" height="9" rx="2" fill="#f6bd3c"/></svg>`;
   return `<svg viewBox="0 0 260 150"><circle cx="90" cy="60" r="26" fill="#efd6a6"/><path d="M44 140a46 46 0 0 1 92 0z" fill="#efd6a6"/><circle cx="175" cy="66" r="22" fill="#b5774a"/><path d="M136 140a40 40 0 0 1 80 0z" fill="#b5774a"/><circle cx="218" cy="34" r="16" fill="#3fbf5a"/><path d="M218 26v16M210 34h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`}
 const vTour=()=>`<div class="empty">${emptyArt('tour')}<h2>${tx('Tournaments')}</h2><button class="btn" disabled>${tx('No tournaments yet')}</button></div>`;
-const vFriends=()=>`<div class="empty">${emptyArt('friends')}<h2>${tx('Friends')}</h2><div class="row" style="justify-content:center"><button class="btn" disabled>${tx('Add friend')}</button><button class="btn" data-a="local">${tx('Play on one device')}</button></div></div>`;
 
 function vDeck(){
   const st=cur(),e=errs(st),u=cost(st),ac=st.abil.reduce((a,k)=>a+abCost(k),0),at=(rk,f)=>st.pieces.find(q=>q.rk===rk&&q.f===f),sp=S.esel&&at(...S.esel),inBattle=deckOf(bm()),inUse=inBattle.id===st.id,BUDGET=rulesOf(st).b;
@@ -2048,9 +2056,9 @@ function duelBox(){
   const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i^(S.bside||0)),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
   if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
   const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
-  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}<div class="row"><button class="btn pri" data-a="again">${tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
+  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
 function vReveal(){const bot=vs();
-  return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${dn()===1?tx('Armies revealed'):S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
+  return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(S.net.m?gmNameOf(S.net.m.mode):gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${dn()===1?tx('Armies revealed'):S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
 <div class="two">${[0,1].map(p=>{const c=colOf(p);return `<div class="panel"><h3>${tx('{p}: {c} this game',{p:pn(p),c:nmC(c)})}</h3>${chips(S.decks[p],c)}<p class="mute">${tx('{u} of {b} points',{u:cost(S.decks[p]),b:BUDGET})}</p></div>`}).join('')}</div>
 <div class="row"><button class="btn pri" data-a="startPlace">${bot?tx('Start placing as {c}',{c:nmC(colOf(0))}):tx('{p} (White): start placing',{p:who(0)})} (1:00)</button></div></div>`}
 function vPlace(){
@@ -2092,7 +2100,7 @@ function vGame(){
   const ev=e.event,evTxt=!ev?'':ev.t==='bomb'?tx('Boom! The bomb took the {p} with it.',{p:pcL(ev.lost)}):tx('A {p} stepped on a trap. It is frozen for 2 turns.',{p:pcL(ev.piece)});
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&!S.net?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
@@ -2146,6 +2154,8 @@ ${vLevel()}`;
   if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>${tx("Online matches need the game server, which isn't built yet.")}</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">${tx('Play a bot')}</button><button class="btn" data-a="local">${tx('Two players, one device')}</button></div>`;
   if(S.sheet==='help')h=vHelp(S.helpT);
+  if(S.sheet==='chal')h=vChalSheet();
+  if(S.sheet==='inv')h=vInvSheet();
   if(S.sheet==='settings')h=`<h2>${tx('Settings')}</h2>
 <div class="set"><span>${tx('Language')}</span><button class="btn" data-a="sheet" data-v="lang" aria-label="${tx('Language')}">${(LANGS.find(L=>L[0]===LANG)||LANGS[0])[1]}</button></div>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
@@ -2156,7 +2166,7 @@ ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
 ${vs()?`<div class="bsh" style="margin-top:14px">${botArt(curBot())}<div><b>${esc(curBot().name)}</b><p class="mute" style="margin:0">${curBot().elo} elo</p></div></div><button class="btn wide" style="margin-top:10px" data-a="tab" data-v="bots">${tx('Choose another bot')}</button>`:''}`;
-  return `<div class="modal" data-a="close"><div class="panel" data-stop>${h}<button class="btn pri wide" style="margin-top:12px" data-a="close">${tx('Done')}</button></div></div>`}
+  return `<div class="modal" data-a="close"><div class="panel" data-stop>${h}${S.sheet==='inv'?'':`<button class="btn pri wide" style="margin-top:12px" data-a="close">${tx('Done')}</button>`}</div></div>`}
 
 function settle(){const G=S.G;if(!G||!G.over||G.paid)return;G.paid=true;
   G.clk[G.e.turn]-=Date.now()-G.at;G.at=Date.now();
@@ -2177,7 +2187,7 @@ function render(){
   const tab=TABS.includes(S.scr);
   $('#top').hidden=$('#nav').hidden=!tab;
   if(tab){$('#top').innerHTML=vTop();$('#nav').innerHTML=vNav()}
-  $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait}[S.scr]||vHome)()+(S.sheet&&S.scr!=='auth'?vSheet():'');
+  $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait,chw:vChWait}[S.scr]||vHome)()+(S.sheet&&S.scr!=='auth'?vSheet():'');
   if(S.scr==='place')updTimer();
   if(S.scr==='game'&&S.anim){animateMove(S.anim);S.anim=null}}
 
@@ -2193,6 +2203,7 @@ const fmtClk=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)
 function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000)}}
 function loop(){
   if(!S)return;
+  if(S.scr==='chw'){const el=document.getElementById('chT');if(el&&S.ch)el.textContent=Math.max(0,Math.ceil((S.ch.end-Date.now())/1000))+' s';return}
   if(S.scr==='search'){const el=document.getElementById('srchT');if(el&&S.q){const t=Math.floor((Date.now()-S.q.t0)/1000);el.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}return}
   if(S.scr==='wait'||(S.net&&S.scr==='reveal')){if(S.net&&S.net.m&&S.net.m.status==='prep'&&Date.now()>=srvToLocal(S.net.m.prep_until)+500)netTick();return}
   if(S.scr==='place'){updTimer();if(Date.now()>=S.deadline){endDrag();ready();render();maybeBot()}return}
@@ -2550,7 +2561,7 @@ function act(a,d){
     case'drawNo':if(S.net&&S.G&&!S.G.over)netSend({t:'drawNo'});return;
     case'resign':if(!S.resign){S.resign=true;return}if(S.net){S.resign=false;netSend({t:'resign'});return}{const G=S.G,l=vs()?colOf(0):G.e.turn;commit(CCE.resign(G.e,l));syncOver()}break;
     case'next':S.G=null;S.dg=1;setArmies();if(S.net){const m=S.net.m;S.deadline=srvToLocal(m.prep_until);if(m.status==='play'){netGame(m)}else if(m.ready[S.net.me])S.scr='wait';else S.scr='reveal';break}S.scr='reveal';break;
-    case'again':if(S.net){netLeave();S.G=null;netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs()){S.bside=pickSide();S.decks[1]=armyFor(curBot())}setArmies();S.scr='reveal';break;
+    case'again':if(S.net){const m=S.net.m,fr=m&&m.friendly&&(S.net.me?m.p0:m.p1);netLeave();S.G=null;if(fr){S.scr='friends';frAct('chSend',{to:fr,mode:m.mode});return}netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs()){S.bside=pickSide();S.decks[1]=armyFor(curBot())}setArmies();S.scr='reveal';break;
     case'botView':S.sheet='bot';S.botView=d.id;break;
     case'ana':{if(!isPro()){S.sheet='pro';break}const L=anaGames();anaStart(L[+d.v||0]);break}
     case'anaG':anaStart(anaGames()[+d.v||0]);break;
@@ -2561,7 +2572,10 @@ function act(a,d){
     case'anaBack':S.scr=S.G?'game':'home';break;
     case'botPlay':p.bot=d.id;p.mode='bot';saveProf();S.sheet=null;act('duel',{});break;
     case'chat':S.chatOpen=!S.chatOpen;break;
-    case'say':{const G=S.G;if(!G||!STK[d.t])return;const me=vs()?colOf(0):G.e.turn;speak(me,d.t);S.chatOpen=false;if(vs()){const T=BOTSTK[curBot().talk];if(T&&Math.random()<.8)speak(botSide(),T.reply[d.t]||T.any,1200)}break}
+    case'frAdd':case'frYes':case'frNo':case'frDel':case'frUndo':case'frCopy':case'frShare':case'chal':case'chMode':case'chSend':case'chCancel':case'chYes':case'chNo':frAct(a,d);break;
+    case'say':{const G=S.G;if(!G||!STK[d.t])return;const me=vs()?colOf(0):G.e.turn;S.chatOpen=false;
+      if(S.net&&!S.net.opp.isBot){if(Date.now()-(S.net.saidAt||0)<1500)break;S.net.saidAt=Date.now();speak(me,d.t);netSay(d.t);break}
+      speak(me,d.t);if(vs()){const T=BOTSTK[botTalk()];if(T&&Math.random()<.8)speak(botSide(),T.reply[d.t]||T.any,1200)}break}
     case'botArtReset':{const A=loadBotArt();delete A[d.id];try{localStorage.setItem(BKEY,JSON.stringify(A))}catch(e){}if(NET.admin)netPushArt('bot',A);break}}}
 
 
@@ -2641,15 +2655,16 @@ document.addEventListener('click',e=>{
   const sq=e.target.closest('[data-board] .sq');
   if(!x&&!sq)return;
   const a=x&&x.dataset.a;
-  S.msg='';if(a!=='buy')S.confirm=null;if(a!=='del')S.del=false;if(a!=='resign')S.resign=false;if(a!=='resetDecks')S.reset=false;
+  S.msg='';if(a!=='buy')S.confirm=null;if(a!=='del')S.del=false;if(a!=='resign')S.resign=false;if(a!=='resetDecks')S.reset=false;if(a!=='frDel')S.frDel=null;
   if(x)act(a,x.dataset);else tap(+sq.dataset.r,+sq.dataset.c,false);
   render();maybeBot()});
 document.addEventListener('input',e=>{
   if(S.scr==='auth'&&S.au){if(e.target.id==='aem')S.au.email=e.target.value;if(e.target.id==='apw')S.au.pw=e.target.value}
   if(e.target.id==='sname'){cur().name=e.target.value.trim()||tx('Untitled');persist()}
+  if(e.target.id==='frcode'){S.frCode=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(e.target.value!==S.frCode)e.target.value=S.frCode}
   if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
   if(e.target.id==='pname'){S.prof.name=e.target.value.trim()||'Player';saveProf();$('#top').innerHTML=vTop()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
 let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
@@ -2678,7 +2693,7 @@ function drop(e){
   drag=null}
 document.addEventListener('pointerup',drop);
 document.addEventListener('pointercancel',drop);
-addEventListener('hashchange',()=>{if(location.hash==='#studio'&&(!NET.on||NET.admin)){S.scr='studio';S.sheet=null;render()}});
+addEventListener('hashchange',()=>{frLink();if(location.hash==='#studio'&&(!NET.on||NET.admin)){S.scr='studio';S.sheet=null;render()}});
 addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav()});
 
 /* ===== Online account (Supabase) =====
@@ -2707,7 +2722,7 @@ async function netInit(){
   netLoadArt();
   NET.sb.auth.onAuthStateChange((ev,ses)=>{
     if(ev==='PASSWORD_RECOVERY'){S.scr='auth';S.au={mode:'newpw',email:'',pw:'',msg:tx('Choose a new password.'),busy:false};render();return}
-    if(ev==='SIGNED_OUT'){NET.user=null;NET.admin=false;stopTick();S.G=null;S.sheet=null;S.scr='auth';S.au={mode:'in',email:'',pw:'',msg:'',busy:false};render();return}
+    if(ev==='SIGNED_OUT'){NET.user=null;NET.admin=false;NET.fr=null;clearTimeout(NET.t.fr);stopTick();S.G=null;S.sheet=null;S.scr='auth';S.au={mode:'in',email:'',pw:'',msg:'',busy:false};render();return}
     if(ses&&ses.user&&(!NET.user||NET.user.id!==ses.user.id))setTimeout(()=>netSignedIn(ses.user),0)});
   const up=slow(fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}}),10000).then(()=>true,()=>false);
   let data;try{({data}=await slow(NET.sb.auth.getSession()))}catch(e){S.au={...S.au,busy:false,down:true,msg:netWhy(e)};render();return}
@@ -2729,7 +2744,7 @@ async function netSignedIn(user){
     if(fixModes())netSaveBoards(true);
     if(S.scr==='auth'||S.scr==='studio'&&!NET.admin){S.scr='home';if(canClaim())S.sheet='daily'}
     if(location.hash==='#studio'&&NET.admin){S.scr='studio';S.sheet=null}
-    render();netResume()}
+    render();netResume();frPoll();frLink()}
   catch(e){S.au={...S.au,busy:false,down:netDown(e),msg:netWhy(e)};S.scr='auth';render()}}
 
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
@@ -2846,13 +2861,13 @@ function netUnwatch(){clearInterval(NET.t.poll);if(NET.ch){try{NET.sb.removeChan
 function netLeave(){netUnwatch();clearTimeout(NET.t.q);if(S.net){S.prof.mode=S.net.prevMode||'bot';S.net=null}S.q=null}
 
 /* Bring the screen in line with the server's copy of the match. */
-function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(old&&m.ver<=old.ver)return;N.m=m;
+function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(old&&m.ver<=old.ver)return;N.m=m;netHeard(m);
   const me=N.me,flipR=r=>({w:r.winner===null?-1:r.winner^me,mat:[r.material[me],r.material[me^1]],time:[r.timeLeft[me],r.timeLeft[me^1]]});
   S.duel=m.results.map(flipR);
   const sameGame=old&&old.game===m.game&&old.status==='play'&&S.G&&S.G.e;
   if(m.status==='play'){
     if(!sameGame||S.dg!==m.game||!S.G){S.dg=m.game;setArmies();netGame(m);render();return}
-    netStep(m);render();return}
+    netStep(m,false,old);render();return}
   // game over (game 1 finished → now preparing game 2) or duel finished
   if(S.G&&old&&old.status==='play'&&(m.results.length>old.results.length)){netStep(m,true)}
   if(m.status==='prep'){
@@ -2876,7 +2891,9 @@ const drawOffer=()=>{const m=S.net&&S.net.m;return m&&m.clk&&m.clk.offer!=null?m
 function drawBtn(){const o=drawOffer();return o===S.net.me?`<button class="btn" disabled>${tx('Draw offered')}</button>`:o<0?`<button class="btn" data-a="drawOffer">${tx('Offer draw')}</button>`:''}
 function drawBox(){if(!S.net)return'';const o=drawOffer();if(o<0||o===S.net.me)return'';
   return `<div class="panel" role="alert"><p><b>${tx('{p} offers a draw.',{p:esc(S.net.opp.name)})}</b></p><div class="row"><button class="btn pri" data-a="drawYes">${tx('Accept draw')}</button><button class="btn" data-a="drawNo">${tx('Decline')}</button></div></div>`}
-function netStep(m,ending){const G=S.G,N=S.net,L=m.last||{},prev=G.e;
+function netStep(m,ending,old){const G=S.G,N=S.net,prev=G.e,O=old&&old.last;
+  /* A change that isn't a new action (a sticker) keeps the same last action: don't show it again. */
+  const L=O&&m.last&&O.at===m.last.at&&O.t===m.last.t&&O.by===m.last.by?{}:m.last||{};
   G.clk=[...m.clk.left];G.at=srvToLocal(m.clk.since);
   const mine=L.by===N.me;
   if(!mine&&L.t==='move'&&L.m){const mv=L.m,vic=mv.kind==='enPassant'?prev.board[mv.from.r][mv.to.c]:prev.board[mv.from.r]&&prev.board[mv.to.r][mv.to.c];
@@ -2891,7 +2908,7 @@ function netStep(m,ending){const G=S.G,N=S.net,L=m.last||{},prev=G.e;
   else if(!mine&&L.t==='drawNo'){G.note=tx('{p} declined the draw.',{p:esc(N.opp.name)})}
   else if(!mine&&['push','bodyguard','revive','duck'].includes(L.t)){const a=L.a||L.from,b=L.b||L.to||L.sq;G.last=a?[[a.r,a.c],[b.r,b.c]]:[[b.r,b.c]];
     const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfx('move')}
-  const quiet=/^draw(Offer|No)$/.test(L.t||'');
+  const quiet=!L.t||/^draw(Offer|No)$/.test(L.t);
   if(mine&&quiet)G.note='';
   if((!mine&&!quiet)||JSON.stringify(m.state.board)!==JSON.stringify(G.e.board)||m.state.turn!==G.e.turn){G.e=m.state;G.sel=null;G.mv=[];G.pick=null}
   else G.e=m.state;
@@ -2907,6 +2924,7 @@ function netTick(){const N=S.net;if(!N||N.ticking||Date.now()-(N.lastTick||0)<15
   fnCall({t:'tick',id:N.id}).then(r=>r.match&&netApply(r.match)).catch(()=>{}).finally(()=>N.ticking=false)}
 function vWait(){const N=S.net;return `<div class="inner srch"><div class="panel center">${N?`<div class="bsh" style="justify-content:center">${botArt(N.opp)}<b>${esc(N.opp.name)}</b>${N.opp.isBot?'':flagH(N.opp.flag)}</div>`:''}<div class="spin" aria-hidden="true"></div><p><b>${tx('Waiting for {p}…',{p:esc(N?N.opp.name:tx('your opponent'))})}</b></p><p class="mute">${tx("The game starts when you're both ready, or when the minute is over.")}</p></div></div>`}
 function netResultLine(){const m=S.net&&S.net.m;if(!m||!m.outcome||!m.outcome.delta)return'';const me=S.net.me,d=m.outcome.delta[me],f=m.mode==='competitive'?tx('rank'):'elo';
+  if(m.friendly)return `<p class="elo"><b>${tx('Friend duel')}</b> <span class="mute">${tx('No elo change')}</span>${!m.outcome.xp?'':!m.outcome.xp[me]&&m.results.every(r=>(r.plies||0)<10)?` <span class="mute">· ${tx('Too short for XP')}</span>`:` <b class="xpl">+${m.outcome.xp[me]} XP</b>`}</p>`;
   return `<p class="elo ${d>0?'up':d<0?'dn':''}"><b>${d>0?'+':''}${d} ${f}</b> <span class="mute">${tx('now {n}',{n:m.outcome.rating[me]})}</span>${m.outcome.xp?` <b class="xpl">+${m.outcome.xp[me]} XP</b>`:''}</p>`}
 
 /* Back in an unfinished match after a reload or reconnect. */
@@ -2920,6 +2938,108 @@ function netOffline(){NET.down=true;NET.back=false;S.au=null;S.sheet=null;S.scr=
 function netBanner(){if(!NET.down||!TABS.includes(S.scr))return'';
   return NET.back?`<div class="netban" role="status"><b>${tx('The server is back.')}</b><button class="btn" data-a="netBack">${tx('Reconnect')}</button></div>`:`<div class="netban" role="status"><div><b>${esc(tx(BLOCKED_MSG))}</b><span>${esc(tx(BLOCKED_SUB))}</span></div><button class="btn" data-a="auRetry">${tx('Try again')}</button></div>`}
 const needServer=()=>{if(NET.on&&!NET.user){S.msg=NET.down?tx(BLOCKED_MSG):tx('Please sign in first.');return true}return false};
+
+/* ===== Friends and friend duels =====
+   friends_list() (Supabase) is asked every few seconds while the game is open. It lists friends, requests and duel
+   challenges, and marks this player as online. Challenges go through the match server, which checks both boards. */
+const FR_POLL=8000,BUSY_SCR=['game','place','reveal','pick','cover','wait','search','chw','ana','studio','auth'];
+const frCount=()=>{const f=NET.fr;return f?f.incoming.length+f.challenges.length:0};
+const gmNameOf=m=>tx((GMODES.find(x=>x[0]===m)||GMODES[0])[1]);
+const botTalk=()=>{const b=S.net?BOTS.find(x=>x.id===S.net.opp.bot):curBot();return b&&b.talk};
+function frPoll(){clearTimeout(NET.t.fr);if(!NET.user)return;
+  const next=()=>{clearTimeout(NET.t.fr);NET.t.fr=setTimeout(frPoll,FR_POLL)};
+  if(document.hidden||NET.frBusy){next();return}
+  rpc('friends_list').then(frGot).catch(e=>{if(!netDown(e))console.warn('Friends:',e.message||e)}).finally(next)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user)frPoll()});
+/* New data from the server: update the badge and the Friends tab, and show a new duel challenge. */
+function frGot(f){if(!f||!NET.user)return;NET.fr=f;NET.chSeen=NET.chSeen||{};
+  if(S.sheet==='inv'&&(!S.inv||!f.challenges.some(c=>c.id===S.inv.id))){S.sheet=null;S.inv=null;S.frMsg='';render();}
+  const c=f.challenges.find(x=>!NET.chSeen[x.id]);
+  if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('sticker');render();return}
+  if(TABS.includes(S.scr))$('#nav').innerHTML=vNav();
+  if(S.scr==='friends'){const l=$('#frl');if(l)l.innerHTML=frList();const c2=$('#frcd');if(c2)c2.textContent=f.code}}
+/* kingbreak.app/#add=CODE opens the Friends tab and sends a friend request. */
+function frLink(){const m=/^#add=([A-Za-z0-9]{6})$/.exec(location.hash);if(!m||!NET.user)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  S.scr='friends';S.sheet=null;S.frCode=m[1].toUpperCase();frAct('frAdd',{});render()}
+function frSet(p,ok){NET.frBusy=true;S.frBusy=true;render();
+  return p.then(f=>{frGot(f);if(ok)ok()}).catch(e=>{S.frOk=false;S.frMsg=netWhy(e)}).finally(()=>{NET.frBusy=false;S.frBusy=false;render()})}
+const frFind=id=>{const f=NET.fr;return f&&[...f.friends,...f.incoming,...f.outgoing].find(p=>p.id===id)};
+function frAct(a,d){const f=NET.fr;S.frMsg='';
+  if(!NET.user){if(!needServer())S.frMsg=tx('Please sign in first.');return}
+  switch(a){
+    case'frAdd':{const c=(S.frCode||'').trim().toUpperCase();
+      if(!/^[A-Z0-9]{6}$/.test(c)){S.frOk=false;S.frMsg=tx('A friend code has 6 letters and numbers.');return}
+      if(f&&c===f.code){S.frOk=false;S.frMsg=tx('That is your own friend code.');return}
+      frSet(rpc('friend_add',{p_code:c}),()=>{S.frCode='';S.frOk=true;S.frMsg=tx('Friend request sent.')});return}
+    case'frYes':case'frNo':frSet(rpc('friend_answer',{p_id:d.id,p_yes:a==='frYes'}));return;
+    case'frDel':if(S.frDel!==d.id){S.frDel=d.id;return}S.frDel=null;frSet(rpc('friend_remove',{p_id:d.id}));return;
+    case'frUndo':frSet(rpc('friend_remove',{p_id:d.id}));return;
+    case'frCopy':{if(!f)return;const done=()=>{S.frCopied=true;render();setTimeout(()=>{S.frCopied=false;if(S.scr==='friends')render()},1800)};
+      try{navigator.clipboard.writeText(f.code).then(done,()=>{})}catch(e){}return}
+    case'frShare':{if(!f)return;const url=location.origin+location.pathname+'#add='+f.code,text=tx('Add me as a friend on Kingbreak! My friend code is {c}.',{c:f.code});
+      if(navigator.share){navigator.share({title:'Kingbreak',text,url}).catch(()=>{});return}
+      try{navigator.clipboard.writeText(text+' '+url).then(()=>{S.frOk=true;S.frMsg=tx('Link copied. Send it to your friend.');render()},()=>{})}catch(e){}return}
+    case'chal':S.chTo=d.id;S.sheet='chal';return;
+    case'chMode':S.prof.gm=d.v;saveProf();syncRules();return;
+    case'chSend':{const to=frFind(d.to||S.chTo),mode=d.mode||S.prof.gm;if(!to)return;syncRules();const dk=deckOf(mode==='mayhem'?'mayhem':'normal');
+      if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
+      S.sheet=null;S.ch={to,mode,id:null,end:Date.now()+60000};S.scr='chw';
+      fnCall({t:'challenge',to:to.id,mode,army:dk}).then(r=>{if(!S.ch||S.scr!=='chw')return;
+        if(r.match){S.ch=null;netOpen(r.match);return}
+        S.ch.id=r.challenge.id;S.ch.end=Date.now()+(r.challenge.wait||60000);render();later('ch',2000,chPoll)})
+      .catch(e=>{S.ch=null;S.scr='friends';S.frOk=false;S.frMsg=netWhy(e);render()});return}
+    case'chCancel':{const c=S.ch;clearTimeout(NET.t.ch);S.ch=null;S.scr='friends';if(c&&c.id)fnCall({t:'chCancel',id:c.id}).catch(()=>{});return}
+    case'chYes':{const c=(f&&f.challenges.find(x=>x.id===d.id))||S.inv;if(!c)return;
+      const dk=deckOf(c.mode==='mayhem'?'mayhem':'normal');
+      if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=bmOf(dk);S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
+      S.sheet=null;S.inv=null;NET.frBusy=true;S.frBusy=true;
+      fnCall({t:'chAnswer',id:c.id,yes:true,army:dk}).then(r=>{if(r.match)netOpen(r.match)})
+        .catch(e=>{S.scr='friends';S.frOk=false;S.frMsg=netWhy(e);render()}).finally(()=>{NET.frBusy=false;S.frBusy=false;frPoll()});return}
+    case'chNo':{if(f)f.challenges=f.challenges.filter(x=>x.id!==d.id);if(S.sheet==='inv')S.sheet=null;S.inv=null;
+      fnCall({t:'chAnswer',id:d.id,yes:false}).catch(()=>{});return}}}
+/* Waiting for the friend to accept. */
+function chPoll(){const c=S.ch;if(!c||!c.id||S.scr!=='chw')return;
+  fnCall({t:'chState',id:c.id}).then(r=>{if(S.ch!==c||S.scr!=='chw')return;
+    if(r.match){S.ch=null;netOpen(r.match);return}
+    if(r.waiting){later('ch',2000,chPoll);return}
+    S.ch=null;S.scr='friends';S.frOk=false;S.frMsg=r.declined?tx('{p} said no this time.',{p:c.to.name}):r.expired?tx("{p} didn't answer.",{p:c.to.name}):'';render()})
+  .catch(()=>{if(S.ch===c)later('ch',3000,chPoll)})}
+function vChWait(){const c=S.ch;if(!c)return vFriends();
+  return `<div class="inner srch"><div class="panel center"><h2>${esc(gmNameOf(c.mode))}</h2><div class="bsh" style="justify-content:center"><span class="av">${avIn(c.to)}</span><b>${esc(c.to.name)}</b>${flagH(c.to.flag)}</div><div class="spin" aria-hidden="true"></div>
+<p><b>${tx('Waiting for {p} to accept…',{p:esc(c.to.name)})}</b> <span class="mute" id="chT">${Math.max(0,Math.ceil((c.end-Date.now())/1000))} s</span></p>
+<p class="mute">${esc(deckOf(c.mode==='mayhem'?'mayhem':'normal').name)}</p><button class="btn" data-a="chCancel">${tx('Cancel')}</button></div></div>`}
+function vChalSheet(){const p=frFind(S.chTo);if(!p)return'';const dk=deck(),bad=errs(dk).length;
+  return `<h2>${tx('Duel a friend')}</h2><div class="bsh"><span class="av">${avIn(p)}</span><div><b>${esc(p.name)}</b> ${flagH(p.flag)}<p class="mute" style="margin:0">${tx('Level {n}',{n:lvlOf(p.xp).l})}</p></div></div>
+<div class="seg" role="group" aria-label="${tx('Mode')}">${GMODES.map(([k,n])=>`<button class="${S.prof.gm===k?'on':''}" data-a="chMode" data-v="${k}" aria-pressed="${S.prof.gm===k}">${tx(n)}</button>`).join('')}</div>
+<p class="mute" style="margin:4px 0">${tx('Your board: {b}',{b:esc(dk.name)})}${bad?` · <span class="hot">${tx('Fix this board first')}</span>`:''}</p><p class="mute" style="margin:4px 0">${tx('Friend duels give XP but no elo.')}</p>
+<button class="btn pri wide" data-a="chSend"${p.online&&!p.playing?'':' disabled'}>${p.playing?tx('{p} is playing',{p:esc(p.name)}):p.online?tx('Send challenge'):tx('{p} is offline',{p:esc(p.name)})}</button>`}
+function vInvSheet(){const c=S.inv;if(!c)return'';const dk=deckOf(c.mode==='mayhem'?'mayhem':'normal');
+  return `<div class="ribbon">${tx('Duel challenge!')}</div><div class="bsh" style="justify-content:center;margin-top:10px"><span class="av">${avIn(c.from)}</span><div><b>${esc(c.from.name)}</b> ${flagH(c.from.flag)}<p class="mute" style="margin:0">${esc(gmNameOf(c.mode))}</p></div></div>
+<p class="mute" style="text-align:center;margin:6px 0">${tx('Your board: {b}',{b:esc(dk.name)})}</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="chYes" data-id="${c.id}">${tx('Accept')}</button><button class="btn" data-a="chNo" data-id="${c.id}">${tx('Decline')}</button></div>`}
+function frList(){const f=NET.fr;if(!f)return `<p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
+  const card=(p,btns,sub)=>`<div class="fri"><span class="av">${avIn(p)}</span><span class="frn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>${sub}</small></span><span class="frb">${btns}</span></div>`;
+  const lvl=p=>tx('Level {n}',{n:lvlOf(p.xp).l}),dis=S.frBusy?' disabled':'';
+  const status=p=>p.playing?`<i class="ond play"></i>${tx('Playing')}`:p.online?`<i class="ond on"></i>${tx('Online')}`:`<i class="ond"></i>${tx('Offline')}`;
+  let h='';
+  if(f.challenges.length)h+=`<h3>${tx('Duel challenges')}</h3>`+f.challenges.map(c=>card(c.from,`<button class="btn pri" data-a="chYes" data-id="${c.id}"${dis}>${tx('Accept')}</button><button class="btn" data-a="chNo" data-id="${c.id}">${tx('Decline')}</button>`,esc(gmNameOf(c.mode)))).join('');
+  if(f.incoming.length)h+=`<h3>${tx('Friend requests')}</h3>`+f.incoming.map(p=>card(p,`<button class="btn pri" data-a="frYes" data-id="${p.id}"${dis}>${tx('Accept')}</button><button class="btn" data-a="frNo" data-id="${p.id}"${dis}>${tx('Decline')}</button>`,lvl(p))).join('');
+  h+=`<h3>${tx('Your friends')} <span class="mute">${f.friends.length}</span></h3>`;
+  h+=f.friends.length?f.friends.map(p=>card(p,`<button class="btn pri" data-a="chal" data-id="${p.id}"${p.online&&!p.playing?'':' disabled'}>${tx('Duel')}</button><button class="btn frx" data-a="frDel" data-id="${p.id}"${dis} aria-label="${tx('Remove {p}',{p:esc(p.name)})}">${S.frDel===p.id?tx('Remove?'):'✕'}</button>`,`${lvl(p)} · ${status(p)}`)).join('')
+    :`<p class="mute">${tx('No friends yet. Share your friend code, or add a friend with theirs.')}</p>`;
+  if(f.outgoing.length)h+=`<h3>${tx('Sent requests')}</h3>`+f.outgoing.map(p=>card(p,`<button class="btn" data-a="frUndo" data-id="${p.id}"${dis}>${tx('Cancel')}</button>`,tx('Waiting for an answer'))).join('');
+  return h}
+function vFriends(){const local=`<button class="btn" data-a="local">${tx('Play on one device')}</button>`;
+  if(!NET.user)return `<div class="empty">${emptyArt('friends')}<h2>${tx('Friends')}</h2><p class="mute">${tx('Sign in to add friends and duel them online.')}</p><div class="row" style="justify-content:center">${local}</div></div>`;
+  const f=NET.fr;
+  return `<div class="inner fr"><div class="panel frc"><div><small class="mute">${tx('Your friend code')}</small><b class="code" id="frcd">${f?esc(f.code):'······'}</b></div><div class="row"><button class="btn" data-a="frCopy"${f?'':' disabled'}>${S.frCopied?tx('Copied!'):tx('Copy')}</button><button class="btn" data-a="frShare"${f?'':' disabled'}>${tx('Share link')}</button></div></div>
+<div class="panel"><label for="frcode"><b>${tx('Add a friend')}</b></label><div class="frin"><input class="inp" id="frcode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${tx('Friend code')}" value="${esc(S.frCode||'')}"><button class="btn pri" data-a="frAdd"${S.frBusy?' disabled':''}>${tx('Add')}</button></div>${S.frMsg?`<p class="${S.frOk?'okm':'msg'}" role="status">${esc(S.frMsg)}</p>`:''}</div>
+<div id="frl">${frList()}</div>
+<div class="row" style="justify-content:center;margin-top:18px">${local}</div></div>`}
+/* Stickers in online games: sent to the server, which keeps each player's last sticker in the match's clock data. */
+function netSay(id){const N=S.net;if(!N)return;fnCall({t:'act',id:N.id,a:{t:'say',s:id}}).then(r=>r.match&&netApply(r.match)).catch(()=>{})}
+function netHeard(m){const N=S.net,x=m.clk&&m.clk.say&&m.clk.say[N.me^1];if(!x||m.status!=='play')return;const k=m.game+':'+x.n;
+  if(N.heard===k)return;N.heard=k;if(Date.now()-srvToLocal(x.at)<8000&&STK[x.s])speak(botSide(),x.s)}
 
 /* ===== Boot ===== */
 /* The chosen language (or the device's) is loaded before the first screen; the start animation covers the wait. */
