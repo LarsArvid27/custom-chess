@@ -373,6 +373,17 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .item .sw8 .stks{width:48%;height:48%;flex:none}
 .item .sw8 .av{width:70%;height:70%}.item .sw8 .av .pc{width:80%;height:80%}
 .item .sw8 .ic{flex:none}
+.item button.sw8{border:0;width:100%;font:inherit;color:inherit;cursor:pointer;position:relative}
+.item button.sw8:hover{filter:brightness(1.06)}
+.item button.sw8 .zm{position:absolute;right:2px;bottom:2px;width:18px;height:18px;opacity:.85;border-radius:50%;background:rgba(20,6,12,.72);display:grid;place-items:center}
+.item button.sw8 .zm svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+.shint{margin:-6px 0 0;font-size:13px;color:var(--mute)}
+.skinpv{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin:10px 0}
+.skinpv>div{background:var(--lt);border-radius:10px;padding:4px 2px 5px;display:grid;justify-items:center;gap:2px}
+.skinpv>div>span{display:flex;justify-content:center;width:100%}
+.skinpv svg.pc{width:46%;height:auto;aspect-ratio:1/1}
+.skinpv small{font:600 12px/1.1 Rubik,var(--xf),sans-serif;color:#2a1a1f;text-align:center}
+.skinbuy{display:flex;align-items:center;justify-content:center;gap:10px}.skinbuy .pbtn{min-width:120px}
 .bsw{display:block;flex:1;align-self:stretch;border-radius:8px}
 .item .sw8:has(.bsw){padding:0;background:none}
 .pbtn{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font:800 13px/1 Rubik,var(--xf),sans-serif;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px;cursor:pointer;white-space:nowrap}
@@ -1944,14 +1955,23 @@ function cosPreview(c){
   if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${avIn(S.prof,1)}</span></div>`;
   return `<div class="sw8 chips">${c.st.map(stkSvg).join('')}</div>`}
 const buyBtn=(key,price)=>{const p=S.prof,ok=p.coins>=price;return `<button class="pbtn${ok?' ok':''}" ${ok?`data-a="buy" data-v="${key}"`:'disabled'} aria-label="${tx('Buy for {n} coins',{n:price})}">${S.confirm===key?tx('Sure?'):COIN+fmt(price)}</button>`};
+const ZOOM='<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>';
+/* The buy, use or owned button of a cosmetic. Used in the shop and in the skin preview. */
+function cosBtn(c){const p=S.prof;if(cosOwn(c.id))return c.k==='emote'?`<button class="pbtn" disabled>${tx('Owned')}</button>`:p.cos[c.k]===c.id?`<button class="pbtn" disabled>${tx('In use')}</button>`:`<button class="pbtn ok" data-a="useCos" data-v="${c.id}">${tx('Use')}</button>`;
+  return c.reward?`<button class="pbtn" disabled>${tx('Day {n}',{n:8})}</button>`:buyBtn('c'+c.id,c.p)}
+/* Skin preview: every piece type in White and Black. The duck belongs to nobody, so it is left out. */
+const SKIN_PV=['K','Q','R','B','N','P','A','C','D','G','L','X','S'];
+function vSkinPrev(){const c=COS.find(x=>x.id===S.skinId&&x.k==='skin');if(!c)return '';
+  return `<h2>${esc(tx(c.n))}</h2><div class="skinpv">${SKIN_PV.map(t=>`<div><span>${[0,1].map(i=>`<svg class="pc" viewBox="0 0 72 72">${skinSvg(c,i,t)}</svg>`).join('')}</span><small>${esc(tx(PC[t].n))}</small></div>`).join('')}</div>${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}<div class="skinbuy">${cosBtn(c)}</div>`}
 function vShop(){
   const tab=S.shopTab==='coins'?'coins':'cosmetic',p=S.prof;
   const tabs=`<div class="seg">${[['cosmetic','Cosmetics'],['coins','Coins and Pro']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="shopTab" data-v="${k}">${tx(n)}</button>`).join('')}</div>`;
   const card=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
   const tag=(t,cls='')=>`<span class="tagd ${cls}">${t}</span>`;
   let body='';
-  if(tab==='cosmetic')body=Object.keys(COSK).map(k=>`<h3>${tx(COSK[k])}</h3><div class="shop">${COS.filter(c=>c.k===k).map(c=>{const own=cosOwn(c.id),inUse=k!=='emote'&&p.cos[k]===c.id;
-    return card(cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,''),esc(tx(c.n)),own?(k==='emote'?`<button class="pbtn" disabled>${tx('Owned')}</button>`:inUse?`<button class="pbtn" disabled>${tx('In use')}</button>`:`<button class="pbtn ok" data-a="useCos" data-v="${c.id}">${tx('Use')}</button>`):c.reward?`<button class="pbtn" disabled>${tx('Day {n}',{n:8})}</button>`:buyBtn('c'+c.id,c.p),'',c.k==='board'?'':'')}).join('')}</div>`).join('');
+  if(tab==='cosmetic')body=Object.keys(COSK).map(k=>`<h3>${tx(COSK[k])}</h3>${k==='skin'?`<p class="shint">${tx('Tap a picture to see all the pieces.')}</p>`:''}<div class="shop">${COS.filter(c=>c.k===k).map(c=>{const own=cosOwn(c.id),inUse=k!=='emote'&&p.cos[k]===c.id;
+    const pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
+    return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:card(pic,esc(tx(c.n)),cosBtn(c))}).join('')}</div>`).join('');
   if(tab==='coins')body=`<div class="shop">${[500,1200,3000,7500].map(n=>card(COIN.replace('class="coin"','class="coin" style="width:60%;height:60%"'),fmt(n),`<button class="pbtn" disabled>${tx('Soon')}</button>`)).join('')}</div>
 <div class="panel"><h3>Pro</h3><p>${tx('Game analysis: see your best moves and your mistakes after every game.')}</p><button class="btn" disabled>${tx('Coming with the app')}</button></div>`;
   return `<div class="inner"><h2>${tx('Shop')}</h2>${tabs}${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}${body}</div>`}
@@ -2121,6 +2141,7 @@ ${vLevel()}`;
   if(S.sheet==='lang')h=`<h2>${tx('Language')}</h2><div class="flags langs">${LANGS.map(([c,n])=>`<button class="${LANG===c?'on':''}" data-a="setLang" data-v="${c}" lang="${c}" dir="${RTL.includes(c)?'rtl':'ltr'}"><span>${n}</span></button>`).join('')}</div>`;
   if(S.sheet==='lvlup'&&S.lvlUp)h=`<div class="ribbon">${tx('Level {n}!',{n:S.lvlUp.to})}</div><p style="text-align:center;font-weight:600">${S.lvlUp.got.length?tx('You unlocked:'):tx('Keep playing to unlock more.')}</p><div class="road few">${S.lvlUp.got.map(i=>roadItem(i,true)).join('')}</div>`;
   if(S.sheet==='daily')h=vDaily();
+  if(S.sheet==='skin')h=vSkinPrev();
   if(S.sheet==='bot')h=vBotSheet();
   if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>${tx("Online matches need the game server, which isn't built yet.")}</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">${tx('Play a bot')}</button><button class="btn" data-a="local">${tx('Two players, one device')}</button></div>`;
@@ -2495,6 +2516,7 @@ function act(a,d){
       S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);S.bside=vs()?pickSide():0;
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
+    case'skinPrev':S.skinId=d.v;S.sheet='skin';break;
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
     case'buy':{if(needServer())break;if(S.confirm!==d.v){S.confirm=d.v;return}S.confirm=null;
       if(NET.user){if(S.busyNet)return;const c=COS.find(y=>y.id===d.v.slice(1));if(!c)return;netCall('buy_cosmetic',{p_id:c.id},()=>{S.msg=tx(c.k==='emote'?'Bought {n} stickers.':'Bought {n}.',{n:tx(c.n)})});return}
