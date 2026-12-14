@@ -1883,7 +1883,7 @@ function vHome(){
   return `<div class="stage"><div class="stagebox">${stageArt(S.art)}<div class="modettl" aria-label="${tx('Mode')}">${esc(gmName())}</div><button class="dbtn" data-a="sheet" data-v="daily" aria-label="${tx('Daily reward')}">${icon('cal','width:30px;height:30px;margin:0')}${canClaim()?'<span class="dot"></span>':''}</button></div><p class="cap">${esc(tx(A.cap))}</p>
 <div class="playrow"><button class="tile" data-a="cycleBoard" aria-label="${tx('Next board')}">${pz('G',0)}<small>${tx('Board')}</small><b>${esc(d.name)}</b></button>
 <button class="big" data-a="play"><b>${tx('Play')}</b><small>${bad?tx('Fix your board first'):tx('{u} of {b} points',{u:cost(d),b:BUDGET})}</small></button>
-<button class="tile" data-a="cycleMode" aria-label="${tx('Change mode')}">${icon('cycle','width:30px;height:30px;margin:0')}<small>${tx('Mode')}</small><b>${esc(gmName())}</b></button></div></div>`}
+<button class="tile" data-a="cycleMode" aria-label="${tx('Change mode')}">${icon('cycle','width:30px;height:30px;margin:0')}<small>${tx('Mode')}</small><b>${esc(gmName())}</b></button></div>${S.msg?`<p class="msg" role="alert" style="text-align:center">${esc(S.msg)}</p>`:''}</div>`}
 
 /* Shop: cosmetics, and coins and Pro. Pieces are not sold: they unlock by leveling up. */
 const COS=[
@@ -2764,7 +2764,7 @@ function netSearch(){
 function netPoll(){const q=S.q;if(!q||S.scr!=='search')return;
   fnCall({t:'queue',mode:q.mode,army:deck()}).then(r=>{if(S.q!==q||S.scr!=='search')return;
       if(r.match)return netOpen(r.match);NET.t.q=setTimeout(netPoll,2000)})
-    .catch(e=>{if(S.q!==q)return;S.q=null;S.scr='home';S.msg=netWhy(e);render()})}
+    .catch(e=>{if(S.q!==q)return;console.warn('Match search failed:',e);S.q=null;S.scr='home';S.msg=netWhy(e);render()})}
 function vSearch(){const q=S.q||{},sec=Math.floor((Date.now()-(q.t0||Date.now()))/1000);
   return `<div class="inner srch"><div class="panel center"><h2>${esc(gmName())}</h2><div class="spin" aria-hidden="true"></div>
 <p><b>${tx('Finding an opponent…')}</b> <span class="mute" id="srchT">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</span></p>
