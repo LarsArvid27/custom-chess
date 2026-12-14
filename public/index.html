@@ -1188,9 +1188,13 @@ const SET=4,START_INV={P:8,R:SET,N:SET,B:SET,Q:SET,G:SET,S:SET},START_AB=['leap'
 const XP={botWin:20,botGame:5,botDuel:20,botDay:600,onWin:30,onGame:10,onDuel:30};
 const UNLOCKS=[{lv:2,ab:'swap'},{lv:5,ab:'freeze'},{lv:7,t:'L'},{lv:11,ab:'sprint'},{lv:14,ab:'push'},{lv:16,t:'X'},{lv:18,ab:'bodyguard'},{lv:20,t:'A'},
   {lv:21,ab:'duck'},{lv:24,t:'C'},{lv:25,ab:'revive'},{lv:28,ab:'trap'},{lv:30,t:'D'}];
-/* XP to go from level l to l+1 (14 Dec 2026, Lars: faster). A match (one duel, 2 games) gives about 40 XP on average,
+/* XP to go from level l to l+1 (14 Dec 2026, Lars: faster). A match (one duel) gives about 40 XP on average,
    so levels 1-10 take about 2.5 matches each (100 XP), levels 11-20 about 3.5 (140 XP), 21-30 about 4.5 (180 XP), and so on. */
 const xpFor=l=>100+40*Math.floor((l-1)/10);
+/* Games per duel (14 Dec 2026, Lars): two games with colours swapped only in Competitive; Normal, Mayhem and bot duels are one game.
+   A one-game duel gives double game XP, so a match still gives about the same XP as a two-game duel. */
+const duelGames=mode=>mode==='competitive'?2:1;
+const gameXp=(xp,games)=>xp*(games===1?2:1);
 function lvlOf(xp){let l=1,x=Math.max(0,Math.floor(Number(xp)||0));while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,in:x,need:xpFor(l)}}
 const unlockAt=i=>UNLOCKS[i].lv;
 function lvlOwn(xp,inv,abil){const l=lvlOf(xp).l,o={...START_INV},a=[...START_AB];
@@ -1393,6 +1397,7 @@ function board({rows,cols=R8,cell,cls='',coords=S.prof.coords}){
 function chips(st,s){const n={};st.pieces.forEach(p=>n[p.t]=(n[p.t]||0)+1);return `<div class="army">${ORDER.filter(t=>n[t]).map(t=>`<span class="chip" title="${pcN(t)}">${pz(t,s)}×${n[t]}</span>`).join('')}${st.abil.map(k=>`<span class="chip">${icon(k)}${abN(k)}</span>`).join('')}</div>`}
 const RULE_LI=['Each army costs up to {b} points plus a free king. Pawn 1, Soldier and Lancer 2, Knight, Bishop, Giraffe and Bomb 3, Rook 5, Archbishop 8, Queen and Chancellor 9, Dragon 12.',
 'At most one overpowered piece (queen, archbishop, chancellor or dragon) per army, two in Mayhem. The dragon is for Mayhem only. Abilities cost 1 to 3 points and can be used once.',
+'A duel is one game. In Competitive it is two games with colours swapped.',
 'Pieces start on your two closest rows. The front row only takes pieces worth 2 points or less.',
 "Both players see the other's army, then get one minute to arrange it in secret.",
 'Capture the king to win. Check is only a warning: the king may move into it. There is no stalemate.',
@@ -1882,13 +1887,14 @@ function xpShow(n,fromXp,delay){if(!(n>0))return;const a=lvlOf(fromXp).l,b=myLvl
     else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()},delay+700)}
 function popCoins(n){sfx('coin');const d=document.createElement('div');d.className='pop';d.innerHTML='+'+n+' '+COIN;document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
 function duelResult(){
-  const D=S.duel,pts=[0,0];D.forEach(r=>{if(r.w>=0)pts[r.w]++});
+  const D=S.duel,pts=[0,0];
+  if(dn()===1){const r=D[0]||{w:-1};return{w:r.w,how:r.w<0?tx('The game was a draw.'):''}}D.forEach(r=>{if(r.w>=0)pts[r.w]++});
   const sum=(k,p)=>D.reduce((a,r)=>a+r[k][p],0);
   if(pts[0]!==pts[1]){const w=pts[0]>pts[1]?0:1,l=w^1;return{w,how:pts[w]===2?tx('Decided by winning both games.'):tx('Decided with a win and a draw.')}}
   if(pts[0]===1){const m=[sum('mat',0),sum('mat',1)];if(m[0]!==m[1])return{w:m[0]>m[1]?0:1,how:tx('Decided on material captured, {a} points to {b}.',{a:Math.max(...m),b:Math.min(...m)})};
     const t=[sum('time',0),sum('time',1)];if(Math.abs(t[0]-t[1])>=1000)return{w:t[0]>t[1]?0:1,how:tx('Decided on time left, {a} to {b}.',{a:fmtClk(Math.max(...t)),b:fmtClk(Math.min(...t))})};return{w:-1,how:tx('One win each, with equal material and time.')}}
   return{w:-1,how:tx('Two draws.')}}
-const isTB=()=>S.duel.length===2&&S.duel[0].w>=0&&S.duel[1].w>=0&&S.duel[0].w!==S.duel[1].w;
+const dn=()=>S.dn||2,isTB=()=>dn()===2&&S.duel.length===2&&S.duel[0].w>=0&&S.duel[1].w>=0&&S.duel[0].w!==S.duel[1].w;
 const anaBtn=()=>`<div class="row"><button class="btn" data-a="ana">${tx('Analyse this game')} <span class="probadge">Pro</span></button></div>`;
 function duelBox(){
   const G=S.G;if(!G||!G.over)return'';
@@ -1896,11 +1902,11 @@ function duelBox(){
     return `<div class="modal"><div class="panel calc"><h3>${tx('Calculating…')}</h3><div class="cbar"><i></i></div><small>${tx('Calculating captured material and time left')}</small></div></div>`}
   const won=w=>w<0?tx('draw'):vs()&&!w?tx('you won'):tx('{p} won',{p:lc(pn(w))});
   const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
-  if(S.dg===0)return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
-  const r=duelResult(),t=r.w<0?tx('The duel is a tie'):vs()?(r.w?tx('{p} wins the duel',{p:curBot().name}):tx('You win the duel!')):tx('Player {n} wins the duel!',{n:r.w+1});
-  return `<div class="panel duel"><h3>${t}</h3><p class="mute">${r.how}</p>${S.net?netResultLine():''}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="again">${tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
+  if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
+  const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
+  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}<div class="row"><button class="btn pri" data-a="again">${tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
 function vReveal(){const bot=vs();
-  return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
+  return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${dn()===1?tx('Armies revealed'):S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
 <div class="two">${[0,1].map(p=>{const c=colOf(p);return `<div class="panel"><h3>${tx('{p}: {c} this game',{p:pn(p),c:nmC(c)})}</h3>${chips(S.decks[p],c)}<p class="mute">${tx('{u} of {b} points',{u:cost(S.decks[p]),b:BUDGET})}</p></div>`}).join('')}</div>
 <div class="row"><button class="btn pri" data-a="startPlace">${bot?tx('Start placing as {c}',{c:nmC(colOf(0))}):tx('{p} (White): start placing',{p:who(0)})} (1:00)</button></div></div>`}
 function vPlace(){
@@ -2011,14 +2017,14 @@ function settle(){const G=S.G;if(!G||!G.over||G.paid)return;G.paid=true;
   const mat=[0,0],time=[0,0];for(const s of[0,1]){mat[pl(s)]=CCE.capturedValue(G.e,s);time[pl(s)]=Math.max(0,G.clk[s])}
   S.duel[S.dg]={w:G.over.w<0?-1:pl(G.over.w),mat,time};
   if(S.prof.mode!=='bot')return;
-  if(NET.user){const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===1&&duelResult().w===0;netGameEnd(S.dg,won,dw,isTB()?2300:300);return}
+  if(NET.user){const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===dn()-1&&duelResult().w===0;netGameEnd(S.dg,won,S.dg===dn()-1?dw:null,isTB()?2300:300);return}
   if(NET.on)return;
   const p=S.prof,t=today();if(p.wDay!==t){p.wDay=t;p.wN=0}
-  const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===1&&duelResult().w===0;
+  const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===dn()-1&&duelResult().w===0;
   p.games++;if(won)p.wins++;
   if(dw&&p.wN<WIN_CAP){p.wN++;p.coins+=WIN_COINS;setTimeout(()=>popCoins(WIN_COINS),isTB()?2300:300)}
   if(p.xDay!==t){p.xDay=t;p.xN=0}
-  const gx=Math.max(0,Math.min((won?XP.botWin:XP.botGame)+(dw?XP.botDuel:0),XP.botDay-p.xN)),from=p.xp||0;
+  const gx=Math.max(0,Math.min(gameXp(won?XP.botWin:XP.botGame,dn())+(dw?XP.botDuel:0),XP.botDay-p.xN)),from=p.xp||0;
   p.xN+=gx;p.xp=from+gx;xpShow(gx,from,isTB()?2300:300);saveProf()}
 function render(){
   if(S.scr==='game')settle();
@@ -2359,7 +2365,7 @@ function act(a,d){
     case'play':{syncRules();const dk=deck();if(errs(dk).length){S.scr='deck';S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}if(NET.user){netSearch();return}if(needServer())break;S.sheet='online';break}
     case'netCancel':clearTimeout(NET.t.q);S.q=null;fnCall({t:'cancel'}).catch(()=>{});S.scr='home';break;
     case'duel':{syncRules();const dk=deck();if(errs(dk).length){S.sheet=null;S.scr='deck';S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
-      S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];
+      S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
@@ -2661,7 +2667,7 @@ function netOpen(m){
   clearTimeout(NET.t.q);S.q=null;const me=m.p0===NET.user.id?0:1;
   S.net={id:m.id,me,m:null,prevMode:S.net?S.net.prevMode:S.prof.mode,opp:{id:'net',kind:'net',...m.info[me^1],name:m.info[me^1].name,elo:m.info[me^1].elo}};
   if(m.info[me^1].bot)S.net.opp.isBot=true;
-  S.prof.mode='net';S.decks=[netArmy(m.armies[me]),netArmy(m.armies[me^1])];S.duel=[];S.G=null;
+  S.prof.mode='net';S.decks=[netArmy(m.armies[me]),netArmy(m.armies[me^1])];S.duel=[];S.G=null;S.dn=m.ranked?2:1;
   netWatch(m.id);netApply(m)}
 function netWatch(id){netUnwatch();
   try{NET.ch=NET.sb.channel('match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches',filter:'id=eq.'+id},ev=>ev.new&&netApply(ev.new)).subscribe()}catch(e){}
@@ -2688,7 +2694,7 @@ function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(ol
     if(S.scr!=='place'&&S.scr!=='reveal'){S.scr='reveal'}
     render();return}
   if(m.status==='done'&&m.outcome&&m.outcome.xp&&!N.xpShown){N.xpShown=true;const from=S.prof.xp||0,n=m.outcome.xp[me];rpc('me').then(x=>{netMerge(x);xpShow(n,from,1500)}).catch(()=>{})}
-  if(m.status==='done'){N.done=true;if(!S.G){S.dg=1;setArmies();netGame(m)}render()}}
+  if(m.status==='done'){N.done=true;if(!S.G){S.dg=m.game;setArmies();netGame(m)}render()}}
 
 function netGame(m){const e=m.state;
   S.G={e,sel:null,mv:[],pick:null,last:null,note:'',over:null,paid:true,clk:[...m.clk.left],at:srvToLocal(m.clk.since),net:true};
