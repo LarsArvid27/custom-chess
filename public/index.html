@@ -1665,7 +1665,11 @@ const isPro=()=>!!(NET.admin||S.prof.pro);
 const ANA_MS=350,EXPL_MS=1500;
 const winPct=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,cp))))-1);
 /* Short name of what happened between two states, like "Nf3", "Bxe5", "O-O", "e8=Q" or "Freeze, Rd1". */
+/* A game that ended without a move (resigned, out of time, draw agreed): its last step is not a move. */
+const END_TXT={resignation:'Resigned',timeout:'Out of time',timeoutInsufficientMaterial:'Out of time',agreement:'Draw agreed'};
+const endOnly=(a,b)=>!!(b.result&&!a.result&&END_TXT[b.result.reason]&&JSON.stringify(a.board)===JSON.stringify(b.board)&&JSON.stringify(a.lastMove)===JSON.stringify(b.lastMove));
 function actTxt(a,b){
+  if(endOnly(a,b))return tx(END_TXT[b.result.reason]);
   const s=a.turn,out=[],left=[...b.abilities[s]];
   for(const k of a.abilities[s]){const i=left.indexOf(k);if(i<0)out.push(abN(k));else left.splice(i,1)}
   const m=b.lastMove;
@@ -1704,7 +1708,7 @@ function anaStart(G){
       A.done=i+1;if(S.scr==='ana')render()}}finally{A.run=false}})()}
 /* Judge action i (from position i to i+1) for the side that made it. */
 function anaJudge(G,i){
-  const H=G.hist,R=G.ana.res,a=H[i],b=H[i+1];if(!R[i]||!R[i+1])return null;let best;
+  const H=G.hist,R=G.ana.res,a=H[i],b=H[i+1];if(!R[i]||!R[i+1]||endOnly(a,b))return null;let best;
   const before=R[i].cp,after=b.result?R[i+1].cp*(b.turn===a.turn?1:-1):(b.turn===a.turn?R[i+1].cp:-R[i+1].cp);
   const loss=Math.max(0,winPct(before)-winPct(after));best=R[i].move&&b.lastMove&&JSON.stringify(b.lastMove)!==JSON.stringify(a.lastMove)&&fishUci(R[i].move)===fishUci(b.lastMove)&&actTxt(a,b).indexOf(',')<0;
   const gr=G.ana.gr&&G.ana.gr[i];best=best||!!(G.ana.bst&&G.ana.bst[i]);const k=best||gr?null:ANA_K.find(x=>loss>=x[0]);
