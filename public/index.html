@@ -2796,7 +2796,8 @@ function netSearch(){
   const dk=deck();S.sheet=null;S.scr='search';S.q={mode:S.prof.gm,t0:Date.now(),msg:''};render();netPoll()}
 function netPoll(){const q=S.q;if(!q||S.scr!=='search')return;
   fnCall({t:'queue',mode:q.mode,army:deck()}).then(r=>{if(S.q!==q||S.scr!=='search')return;
-      if(r.match)return netOpen(r.match);NET.t.q=setTimeout(netPoll,2000)})
+      if(r.match){try{netOpen(r.match)}catch(e){console.error('Could not open the match:',e,r.match);netLeave();S.G=null;S.scr='home';S.msg=tx('Could not open the match: {e}',{e:e.message});render()}return}
+      NET.t.q=setTimeout(netPoll,2000)})
     .catch(e=>{if(S.q!==q)return;console.warn('Match search failed:',e);S.q=null;S.scr='home';S.msg=netWhy(e);render()})}
 function vSearch(){const q=S.q||{},sec=Math.floor((Date.now()-(q.t0||Date.now()))/1000);
   return `<div class="inner srch"><div class="panel center"><h2>${esc(gmName())}</h2><div class="spin" aria-hidden="true"></div>
