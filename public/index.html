@@ -388,9 +388,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .nb svg,.nb .pc{width:22px;height:22px}.nb.on svg{transform:none}.nb.on{background:var(--card)}
 .wrap{order:2}
 .stage{max-width:1120px;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);column-gap:36px;align-items:center;align-content:center}
-.stagebox{grid-row:1/span 2}
-.cap{text-align:start;align-self:end}
-.playrow{grid-template-columns:1fr 1fr;align-self:start}
+.stagebox{grid-column:1;grid-row:1}
+.cap{grid-column:1;grid-row:2;text-align:center;align-self:start}
+.playrow{grid-column:2;grid-row:1;grid-template-columns:1fr 1fr;align-self:center}
+.stage>.msg{grid-column:1}
 .playrow .big{grid-column:1/-1;grid-row:1;min-height:110px}
 }
 
@@ -2686,8 +2687,13 @@ async function netInit(){
   const up=slow(fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}}),10000).then(()=>true,()=>false);
   let data;try{({data}=await slow(NET.sb.auth.getSession()))}catch(e){S.au={...S.au,busy:false,down:true,msg:netWhy(e)};render();return}
   if(!await up){S.au={...S.au,busy:false,down:true,msg:netWhy(Error('timeout'))};render();return}
-  if(data&&data.session)await netSignedIn(data.session.user);else{S.au.busy=false;render()}}
+  if(data&&data.session){let ok=true;try{const r=await slow(NET.sb.auth.getUser());ok=!(r.error&&(r.error.status===401||r.error.status===403||/session|jwt/i.test(r.error.message||'')))}catch(e){}
+    if(!ok){NET.user={id:data.session.user.id};return netExpired()}
+    await netSignedIn(data.session.user)}else{S.au.busy=false;render()}}
 
+/* The saved sign-in is no longer valid on the server (for example it was ended on another device). Sign out here and ask to sign in again. */
+async function netExpired(){const was=NET.user;try{await NET.sb.auth.signOut({scope:'local'})}catch(e){}
+  if(was){NET.user=null;S.q=null;S.scr='auth';S.sheet=null;S.au={mode:'in',email:'',pw:'',busy:false,msg:tx('Your sign-in has expired. Please sign in again.')};render()}}
 async function netSignedIn(user){
   NET.user=user;S.au={...(S.au||{}),busy:true,msg:''};
   try{const m=await rpc('me');netMerge(m,true);if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);
@@ -2775,7 +2781,11 @@ async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
    The server runs the real game; this page shows it and sends what the player does.
    Matches arrive by live updates (and a slow poll as a backup). */
 const vs=()=>S.prof.mode==='bot'||S.prof.mode==='net';
-async function fnCall(body){const{data,error}=await slow(NET.sb.functions.invoke('match',{body}),20000);
+async function fnCall(body,again){const{data,error}=await slow(NET.sb.functions.invoke('match',{body}),20000);
+  /* 401 = the server did not accept the sign-in (an old token after the tab slept). Get a fresh one and try once more. */
+  if(error&&error.context&&error.context.status===401){
+    if(!again){let ok=false;try{const r=await slow(NET.sb.auth.refreshSession());ok=!r.error&&!!(r.data&&r.data.session)}catch(e){}if(ok)return fnCall(body,true)}
+    netExpired();throw Error(tx('Your sign-in has expired. Please sign in again.'))}
   if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.error)msg=j.error}catch(e){}throw Error(msg)}
   if(data&&data.now)NET.off=data.now-Date.now();if(data&&data.error)throw Error(data.error);return data}
 const srvToLocal=t=>t==null?null:t-(NET.off||0);
