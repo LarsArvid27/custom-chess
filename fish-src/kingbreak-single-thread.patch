@@ -1,0 +1,172 @@
+diff --git a/src/Makefile b/src/Makefile
+index 60e6f92..07b9680 100644
+--- a/src/Makefile
++++ b/src/Makefile
+@@ -539,7 +539,7 @@ ifeq ($(optimize),yes)
+ 	ifeq ($(comp),clang)
+ 		clangmajorversion = $(shell $(CXX) -dumpversion 2>/dev/null | cut -f1 -d.)
+ 		ifeq ($(shell expr $(clangmajorversion) \< 16),1)
+-			CXXFLAGS += -fexperimental-new-pass-manager
++			CXXFLAGS +=
+ 		endif
+ 	endif
+ endif
+diff --git a/src/emscripten/Makefile b/src/emscripten/Makefile
+index 548be1a..51d26a0 100644
+--- a/src/emscripten/Makefile
++++ b/src/emscripten/Makefile
+@@ -6,22 +6,20 @@ arch = wasm
+ bits = 64
+ 
+ # Build options
+-wasm_simd = yes
+-embedded_nnue = yes
++wasm_simd = no
++embedded_nnue = no
+ minify_js = yes
+ assertion = no
+ 
+ VPATH := $(VPATH):emscripten
+ EM_CXXFLAGS +=
+ EM_LDFLAGS += \
+-	--pre-js emscripten/preamble.js \
++	--pre-js emscripten/kb-preamble.js \
+ 	-s MODULARIZE=1 -s EXPORT_NAME="Stockfish" -s ENVIRONMENT=web,worker,node \
+-	-s STRICT=1 \
+-	-s ASYNCIFY=1 -s 'ASYNCIFY_IMPORTS=["emscripten_utils_getline_impl"]' \
+-	-s USE_PTHREADS=1 \
+-	-s PROXY_TO_PTHREAD=1 \
+-	-s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=$$((1 << 27)) -s MAXIMUM_MEMORY=$$((1 << 31)) \
+-	-s FILESYSTEM=1 -s EXTRA_EXPORTED_RUNTIME_METHODS=["FS"] \
++	-s ASYNCIFY=1 -s 'ASYNCIFY_IMPORTS=["emscripten_utils_getline_impl"]' -s ASYNCIFY_IGNORE_INDIRECT=1 \
++	-s STACK_SIZE=8388608 \
++	-s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=$$((1 << 26)) -s MAXIMUM_MEMORY=$$((1 << 30)) \
++	-s FILESYSTEM=1 -s EXPORTED_RUNTIME_METHODS=["FS"] -s EXPORTED_FUNCTIONS=["_main","_malloc","_free"] \
+ 	-s ALLOW_UNIMPLEMENTED_SYSCALLS
+ 
+ ifeq ($(minify_js),yes)
+@@ -52,7 +50,7 @@ EM_UPSTREAM = $(shell git rev-parse --short $$(git merge-base HEAD upstream/mast
+ EM_EMSCRIPTEN = $(shell emsdk list | grep INSTALLED | head -n 1 | awk '{ print $$1 }')
+ 
+ EXTRACXXFLAGS += \
+-	-DUSE_POPCNT $(EM_CXXFLAGS) \
++	-DKB_SINGLE -DUSE_POPCNT $(EM_CXXFLAGS) \
+ 	-DEM_COMMIT=$(EM_COMMIT) \
+ 	-DEM_UPSTREAM=$(EM_UPSTREAM) \
+ 	-DEM_EMSCRIPTEN=$(EM_EMSCRIPTEN)
+diff --git a/src/emscripten/kb-preamble.js b/src/emscripten/kb-preamble.js
+new file mode 100644
+index 0000000..8962687
+--- /dev/null
++++ b/src/emscripten/kb-preamble.js
+@@ -0,0 +1,22 @@
++// Kingbreak single-thread build (no SharedArrayBuffer needed).
++class Queue {
++  constructor() { this.getter = null; this.list = []; }
++  async get() {
++    if (this.list.length > 0) return this.list.shift();
++    return await new Promise((resolve) => (this.getter = resolve));
++  }
++  put(x) {
++    if (this.getter) { const g = this.getter; this.getter = null; g(x); return; }
++    this.list.push(x);
++  }
++}
++Module["queue"] = new Queue();
++Module["postMessage"] = (data) => Module["queue"].put(data);
++const listeners = [];
++Module["addMessageListener"] = (l) => listeners.push(l);
++Module["removeMessageListener"] = (l) => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
++Module["print"] = Module["printErr"] = (data) => {
++  if (listeners.length === 0) { console.log(data); return; }
++  for (const l of listeners) l(data);
++};
++Module["terminate"] = () => {};
+diff --git a/src/thread.cpp b/src/thread.cpp
+index fc78957..eb5410d 100644
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -36,10 +36,16 @@ ThreadPool Threads; // Global object
+ /// Thread constructor launches the thread and waits until it goes to sleep
+ /// in idle_loop(). Note that 'searching' and 'exit' should be already set.
+ 
++#ifdef KB_SINGLE
++// Kingbreak single-thread WebAssembly build: no threads. A search runs
++// right away inside start_searching() and is over when that returns.
++Thread::Thread(size_t n) : idx(n) { searching = false; }
++#else
+ Thread::Thread(size_t n) : idx(n), stdThread(&Thread::idle_loop, this) {
+ 
+   wait_for_search_finished();
+ }
++#endif
+ 
+ 
+ /// Thread destructor wakes up the thread in idle_loop() and waits
+@@ -49,9 +55,13 @@ Thread::~Thread() {
+ 
+   assert(!searching);
+ 
++#ifdef KB_SINGLE
++  exit = true;
++#else
+   exit = true;
+   start_searching();
+   stdThread.join();
++#endif
+ }
+ 
+ 
+@@ -80,9 +90,16 @@ void Thread::clear() {
+ 
+ void Thread::start_searching() {
+ 
++#ifdef KB_SINGLE
++  if (exit) return;
++  searching = true;
++  search();
++  searching = false;
++#else
+   std::lock_guard<std::mutex> lk(mutex);
+   searching = true;
+   cv.notify_one(); // Wake up the thread in idle_loop()
++#endif
+ }
+ 
+ 
+@@ -91,8 +108,12 @@ void Thread::start_searching() {
+ 
+ void Thread::wait_for_search_finished() {
+ 
++#ifdef KB_SINGLE
++
++#else
+   std::unique_lock<std::mutex> lk(mutex);
+   cv.wait(lk, [&]{ return !searching; });
++#endif
+ }
+ 
+ 
+diff --git a/src/thread.h b/src/thread.h
+index 464be79..cc493d3 100644
+--- a/src/thread.h
++++ b/src/thread.h
+@@ -45,7 +45,9 @@ class Thread {
+   std::condition_variable cv;
+   size_t idx;
+   bool exit = false, searching = true; // Set before starting std::thread
++#ifndef KB_SINGLE
+   NativeThread stdThread;
++#endif
+ 
+ public:
+   explicit Thread(size_t);
+diff --git a/src/xboard.cpp b/src/xboard.cpp
+index 20b9712..7e801d5 100644
+--- a/src/xboard.cpp
++++ b/src/xboard.cpp
+@@ -1,3 +1,4 @@
++#include <iterator>
+ /*
+   Fairy-Stockfish, a UCI chess variant playing engine derived from Stockfish
+   Copyright (C) 2018-2022 Fabian Fichter
