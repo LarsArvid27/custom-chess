@@ -1188,7 +1188,9 @@ const SET=4,START_INV={P:8,R:SET,N:SET,B:SET,Q:SET,G:SET,S:SET},START_AB=['leap'
 const XP={botWin:20,botGame:5,botDuel:20,botDay:600,onWin:30,onGame:10,onDuel:30};
 const UNLOCKS=[{lv:2,ab:'swap'},{lv:5,ab:'freeze'},{lv:7,t:'L'},{lv:11,ab:'sprint'},{lv:14,ab:'push'},{lv:16,t:'X'},{lv:18,ab:'bodyguard'},{lv:20,t:'A'},
   {lv:21,ab:'duck'},{lv:24,t:'C'},{lv:25,ab:'revive'},{lv:28,ab:'trap'},{lv:30,t:'D'}];
-const xpFor=l=>50+25*l;
+/* XP to go from level l to l+1 (14 Dec 2026, Lars: faster). A match (one duel, 2 games) gives about 40 XP on average,
+   so levels 1-10 take about 2.5 matches each (100 XP), levels 11-20 about 3.5 (140 XP), 21-30 about 4.5 (180 XP), and so on. */
+const xpFor=l=>100+40*Math.floor((l-1)/10);
 function lvlOf(xp){let l=1,x=Math.max(0,Math.floor(Number(xp)||0));while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,in:x,need:xpFor(l)}}
 const unlockAt=i=>UNLOCKS[i].lv;
 function lvlOwn(xp,inv,abil){const l=lvlOf(xp).l,o={...START_INV},a=[...START_AB];
