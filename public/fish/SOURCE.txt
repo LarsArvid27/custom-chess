@@ -1,0 +1,15 @@
+The Fish (Kingbreak's strongest bot) and Pro game analysis use Fairy-Stockfish,
+a free chess variant engine by Fabian Fichter and the Stockfish developers.
+
+License: GNU General Public License, version 3 (COPYING.txt in this folder).
+Authors: AUTHORS.txt in this folder.
+
+Files here: fish.js and fish.wasm (the engine), fish-worker.js (passes text commands to it).
+
+Source code of this exact build:
+  Upstream:  https://github.com/fairy-stockfish/fairy-stockfish.wasm
+             commit 718ebc6801702408f6650598cc52bcf87946696c
+  Changes and build script:
+             https://github.com/LarsArvid27/custom-chess/tree/main/fish-src
+
+The engine is a separate program. The game talks to it only with UCI text messages.
