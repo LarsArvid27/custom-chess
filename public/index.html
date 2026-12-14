@@ -2082,7 +2082,7 @@ function vGame(){
   return `<div class="inner lay"><div class="bcol"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell})}${tray(top^1)}${G.over?'':cards(cardSide)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${duelBox()}</div>
-<div class="side">${G.over?'':`<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>`}${RULES()}</div></div>
+<div class="side">${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
 ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
@@ -2202,6 +2202,7 @@ function syncOver(flaggedSide){
     case'noLegalMoves':txt=yo(l,'You ({c}) have no legal moves and lose.','{p} ({c}) has no legal moves and loses.',{c:nmC(l)});break;
     case'repetition':txt=tx('Draw: the same position appeared three times.');break;
     case'kingsOnly':txt=tx('Draw: only the kings are left.');break;
+    case'agreement':txt=tx('Draw by agreement.');break;
     case'timeout':txt=yo(l,'You ran out of time.','{p} ran out of time.')+' '+(bot?yo(w,'You win.','{p} wins.'):tx('{p} wins this game.',{p:who(w)}));break;
     case'timeoutInsufficientMaterial':txt=isYou(l)?tx('You ran out of time, but {p} has only a king left: draw.',{p:lc(who(l^1))}):isYou(l^1)?tx('{p} ran out of time, but you have only a king left: draw.',{p:who(l)}):tx('{p} ran out of time, but {q} has only a king left: draw.',{p:who(l),q:who(l^1)});break;
     case'resignation':txt=bot?(human(l)?tx('You resigned this game. {p} wins it.',{p:curBot().name}):tx('{p} resigned.',{p:curBot().name})):tx('{p} resigned this game. {q} wins it.',{p:who(l),q:who(w)});break}
@@ -2523,6 +2524,8 @@ function act(a,d){
     case'revT':S.revT=d.t;break;
     case'promo':{const G=S.G;if(G.pick&&G.pick[+d.i])play(G.pick[+d.i]);break}
     case'flip':S.flip=!S.flip;break;
+    case'drawOffer':case'drawYes':if(S.net&&S.G&&!S.G.over)netSend({t:'draw'});return;
+    case'drawNo':if(S.net&&S.G&&!S.G.over)netSend({t:'drawNo'});return;
     case'resign':if(!S.resign){S.resign=true;return}if(S.net){S.resign=false;netSend({t:'resign'});return}{const G=S.G,l=vs()?colOf(0):G.e.turn;commit(CCE.resign(G.e,l));syncOver()}break;
     case'next':S.G=null;S.dg=1;setArmies();if(S.net){const m=S.net.m;S.deadline=srvToLocal(m.prep_until);if(m.status==='play'){netGame(m)}else if(m.ready[S.net.me])S.scr='wait';else S.scr='reveal';break}S.scr='reveal';break;
     case'again':if(S.net){netLeave();S.G=null;netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs()){S.bside=pickSide();S.decks[1]=armyFor(curBot())}setArmies();S.scr='reveal';break;
@@ -2813,7 +2816,10 @@ function netOpen(m){
   netWatch(m.id);netApply(m)}
 function netWatch(id){netUnwatch();
   try{NET.ch=NET.sb.channel('match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches',filter:'id=eq.'+id},ev=>ev.new&&netApply(ev.new)).subscribe()}catch(e){}
-  NET.t.poll=setInterval(()=>{if(!S.net)return;NET.sb.from('matches').select('*').eq('id',id).maybeSingle().then(({data})=>data&&netApply(data))},4000)}
+  NET.t.poll=setInterval(()=>{if(!S.net||S.net.id!==id||NET.polling)return;NET.polling=true;netFetch(id).then(m=>m&&netApply(m)).finally(()=>{NET.polling=false})},2500)}
+/* Read the match. Ask the match server first (works even when live updates or table reads are blocked), then the table. */
+function netFetch(id){return fnCall({t:'get',id}).then(r=>r&&r.match,e=>{console.warn('Match get failed:',e);
+  return NET.sb.from('matches').select('*').eq('id',id).maybeSingle().then(({data,error})=>{if(error)console.warn('Match read failed:',error);return data})}).catch(()=>null)}
 function netUnwatch(){clearInterval(NET.t.poll);if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null}}
 function netLeave(){netUnwatch();clearTimeout(NET.t.q);if(S.net){S.prof.mode=S.net.prevMode||'bot';S.net=null}S.q=null}
 
@@ -2843,6 +2849,11 @@ function netGame(m){const e=m.state;
   S.bub=[null,null];S.chatOpen=false;S.flip=botSide()===0;S.ab=null;S.scr='game';
   if(e.result)netOver(m)}
 function netOver(m){const G=S.G;if(G.over)return;G.paid=true;const r=m.results[m.results.length-1];syncOver(r&&r.reason==='timeout'?(G.e.turn):undefined)}
+/* Draw offers (online games). The server keeps the offer in the match's clock data: clk.offer = the player who offered. */
+const drawOffer=()=>{const m=S.net&&S.net.m;return m&&m.clk&&m.clk.offer!=null?m.clk.offer:-1};
+function drawBtn(){const o=drawOffer();return o===S.net.me?`<button class="btn" disabled>${tx('Draw offered')}</button>`:o<0?`<button class="btn" data-a="drawOffer">${tx('Offer draw')}</button>`:''}
+function drawBox(){if(!S.net)return'';const o=drawOffer();if(o<0||o===S.net.me)return'';
+  return `<div class="panel" role="alert"><p><b>${tx('{p} offers a draw.',{p:esc(S.net.opp.name)})}</b></p><div class="row"><button class="btn pri" data-a="drawYes">${tx('Accept draw')}</button><button class="btn" data-a="drawNo">${tx('Decline')}</button></div></div>`}
 function netStep(m,ending){const G=S.G,N=S.net,L=m.last||{},prev=G.e;
   G.clk=[...m.clk.left];G.at=srvToLocal(m.clk.since);
   const mine=L.by===N.me;
@@ -2854,16 +2865,20 @@ function netStep(m,ending){const G=S.G,N=S.net,L=m.last||{},prev=G.e;
   else if(!mine&&L.t==='swap'){G.last=[[L.a.r,L.a.c],[L.b.r,L.b.c]];G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('swap')});sfx('move')}
   else if(!mine&&L.t==='freeze'){G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('freeze')});sfx('sticker')}
   else if(!mine&&L.t==='trap'){G.note=tx('{p} hid a trap somewhere.',{p:esc(N.opp.name)});sfx('sticker')}
+  else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('sticker')}
+  else if(!mine&&L.t==='drawNo'){G.note=tx('{p} declined the draw.',{p:esc(N.opp.name)})}
   else if(!mine&&['push','bodyguard','revive','duck'].includes(L.t)){const a=L.a||L.from,b=L.b||L.to||L.sq;G.last=a?[[a.r,a.c],[b.r,b.c]]:[[b.r,b.c]];
     const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfx('move')}
-  if(!mine||JSON.stringify(m.state.board)!==JSON.stringify(G.e.board)||m.state.turn!==G.e.turn){G.e=m.state;G.sel=null;G.mv=[];G.pick=null}
+  const quiet=/^draw(Offer|No)$/.test(L.t||'');
+  if(mine&&quiet)G.note='';
+  if((!mine&&!quiet)||JSON.stringify(m.state.board)!==JSON.stringify(G.e.board)||m.state.turn!==G.e.turn){G.e=m.state;G.sel=null;G.mv=[];G.pick=null}
   else G.e=m.state;
   if(m.state.result)netOver(m)}
 
 /* What the player does, sent to the server. The screen updates right away; the server's answer wins. */
 function netSend(a){const N=S.net;if(!N)return;N.busy=(N.busy||0)+1;
   fnCall({t:'act',id:N.id,a}).then(r=>{r.match&&netApply(r.match)}).catch(e=>{S.msg=netWhy(e);netResync()}).finally(()=>{N.busy--})}
-function netResync(){const N=S.net;if(!N)return;NET.sb.from('matches').select('*').eq('id',N.id).maybeSingle().then(({data})=>{if(!data||!S.net)return;N.m=null;netApply(data)})}
+function netResync(){const N=S.net;if(!N)return;netFetch(N.id).then(data=>{if(!data||!S.net||S.net.id!==data.id)return;N.m=null;netApply(data)})}
 function netReady(place){const N=S.net;S.scr='wait';render();
   fnCall({t:'ready',id:N.id,place}).then(r=>r.match&&netApply(r.match)).catch(e=>{S.msg=netWhy(e);netResync()})}
 function netTick(){const N=S.net;if(!N||N.ticking||Date.now()-(N.lastTick||0)<1500)return;N.ticking=true;N.lastTick=Date.now();
