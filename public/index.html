@@ -2149,7 +2149,7 @@ ${vLevel()}`;
   if(S.sheet==='settings')h=`<h2>${tx('Settings')}</h2>
 <div class="set"><span>${tx('Language')}</span><button class="btn" data-a="sheet" data-v="lang" aria-label="${tx('Language')}">${(LANGS.find(L=>L[0]===LANG)||LANGS[0])[1]}</button></div>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
-${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>`:''}
+${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
 <div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a></p>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
@@ -2491,6 +2491,7 @@ function act(a,d){
   switch(a){
     case'auMode':S.au={...S.au,mode:d.v,msg:''};break;
     case'signOut':if(NET.sb)NET.sb.auth.signOut();return;
+    case'linkGoogle':linkGoogle();return;
     case'delAcct':{if(!S.delA){S.delA=true;break}S.delA=false;(S.prof.photo?NET.sb.storage.from('avatars').remove([S.prof.photo]).catch(()=>{}):Promise.resolve()).then(()=>rpc('delete_account')).then(()=>NET.sb.auth.signOut()).catch(e=>{S.msg=netWhy(e);render()});return}
     case'tab':stopTick();syncRules();if(d.st)S.shopTab=d.st;if(d.v==='home'&&S.scr!=='home')newArt();S.scr=d.v;S.sheet=null;if(d.v==='deck'){if(!S.bm){S.bm=gmB();S.eid=deck().id}S.esel=null}break;
     case'leave':if(S.net){if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play'&&!S.resign){S.resign=true;S.msg=tx('Leaving now resigns the game. Tap Leave again to go.');return}if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play')netSend({t:'resign'});netLeave()}syncRules();if(S.scr==='studio'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}stopTick();S.G=null;newArt();S.scr='home';break;
@@ -2685,7 +2686,7 @@ addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav(
    Fill in SB_URL and SB_KEY (Supabase > Project Settings > API: "Project URL" and the "anon public" key).
    While they are empty the game runs offline and keeps everything on this device only.
    SB_LOGIN lists the sign-in buttons to show besides email: remove one until it is set up in Supabase. */
-const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=[];
+const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=['google'];
 const netTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
 /* Shown when the server can't be reached (in Spain usually LaLiga's football-match blocking of Cloudflare). */
 const BLOCKED_MSG="Tebas football blocking blocks too much of the internet, sorry\u00a0:\u2060(";
@@ -2708,13 +2709,32 @@ async function netInit(){
   NET.sb.auth.onAuthStateChange((ev,ses)=>{
     if(ev==='PASSWORD_RECOVERY'){S.scr='auth';S.au={mode:'newpw',email:'',pw:'',msg:tx('Choose a new password.'),busy:false};render();return}
     if(ev==='SIGNED_OUT'){NET.user=null;NET.admin=false;stopTick();S.G=null;S.sheet=null;S.scr='auth';S.au={mode:'in',email:'',pw:'',msg:'',busy:false};render();return}
+    if(ses&&ses.user&&NET.user&&NET.user.id===ses.user.id){NET.user=ses.user;return}
     if(ses&&ses.user&&(!NET.user||NET.user.id!==ses.user.id))setTimeout(()=>netSignedIn(ses.user),0)});
+  const urlErr=authUrlError();
   const up=slow(fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY}}),10000).then(()=>true,()=>false);
   let data;try{({data}=await slow(NET.sb.auth.getSession()))}catch(e){S.au={...S.au,busy:false,down:true,msg:netWhy(e)};render();return}
   if(!await up){S.au={...S.au,busy:false,down:true,msg:netWhy(Error('timeout'))};render();return}
   if(data&&data.session){let ok=true;try{const r=await slow(NET.sb.auth.getUser());ok=!(r.error&&(r.error.status===401||r.error.status===403||/session|jwt/i.test(r.error.message||'')))}catch(e){}
     if(!ok){NET.user={id:data.session.user.id};return netExpired()}
-    await netSignedIn(data.session.user)}else{S.au.busy=false;render()}}
+    await netSignedIn(data.session.user);if(urlErr){S.sheet='settings';S.linkMsg=urlErr;render()}}else{S.au.busy=false;S.au.msg=urlErr||'';render()}}
+
+/* Google sign-in. Supabase joins a Google login to the email account with the same address by itself.
+   For a different Google address, the player links it in Settings (needs "Manual linking" on in Supabase). */
+const hasGoogle=()=>!!(NET.user&&((NET.user.identities||[]).some(i=>i.provider==='google')||(NET.user.app_metadata&&(NET.user.app_metadata.providers||[]).includes('google'))));
+function googleWhy(e){const m=(e&&(e.message||e))+'';
+  if(/provider is not enabled|Unsupported provider|validation_failed/i.test(m))return tx("Google sign-in isn't switched on yet. Please use email for now.");
+  if(/manual linking/i.test(m))return tx("Linking Google isn't switched on yet. Please try again later.");
+  if(/already (linked|exists)|identity_already_exists|already been registered/i.test(m))return tx('This Google account already belongs to another Kingbreak account.');
+  if(/access_denied|cancel/i.test(m))return tx('Google sign-in was cancelled.');
+  return typeof e==='string'?tx("Google sign-in didn't work: {m}",{m}):netWhy(e)}
+async function linkGoogle(){S.linkBusy=true;S.linkMsg='';render();
+  try{const{error}=await NET.sb.auth.linkIdentity({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
+  catch(e){S.linkBusy=false;S.linkMsg=googleWhy(e);render()}}
+/* When Google sends the player back with an error, it is in the address. Read it, then clean the address. */
+function authUrlError(){try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+  const d=q.get('error_description')||h.get('error_description')||q.get('error')||h.get('error');if(!d)return'';
+  history.replaceState(null,'',location.pathname);return googleWhy(d.replace(/\+/g,' '))}catch(e){return''}}
 
 /* The saved sign-in is no longer valid on the server (for example it was ended on another device). Sign out here and ask to sign in again. */
 async function netExpired(){const was=NET.user;try{await NET.sb.auth.signOut({scope:'local'})}catch(e){}
@@ -2800,7 +2820,7 @@ async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
     if(a==='auNewPw'){if((au.pw||'').length<8)return say(tx('Passwords need at least 8 characters.'));
       const{error}=await sb.auth.updateUser({password:au.pw});if(error)throw error;au.pw='';au.mode='in';
       const{data}=await sb.auth.getSession();if(data.session)return netSignedIn(data.session.user);return say(tx('Password saved. Sign in with it now.'))}
-  }catch(e){say(/Invalid login/i.test(e.message||'')?tx("That email and password don't match."):netWhy(e))}}
+  }catch(e){say(/Invalid login/i.test(e.message||'')?tx("That email and password don't match."):a==='auOAuth'?googleWhy(e):netWhy(e))}}
 
 /* ===== Online duels =====
    The server runs the real game; this page shows it and sends what the player does.
