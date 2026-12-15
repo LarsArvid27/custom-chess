@@ -1358,7 +1358,11 @@ async function loadLang(code){
   LANG=code;TR=tr;RGN=null;for(const k in ARTC)delete ARTC[k];
   const h=document.documentElement;h.lang=code;h.dir=RTL.includes(code)?'rtl':'ltr';
   const f=LFONT[code];h.style.setProperty('--xf',f?`"${f[0]}",system-ui`:'system-ui');
-  if(f&&f[1]&&!document.getElementById('lf-'+code)){const l=document.createElement('link');l.id='lf-'+code;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[1]+'&display=swap';document.head.appendChild(l)}}
+  if(f&&f[1]&&!document.getElementById('lf-'+code)){const l=document.createElement('link');l.id='lf-'+code;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[1]+'&display=swap';document.head.appendChild(l)}
+  syncLang()}
+/* The account remembers the player's language, so sign-up and password emails come in that language. */
+function syncLang(){let u,sb;try{u=NET.user;sb=NET.sb}catch(e){return}if(!u||!sb||(u.user_metadata||{}).lang===LANG)return;
+  sb.auth.updateUser({data:{lang:LANG}}).then(({data})=>{if(data&&data.user&&NET.user&&NET.user.id===data.user.id)NET.user=data.user},()=>{})}
 const pcN=k=>tx(PC[k]?PC[k].n:'piece'),pcL=k=>pcN(k).toLowerCase(),abN=k=>tx(AB[k].n),abD=k=>tx(AB[k].d),nmC=s=>tx(NM[s]);
 /*@shared*/
 const PC={K:{v:0,n:'King'},D:{v:12,n:'Dragon',op:1,my:1},Q:{v:9,n:'Queen',op:1},C:{v:9,n:'Chancellor',op:1},A:{v:8,n:'Archbishop',op:1},R:{v:5,n:'Rook'},B:{v:3,n:'Bishop'},N:{v:3,n:'Knight'},G:{v:3,n:'Giraffe'},X:{v:3,n:'Bomb'},L:{v:2,n:'Lancer'},S:{v:2,n:'Soldier'},P:{v:1,n:'Pawn'},U:{v:0,n:'Duck'}};
@@ -3437,7 +3441,7 @@ async function netExpired(){const was=NET.user;try{await NET.sb.auth.signOut({sc
   if(was){NET.user=null;S.q=null;S.scr='auth';S.sheet=null;S.au={mode:'in',email:'',pw:'',busy:false,msg:tx('Your sign-in has expired. Please sign in again.')};render()}}
 async function netSignedIn(user){
   NET.user=user;S.au={...(S.au||{}),busy:true,msg:''};
-  try{const m=await rpc('me');netMerge(m,true);if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);
+  try{const m=await rpc('me');netMerge(m,true);if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);syncLang();
     if(m.flag==null){if(S.prof.flag==null)S.prof.flag=guessFlag();netSaveProf()}
     const{data:bd}=await slow(NET.sb.from('boards').select('data').eq('user_id',user.id).maybeSingle());
     if(bd&&Array.isArray(bd.data)&&bd.data.length){S.setups=bd.data;try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}}
@@ -3511,7 +3515,7 @@ async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
     if(a==='auEmail'){
       if(!/^\S+@\S+\.\S+$/.test(em))return say(tx('Enter your email address.'));
       if((au.pw||'').length<8)return say(tx('Passwords need at least 8 characters.'));
-      if(au.mode==='up'){const{data,error}=await sb.auth.signUp({email:em,password:au.pw,options:{emailRedirectTo:back}});if(error)throw error;
+      if(au.mode==='up'){const{data,error}=await sb.auth.signUp({email:em,password:au.pw,options:{emailRedirectTo:back,data:{lang:LANG}}});if(error)throw error;
         if(!data.session)return say(tx('Check your email and tap the link to confirm your account.'))}
       else{const{error}=await sb.auth.signInWithPassword({email:em,password:au.pw});if(error)throw error}
       au.pw='';return}
