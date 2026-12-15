@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d0838">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kingbreak">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Kingbreak</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -361,6 +363,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .avs button.on{border-color:var(--gold)}.avs .pc{width:80%;height:80%}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .stats div{background:var(--card2);border-radius:10px;padding:8px;text-align:center}.stats b{display:block;font:800 22px Rubik,var(--xf),sans-serif}.stats small{color:var(--mute);font-size:13px}
+.inst{margin:0 0 12px;padding-left:22px}.inst li{margin:0 0 8px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sw{width:54px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -2528,7 +2531,9 @@ ${vLevel()}`;
   if(S.sheet==='help')h=vHelp(S.helpT);
   if(S.sheet==='chal')h=vChalSheet();
   if(S.sheet==='inv')h=vInvSheet();
+  if(S.sheet==='install')h=vInstall();
   if(S.sheet==='settings')h=`<h2>${tx('Settings')}</h2>
+${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span><button class="btn pri" data-a="install">${tx('Install')}</button></div>`}
 <div class="set"><span>${tx('Language')}</span><button class="btn" data-a="sheet" data-v="lang" aria-label="${tx('Language')}">${(LANGS.find(L=>L[0]===LANG)||LANGS[0])[1]}</button></div>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
@@ -2876,6 +2881,7 @@ function act(a,d){
     case'auMode':S.au={...S.au,mode:d.v,msg:''};break;
     case'signOut':if(NET.sb)NET.sb.auth.signOut();return;
     case'linkGoogle':linkGoogle();return;
+    case'install':install();return;
     case'delAcct':{if(!S.delA){S.delA=true;break}S.delA=false;(S.prof.photo?NET.sb.storage.from('avatars').remove([S.prof.photo]).catch(()=>{}):Promise.resolve()).then(()=>rpc('delete_account')).then(()=>NET.sb.auth.signOut()).catch(e=>{S.msg=netWhy(e);render()});return}
     case'tab':stopTick();syncRules();if(d.st)S.shopTab=d.st;if(d.v==='home'&&S.scr!=='home')newArt();S.scr=d.v;S.sheet=null;if(d.v==='deck'){if(!S.bm){S.bm=gmB();S.eid=deck().id}S.esel=null}break;
     case'leave':if(S.net){if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play'&&!S.resign){S.resign=true;S.msg=tx('Leaving now resigns the game. Tap Leave again to go.');return}if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play')netSend({t:'resign'});netLeave()}syncRules();if(S.scr==='studio'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}stopTick();S.G=null;newArt();S.scr='home';break;
@@ -3075,6 +3081,18 @@ addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav(
    Fill in SB_URL and SB_KEY (Supabase > Project Settings > API: "Project URL" and the "anon public" key).
    While they are empty the game runs offline and keeps everything on this device only.
    SB_LOGIN lists the sign-in buttons to show besides email: remove one until it is set up in Supabase. */
+/* Phone app: the game can be installed to the home screen (Android, PC: browser prompt; iPhone: Share > Add to Home Screen). */
+let INST=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(S.sheet==='settings'||S.sheet==='install')render()});
+window.addEventListener('appinstalled',()=>{INST=null;if(S.sheet==='install')S.sheet=null;render()});
+const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')}catch(e){return false}};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function install(){if(INST){const e=INST;INST=null;e.prompt();(e.userChoice||Promise.resolve()).then(()=>render()).catch(()=>{});return}S.sheet='install';render()}
+function vInstall(){const ios=isIOS(),and=/Android/.test(navigator.userAgent);
+const steps=ios?[tx('Open kingbreak.app in Safari.'),tx('Tap the Share button (the square with an arrow up).'),tx('Scroll down and tap "Add to Home Screen".'),tx('Tap "Add". Kingbreak is now on your home screen.')]
+:and?[tx('Open kingbreak.app in Chrome.'),tx('Tap the menu (three dots, top right).'),tx('Tap "Install app" or "Add to Home screen".'),tx('Tap "Install". Kingbreak is now on your home screen.')]
+:[tx('Open kingbreak.app in Chrome or Edge.'),tx('Click the install icon at the right end of the address bar.'),tx('Click "Install". Kingbreak opens in its own window.')];
+return `<h2>${tx('Install the app')}</h2><p>${tx('Kingbreak works like a normal app: its own icon, full screen, and it still opens with a bad connection.')}</p><ol class="inst">${steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${ios?`<p class="mute" style="font-size:13px">${tx('You need to sign in again inside the app the first time.')}</p>`:''}`}
 const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=['google'];
 const netTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
 /* Shown when the server can't be reached (in Spain usually LaLiga's football-match blocking of Cloudflare). */
