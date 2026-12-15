@@ -172,6 +172,15 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .fri{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .frn{display:grid;flex:1;min-width:0}.frn b{display:flex;gap:6px;align-items:center;min-width:0}.frn .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .frn small{color:var(--mute);display:flex;align-items:center;gap:5px}.frb{display:flex;gap:6px;flex:none}.frb .btn{padding:8px 12px}
+.frp{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.pvh{display:flex;align-items:center;gap:14px;margin:0 0 12px}.pvh .av{width:72px;height:72px;border-radius:18px}.pvh .av .pc,.pvh .av img{width:60px;height:60px}.pvh .av img{border-radius:12px;object-fit:cover}
+.pvh h2{margin:0;display:flex;align-items:center;gap:8px;min-width:0}.pvh h2 .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvh small{color:var(--mute);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pvb{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.pvb .btn{flex:1}
+.pvm{list-style:none;margin:0 0 8px;padding:0}.pvm li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.pvm li:last-child{border-bottom:0}
+.pvm .av,.pvm .bart{width:34px;height:34px;border-width:2px;border-radius:9px}.pvm .av .pc,.pvm .av img{width:28px;height:28px}.pvm .av img{border-radius:6px;object-fit:cover}.pvm .bart{border-radius:50%}
+.pvm .frp b{display:flex;gap:5px;align-items:center;min-width:0}.pvm .frp .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvm .frn small{font-size:12px}
+.rs{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff;background:#7a6b6e}.rs.win{background:#2f8a46}.rs.loss{background:#b8323f}
+.dl{flex:none;font-weight:700;font-size:14px;text-align:end;min-width:44px}.dl.up{color:var(--ok)}.dl.dn{color:var(--hot)}
 .ond{width:9px;height:9px;border-radius:50%;background:#7a6b6e;display:inline-block}.ond.on{background:#3ddc6a}.ond.play{background:#f6bd3c}
 </style>
 <main class="wrap" id="app"></main>
@@ -2425,7 +2434,7 @@ function duelBox(){
   const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i^(S.bside||0)),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
   if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
   const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
-  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
+  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}${S.net&&S.net.opp.uid?`<button class="btn wide" style="margin:0 0 8px" data-a="pview" data-id="${S.net.opp.uid}">${tx('See {p}\'s profile',{p:esc(S.net.opp.name)})}</button>`:''}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
 function vReveal(){const bot=vs();
   return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(S.net.m?gmNameOf(S.net.m.mode):gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${dn()===1?tx('Armies revealed'):S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
 <div class="two">${[0,1].map(p=>{const c=colOf(p);return `<div class="panel"><h3>${tx('{p}: {c} this game',{p:pn(p),c:nmC(c)})}</h3>${chips(S.decks[p],c)}<p class="mute">${tx('{u} of {b} points',{u:cost(S.decks[p]),b:BUDGET})}</p></div>`}).join('')}</div>
@@ -2508,7 +2517,7 @@ function vDaily(){
 
 function vSheet(){
   const p=S.prof;let h='';
-  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2><label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
+  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2>${NET.user?`<button class="btn wide" style="margin:0 0 12px" data-a="pview" data-id="${NET.user.id}">${tx('My elo and last matches')}</button>`:''}<label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
 <p style="margin:14px 0 0"><b>${tx('Flag')}</b></p><button class="btn flagb" data-a="sheet" data-v="flag">${p.flag?flagH(p.flag)+'<span>'+esc(cName(p.flag))+'</span>':`<span>${tx('No flag')}</span>`}<span class="mute" style="margin-inline-start:auto">${tx('Change')}</span></button>
 <p style="margin:14px 0 0"><b>${tx('Picture')}</b></p>${S.phMsg?`<p class="msg">${esc(S.phMsg)}</p>`:''}
 ${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="${tx('Your new photo')}"><div class="row"><button class="btn pri" data-a="photoSave"${S.ph.busy?' disabled':''}>${S.ph.busy?tx('Saving…'):tx('Use this photo')}</button><button class="btn" data-a="photoCancel"${S.ph.busy?' disabled':''}>${tx('Cancel')}</button></div></div>`:''}
@@ -2516,6 +2525,7 @@ ${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="${tx('Your new photo')}"
 ${NET.user?`<p class="mute" style="margin:-6px 0 12px;font-size:13px">${tx('Other players see your photo. No rude or offensive photos: they will be removed.')}</p>`:''}
 <div class="stats"><div><b>${p.games}</b><small>${tx('Games')}</small></div><div><b>${p.wins}</b><small>${tx('Wins')}</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>${tx('Win rate')}</small></div></div>
 ${vLevel()}`;
+  if(S.sheet==='player')h=vPlayer();
   if(S.sheet==='flag')h=`<h2>${tx('Your flag')}</h2><input class="inp" id="fq" placeholder="${tx('Search')}" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>${tx('Levels')}</h2>${vLevel()}`;
   if(S.sheet==='lang')h=`<h2>${tx('Language')}</h2><div class="flags langs">${LANGS.map(([c,n])=>`<button class="${LANG===c?'on':''}" data-a="setLang" data-v="${c}" lang="${c}" dir="${RTL.includes(c)?'rtl':'ltr'}"><span>${n}</span></button>`).join('')}</div>`;
@@ -2902,6 +2912,8 @@ function act(a,d){
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
     case'skinPrev':S.skinId=d.v;S.sheet='skin';break;
+    case'pview':pvOpen(d.id);return;
+    case'pvAdd':pvFriend();return;
     case'thTry':{S.thTry=S.thTry===d.v||cosOwn(d.v)&&p.cos.theme===d.v?null:d.v;applyTheme();break}
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
     case'buy':{if(needServer())break;if(S.confirm!==d.v){S.confirm=d.v;return}S.confirm=null;
@@ -3243,7 +3255,7 @@ function vSearch(){const q=S.q||{},sec=Math.floor((Date.now()-(q.t0||Date.now())
 function netOpen(m){
   clearTimeout(NET.t.q);S.q=null;const me=m.p0===NET.user.id?0:1;
   S.net={id:m.id,me,m:null,prevMode:S.net?S.net.prevMode:S.prof.mode,opp:{id:'net',kind:'net',...m.info[me^1],name:m.info[me^1].name,elo:m.info[me^1].elo}};
-  if(m.info[me^1].bot)S.net.opp.isBot=true;
+  if(m.info[me^1].bot)S.net.opp.isBot=true;else S.net.opp.uid=me?m.p0:m.p1;
   S.prof.mode='net';S.decks=[netArmy(m.armies[me]),netArmy(m.armies[me^1])];S.duel=[];S.G=null;S.dn=m.ranked?2:1;
   netWatch(m.id);netApply(m)}
 function netWatch(id){netUnwatch();
@@ -3351,6 +3363,7 @@ function frGot(f){if(!f||!NET.user)return;NET.fr=f;NET.chSeen=NET.chSeen||{};
   if(S.sheet==='inv'&&(!S.inv||!f.challenges.some(c=>c.id===S.inv.id))){S.sheet=null;S.inv=null;S.frMsg='';render();}
   const c=f.challenges.find(x=>!NET.chSeen[x.id]);
   if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('sticker');render();return}
+  const pv=S.pv;if(S.sheet==='player'&&pv&&pv.d&&pv.d.rel!=='me'){const has=L=>L.some(x=>x.id===pv.id),r=has(f.friends)?'friend':has(f.outgoing)?'sent':has(f.incoming)?'got':'none';if(r!==pv.d.rel){pv.d.rel=r;render()}}
   if(TABS.includes(S.scr))$('#nav').innerHTML=vNav();
   if(S.scr==='friends'){const l=$('#frl');if(l)l.innerHTML=frList();const c2=$('#frcd');if(c2)c2.textContent=f.code}}
 /* kingbreak.app/#add=CODE opens the Friends tab and sends a friend request. */
@@ -3413,7 +3426,7 @@ function vInvSheet(){const c=S.inv;if(!c)return'';const dk=deckOf(c.mode==='mayh
   return `<div class="ribbon">${tx('Duel challenge!')}</div><div class="bsh" style="justify-content:center;margin-top:10px"><span class="av">${avIn(c.from)}</span><div><b>${esc(c.from.name)}</b> ${flagH(c.from.flag)}<p class="mute" style="margin:0">${esc(gmNameOf(c.mode))}</p></div></div>
 <p class="mute" style="text-align:center;margin:6px 0">${tx('Your board: {b}',{b:esc(dk.name)})}</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="chYes" data-id="${c.id}">${tx('Accept')}</button><button class="btn" data-a="chNo" data-id="${c.id}">${tx('Decline')}</button></div>`}
 function frList(){const f=NET.fr;if(!f)return `<p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
-  const card=(p,btns,sub)=>`<div class="fri"><span class="av">${avIn(p)}</span><span class="frn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>${sub}</small></span><span class="frb">${btns}</span></div>`;
+  const card=(p,btns,sub)=>`<div class="fri"><button class="frp" data-a="pview" data-id="${p.id}" aria-label="${tx('See {p}\'s profile',{p:esc(p.name)})}"><span class="av">${avIn(p)}</span><span class="frn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>${sub}</small></span></button><span class="frb">${btns}</span></div>`;
   const lvl=p=>tx('Level {n}',{n:lvlOf(p.xp).l}),dis=S.frBusy?' disabled':'';
   const status=p=>p.playing?`<i class="ond play"></i>${tx('Playing')}`:p.online?`<i class="ond on"></i>${tx('Online')}`:`<i class="ond"></i>${tx('Offline')}`;
   let h='';
@@ -3424,6 +3437,40 @@ function frList(){const f=NET.fr;if(!f)return `<p class="mute" style="text-align
     :`<p class="mute">${tx('No friends yet. Share your friend code, or add a friend with theirs.')}</p>`;
   if(f.outgoing.length)h+=`<h3>${tx('Sent requests')}</h3>`+f.outgoing.map(p=>card(p,`<button class="btn" data-a="frUndo" data-id="${p.id}"${dis}>${tx('Cancel')}</button>`,tx('Waiting for an answer'))).join('');
   return h}
+/* ===== Player profiles: anyone signed in can open a player's profile (own, a friend's or an opponent's).
+   The server sends only public things: level, elo, rank, online stats and the last 5 online matches. */
+function pvOpen(id){if(!NET.user||!id)return;const pv={id,d:null,msg:''};S.pv=pv;S.sheet='player';render();
+  rpc('player_profile',{p_id:id}).then(d=>{if(S.pv===pv){pv.d=d;if(S.sheet==='player')render()}})
+    .catch(e=>{if(S.pv===pv){pv.msg=netWhy(e);if(S.sheet==='player')render()}})}
+function pvFriend(){const pv=S.pv;if(!pv||!pv.d||pv.busy)return;pv.busy=true;render();
+  rpc('friend_ask',{p_id:pv.id}).then(f=>{frGot(f);if(pv.d)pv.d.rel=f.friends.some(x=>x.id===pv.id)?'friend':'sent';pv.ok=true})
+    .catch(e=>{pv.msg=netWhy(e)}).finally(()=>{pv.busy=false;if(S.sheet==='player')render()})}
+function ago(t){const s=(Date.now()-new Date(t).getTime())/1000;let rt;try{rt=new Intl.RelativeTimeFormat(LANG,{numeric:'auto'})}catch(e){return''}
+  return s<3600?rt.format(-Math.max(1,Math.round(s/60)),'minute'):s<86400?rt.format(-Math.round(s/3600),'hour'):rt.format(-Math.round(s/86400),'day')}
+function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
+  if(!d)return pv.msg?`<h2>${tx('Profile')}</h2><p class="msg">${esc(pv.msg)}</p>`:`<h2>${tx('Profile')}</h2><div class="spin" aria-hidden="true"></div><p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
+  const me=d.rel==='me',L=lvlOf(d.xp),fr=frFind(d.id),pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  const since=(()=>{try{return new Date(d.since).toLocaleDateString(LANG,{year:'numeric',month:'long'})}catch(e){return''}})();
+  const st=d.rel!=='me'&&(fr&&fr.playing?`<i class="ond play"></i>${tx('Playing')}`:d.online?`<i class="ond on"></i>${tx('Online')}`:`<i class="ond"></i>${tx('Offline')}`);
+  let btn='';
+  if(me)btn=`<button class="btn" data-a="sheet" data-v="profile">${tx('Edit profile')}</button>`;
+  else if(d.rel==='friend')btn=`<button class="btn pri" data-a="chal" data-id="${d.id}"${fr&&fr.online&&!fr.playing?'':' disabled'}>${tx('Duel')}</button>`;
+  else if(d.rel==='got')btn=`<button class="btn pri" data-a="frYes" data-id="${d.id}"${S.frBusy?' disabled':''}>${tx('Accept friend request')}</button>`;
+  else if(d.rel==='sent')btn=`<button class="btn" disabled>${tx('Friend request sent')}</button>`;
+  else btn=`<button class="btn pri" data-a="pvAdd"${pv.busy?' disabled':''}>${tx('Add friend')}</button>`;
+  const row=g=>{const o=g.opp||{},bot=o.bot&&BOTS.find(b=>b.id===o.bot),lt=g.result==='win'?tx('W'):g.result==='loss'?tx('L'):tx('D');
+    const art=bot?botArt(bot):`<span class="av">${avIn(o,o.id===NET.user.id)}</span>`,nm=`<b><span class="nt">${esc(o.name||'?')}</span>${o.bot?'':flagH(o.flag)}</b>`;
+    const sub=`${esc(gmNameOf(g.mode))}${g.friendly?' · '+tx('Friend duel'):''}${g.mode==='competitive'&&g.score?` · ${g.score[0]}–${g.score[1]}`:''} · ${ago(g.at)}`;
+    const who=o.id&&o.id!==d.id?`<button class="frp" data-a="pview" data-id="${o.id}" aria-label="${tx('See {p}\'s profile',{p:esc(o.name)})}">${art}<span class="frn">${nm}<small>${sub}</small></span></button>`:`<span class="frp">${art}<span class="frn">${nm}<small>${sub}</small></span></span>`;
+    const dl=g.delta?`<span class="dl ${g.delta>0?'up':'dn'}">${g.delta>0?'+':''}${g.delta}</span>`:`<span class="dl mute">${g.friendly?'':'±0'}</span>`;
+    return `<li><span class="rs ${g.result}" title="${g.result==='win'?tx('Win'):g.result==='loss'?tx('Loss'):tx('Draw')}">${lt}</span>${who}${dl}</li>`};
+  return `<div class="pvh"><span class="av">${avIn(d,me)}</span><div style="min-width:0"><h2><span class="nt">${esc(d.name)}</span>${flagH(d.flag)}</h2><small>${tx('Level {n}',{n:L.l})}${st?' · '+st:''}</small>${since?`<small>${tx('Playing since {d}',{d:esc(since)})}</small>`:''}</div></div>
+<div class="pvb">${btn}</div>${pv.msg?`<p class="msg">${esc(pv.msg)}</p>`:''}${pv.ok&&d.rel==='sent'?`<p class="okm">${tx('Friend request sent.')}</p>`:''}
+<div class="stats"><div><b>${d.elo}</b><small>${tx('Elo')}</small></div><div><b>${d.rank}</b><small>${tx('Rank')}</small></div><div><b>${L.l}</b><small>${tx('Level')}</small></div></div>
+<p class="mute" style="margin:-4px 0 12px;font-size:13px">${tx('Elo is for Normal and Mayhem. Rank is for Competitive.')}</p>
+<div class="stats"><div><b>${d.on_games}</b><small>${tx('Online games')}</small></div><div><b>${d.on_wins}</b><small>${tx('Online wins')}</small></div><div><b>${pct(d.on_wins,d.on_games)}</b><small>${tx('Win rate')}</small></div></div>
+<div class="stats"><div><b>${d.bot_games}</b><small>${tx('Bot games')}</small></div><div><b>${d.bot_wins}</b><small>${tx('Bot wins')}</small></div><div><b>${pct(d.bot_wins,d.bot_games)}</b><small>${tx('Win rate')}</small></div></div>
+<h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}`}
 function vFriends(){const local=`<button class="btn" data-a="local">${tx('Play on one device')}</button>`;
   if(!NET.user)return `<div class="empty">${emptyArt('friends')}<h2>${tx('Friends')}</h2><p class="mute">${tx('Sign in to add friends and duel them online.')}</p><div class="row" style="justify-content:center">${local}</div></div>`;
   const f=NET.fr;
