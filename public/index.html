@@ -3325,7 +3325,16 @@ document.addEventListener('input',e=>{
   if(e.target.id==='frcode'){S.frCode=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(e.target.value!==S.frCode)e.target.value=S.frCode}
   if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
   if(e.target.id==='pname'){S.prof.name=e.target.value.trim()||'Player';saveProf();$('#top').innerHTML=vTop()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(S.scr==='game'&&!S.sheet&&S.G&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();histGo(e.key==='ArrowLeft'?'p':'n');render()}if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
+/* PC: arrow keys step through the moves (game history and analysis, also its lines); holding a key runs through them
+   quickly without animation. Home and End jump to the start and the end. */
+function timeKey(e){const K={ArrowLeft:-1,ArrowRight:1,Home:-1e4,End:1e4}[e.key];
+  if(!K||S.sheet||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return false;
+  if(S.scr==='game'&&S.G&&S.G.hist){const n=S.G.hist.length,cur=S.G.view==null?n-1:S.G.view;histGo(Math.max(0,Math.min(n-1,cur+K)))}
+  else if(S.scr==='ana'&&S.anaG&&S.anaG.ana){const A=S.anaG.ana,X=A.ex,L=X&&X.show&&X.lines&&X.lines[X.show];
+    if(L)act('exK',{v:Math.max(0,Math.min(L.length-1,X.k+K))});else act('anaGo',{v:Math.max(0,Math.min(S.anaG.hist.length-1,A.i+K))})}
+  else return false;
+  e.preventDefault();if(e.repeat||Math.abs(K)>1)S.fx=null;render();return true}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(timeKey(e))return;if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
 let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
