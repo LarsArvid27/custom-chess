@@ -1,27 +1,29 @@
 {
+  "id": "/",
   "name": "Kingbreak",
   "short_name": "Kingbreak",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Chess with a twist: build your own army, unlock new pieces by playing, and battle bots or players online.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#4a1f85",
-  "theme_color": "#2a0b14",
+  "theme_color": "#1d0838",
+  "categories": ["games", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/phone-home.webp", "sizes": "1080x2340", "type": "image/webp", "form_factor": "narrow", "label": "Home screen" },
+    { "src": "screenshots/phone-game.webp", "sizes": "1080x2340", "type": "image/webp", "form_factor": "narrow", "label": "A game against a bot" },
+    { "src": "screenshots/phone-bots.webp", "sizes": "1080x2340", "type": "image/webp", "form_factor": "narrow", "label": "Choose a bot" },
+    { "src": "screenshots/pc-home.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "Home screen" },
+    { "src": "screenshots/pc-game.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "A game against a bot" },
+    { "src": "screenshots/pc-bots.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "Choose a bot" }
   ]
 }
