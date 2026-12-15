@@ -226,6 +226,21 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .bpv::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--bfx);background-size:100% 100%}
 .mini{padding:4px;border-radius:8px;box-shadow:none}.mini .board{border-radius:3px}.mini .sq{cursor:inherit}.mini .sq .pc{filter:none}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
+.sq .fxr{position:absolute;inset:4%;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 10px var(--gold);pointer-events:none;z-index:3;opacity:0}
+.sq .fxc{position:absolute;left:6%;top:5%;width:88%;height:88%;z-index:1;pointer-events:none}.sq .fxc .pc{width:100%;height:100%;position:static}
+.sq .fxd{position:absolute;left:50%;top:50%;width:16%;height:16%;border-radius:50%;background:var(--gold);box-shadow:0 0 6px #fff;pointer-events:none;z-index:4;opacity:0}
+.mvh{display:flex;align-items:center;gap:6px;margin-top:10px;min-height:38px}
+.mvl{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:3px 2px}
+span.mvl{justify-content:center;font-size:13px}
+.mvn{font-size:12px;opacity:.65;margin-inline-start:4px;flex:none}
+.mvc{flex:none;border:2px solid transparent;border-radius:8px;padding:5px 9px;background:var(--card2);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.mvc.bk{box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}.mvc.wt{box-shadow:inset 0 -3px 0 rgba(255,255,255,.35)}
+.mvc.on{border-color:var(--gold);background:var(--gold);color:#2a1d17}
+.mvb{flex:none;width:38px;height:38px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}.mvb:disabled{opacity:.35;cursor:default}
+.mvback{justify-content:center;margin-top:8px}
+.mvp .mvl{flex-wrap:wrap;overflow:auto;max-height:240px;margin:6px 0 10px;align-content:flex-start}.mvp .row{align-items:center}
+.mvp{display:none}@media(min-width:900px){.mvp{display:block}.bcol .mvh,.bcol .mvback{display:none}}
+.past .board{filter:saturate(.55) brightness(.92)}.past{outline:3px dashed var(--gold);outline-offset:3px}
 .ghost .pc{width:100%;height:100%;filter:drop-shadow(0 10px 8px rgba(0,0,0,.4))}
 .lay{display:grid;gap:24px;align-items:start}
 @media(min-width:900px){.lay{grid-template-columns:minmax(0,1fr) 340px}}
@@ -1565,7 +1580,7 @@ function botArmy(){
 /*@end*/
 
 
-let S,tick=null,drag=null,ghost=null,lastDrag=0;
+let S,tick=null,drag=null,ghost=null,lastDrag=0,lastDropSq=null;
 const NET={on:false,sb:null,user:null,admin:false,duel:null,t:{}};
 const PROF0={lang:'',sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,xp:0,xDay:'',xN:0,gm:'normal',bot:'waddles',name:'Player',avatar:'G',photo:'',flag:null,photos:true,coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null,deckM:null};
 function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object')return{...PROF0,...v}}catch(e){}return{...PROF0,avatar:randAv()}}
@@ -2653,9 +2668,29 @@ const vCover=()=>`<div class="panel center"><h2>${tx('Pass the device to {p}',{p
 /* Online, the server sends back our own move as a new copy of the same position: that copy replaces the last step instead of adding a "Pass". */
 const posKey=e=>JSON.stringify([e.board,e.turn,e.lastMove||null,e.abilities,e.result||null,!!e.passed]);
 const samePos=(a,b)=>!!a&&!!b&&posKey(a)===posKey(b);
+/* Move history: every turn of this game as a row of buttons under the board. Tapping one shows the board as it was then. */
+function vHist(G,pc){const H=G.hist||[],n=H.length,cur=G.view==null?n-1:G.view,nav=(a,b)=>`<button class="mvb" data-a="hv" data-v="${a}" aria-label="${tx(b)}"${(a==='p'?cur>0:cur<n-1)?'':' disabled'}>${a==='p'?'◀':'▶'}</button>`;
+  let h='',mn=1;for(let k=0;k+1<n;k++){const a=H[k];
+    if(!a.turn&&(k===0||H[k-1].turn))h+=`<span class="mvn">${mn}.</span>`;
+    h+=`<button class="mvc ${a.turn?'bk':'wt'}${k+1===cur?' on':''}" data-a="hv" data-v="${k+1}">${esc(actTxt(a,H[k+1]))}</button>`;
+    if(a.turn&&!H[k+1].turn)mn++}
+  const list=n<2?`<span class="mvl mute">${tx('The moves of this game will show here.')}</span>`:`<div class="mvl">${h}</div>`,
+    back=G.view!=null?`<button class="btn pri" data-a="hv" data-v="live">${tx('Back to the game')}</button>`:'';
+  if(pc)return `<div class="panel mvp"><h3>${tx('Moves')}</h3>${list}<div class="row">${nav('p','Back')}${nav('n','Next')}${back}</div></div>`;
+  return `<div class="mvh">${nav('p','Back')}${list}${nav('n','Next')}</div>${back?`<div class="row mvback">${back}</div>`:''}`}
+/* Keep the move shown in the history in sight (the newest one while playing). */
+function histScroll(){const l=[...document.querySelectorAll('.mvl')].find(x=>x.offsetParent);if(!l||l.tagName==='SPAN')return;const o=l.querySelector('.mvc.on');
+  if(!o||S.G.view==null){l.scrollLeft=l.scrollWidth;l.scrollTop=l.scrollHeight;return}
+  const L=l.getBoundingClientRect(),B=o.getBoundingClientRect();
+  if(B.left<L.left||B.right>L.right)l.scrollLeft+=B.left-L.left-(L.width-B.width)/2;
+  if(B.top<L.top||B.bottom>L.bottom)l.scrollTop+=B.top-L.top-(L.height-B.height)/2}
+function histGo(v){const G=S.G;if(!G||!G.hist)return;const H=G.hist,n=H.length,cur=G.view==null?n-1:G.view;
+  let i=v==='p'?cur-1:v==='n'?cur+1:v==='live'?n-1:+v;i=Math.max(0,Math.min(n-1,i||0));
+  G.view=i>=n-1?null:i;G.sel=null;G.mv=[];S.ab=null;S.revT=null;
+  const plan=i===cur+1&&fxPlan(H[cur],H[i]);S.fx=plan?{plan,at:Date.now()}:null}
 function vGame(){
   if(S.lastG!==S.G){S.prevG=S.dg&&S.lastG&&S.lastG.over?S.lastG:null;S.lastG=S.G}
-  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const H=S.G.hist,k=H.length-1;if(H[k]!==S.G.e){if(samePos(H[k],S.G.e))H[k]=S.G.e;else H.push(S.G.e)}}
+  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const H=S.G.hist,k=H.length-1;if(H[k]!==S.G.e){if(samePos(H[k],S.G.e))H[k]=S.G.e;else{H.push(S.G.e);const plan=S.G.view==null&&fxPlan(H[k],S.G.e);if(plan)S.fx={plan,at:Date.now(),drag:Date.now()-lastDrag<600?lastDropSq:null}}}}
   const G=S.G,e=G.e,bot=vs(),me=e.turn,hum=human(me),flip=S.flip,fzs=new Set([...CCE.frozenIds(e,0),...CCE.frozenIds(e,1)]),chk=!G.over&&CCE.isInCheck(e,me);
   const tg=new Set(),show=S.prof.hints||S.ab,mv=new Map(),K8=q=>q.r*8+q.c;
   if(show)for(const m of G.mv)mv.set(m.to.r*8+m.to.c,m);
@@ -2666,8 +2701,9 @@ function vGame(){
     if(S.ab==='bodyguard')for(const q of CCE.bodyguardTargets(e))tg.add(K8(q))}
   if(hum&&S.ab==='revive'&&S.revT)for(const q of CCE.reviveOptions(e).squares)tg.add(K8(q));
   if(hum&&S.ab==='trap')for(const q of CCE.trapSquares(e))tg.add(K8(q));
-  const trapAt=myTrap();
-  const cell=(r,c)=>{const p=e.board[r][c],m=mv.get(r*8+c);let k='';
+  const trapAt=myTrap(),H=G.hist,vi=G.view!=null&&G.view<H.length-1?G.view:null;
+  const vcell=(r,c)=>{const a=H[vi-1],b=H[vi],x=a&&a.board[r][c],y=b.board[r][c];return{p:y,k:a&&(x?x.id:-9)!==(y?y.id:-9)?' last':''}};
+  const cell=vi!=null?vcell:(r,c)=>{const p=e.board[r][c],m=mv.get(r*8+c);let k='';
     if(G.last&&G.last.some(x=>x[0]===r&&x[1]===c))k+=' last';
     if(G.sel&&G.sel[0]===r&&G.sel[1]===c)k+=' sel';
     if(m)k+=p||m.kind==='enPassant'?' cap':' ok';
@@ -2681,7 +2717,8 @@ function vGame(){
     bodyguard:'Bodyguard: tap a piece next to your king to swap them.',revive:S.revT?'Revive: tap an empty square on your back row for the {p}.':'Revive: choose a piece to bring back.',trap:'Trap: tap an empty square on your half. Only you can see it.'};
   const ev=e.event,evTxt=!ev?'':ev.t==='bomb'?tx('Boom! The bomb took the {p} with it.',{p:pcL(ev.lost)}):tx('A {p} stepped on a trap. It is frozen for 2 turns.',{p:pcL(ev.piece)});
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
-  if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
+  if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
+  else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
   const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
@@ -2690,9 +2727,9 @@ function vGame(){
       const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}"><span class="aci">${icon(k)}</span><b${abN(k).length>7?' class="sm"':''}>${abN(k)}</b></button>`}).join('')}</div>`};
   const top=flip?0:1;
   return `<div class="inner lay"><div class="bcol"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}
-${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell})}${tray(top^1)}${G.over?'':cards(cardSide)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
+${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${duelBox()}</div>
-<div class="side">${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>`}${RULES()}</div></div>
+<div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
 ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
@@ -2775,7 +2812,7 @@ function render(){
   if(tab){$('#top').innerHTML=vTop();$('#nav').innerHTML=vNav()}
   $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait,chw:vChWait}[S.scr]||vHome)()+(S.sheet&&S.scr!=='auth'?vSheet():'');
   if(S.scr==='place')updTimer();
-  if(S.scr==='game'&&S.anim){animateMove(S.anim);S.anim=null}}
+  if(S.scr==='game'){fxAfterRender();histScroll()}else S.fx=null}
 
 /* ===== Placement and timer ===== */
 const fromArmy=s=>S.armies[s].pieces.map(p=>({t:p.t,r:p.rk?frontRow(s):backRow(s),c:p.f}));
@@ -2835,7 +2872,6 @@ function play(m){
   const last=[[m.from.r,m.from.c],[m.to.r,m.to.c]];if(m.kind==='castle')last.push([m.rookFrom.r,m.rookFrom.c],[m.rookTo.r,m.rookTo.c]);
   if(S.net)netSend({t:'move',from:m.from,to:m.to,promotion:m.promotion||null,leap:m.kind==='leap',sprint:m.kind==='sprint'});
   commit(CCE.applyMove(G.e,m));G.last=last;
-  S.anim=Date.now()-lastDrag<600?null:{from:[m.from.r,m.from.c],to:[m.to.r,m.to.c],rook:m.kind==='castle'?[[m.rookFrom.r,m.rookFrom.c],[m.rookTo.r,m.rookTo.c]]:null,at:Date.now()};
   if(!G.e.result)sfx(CCE.isInCheck(G.e,G.e.turn)?'check':vic||G.e.event?'capture':'move');
   G.note=G.e.passed?passNote():m.kind==='leap'||m.kind==='sprint'?yo(me,'You used {a}.','{p} used {a}.',{a:abN(m.kind)}):m.kind==='enPassant'?yo(me,'You captured en passant.','{p} captured en passant.'):m.kind==='castle'?yo(me,'You castled.','{p} castled.'):m.promotion?yo(me,'You promoted to a {x}.','{p} promoted to a {x}.',{x:pcL(m.promotion)}):'';
   if(vs()&&!G.e.result){const bs=botSide();
@@ -2867,6 +2903,7 @@ function useAb(m,byBot){
   G.note=G.e.passed?passNote():note}
 function tapPlay(r,c,start){
   const G=S.G,e=G.e,me=e.turn,p=e.board[r][c],fz=p&&CCE.isFrozen(e,p)?p.id:-1;
+  if(G.view!=null){if(!start)G.view=null;return}
   if(G.over||G.pick||!human(me))return;
   if(S.ab==='freeze'){if(p&&p.s!==me&&p.s!==2&&p.t!=='K'){sfx('sticker');if(S.net)netSend({t:'freeze',sq:{r,c}});commit(CCE.applyFreeze(e,{r,c}));G.note=tx('{c} froze a {x}. Now make your move.',{c:nmC(me),x:pcL(p.t)})}else S.msg=tx('Tap an enemy piece other than the king.');return}
   if(S.ab==='trap'){if(start)return;if(!CCE.trapSquares(e).some(q=>q.r===r&&q.c===c)){S.msg=tx('Tap an empty square on your half of the board.');return}
@@ -2910,14 +2947,41 @@ function sfx(k){
     if(k==='draw')[440,440].forEach((f,i)=>tone(f,.15,'sine',.1,i*.2));
     if(k==='sticker')tone(990,.07,'sine',.1,0,1400);
   }catch(err){}}
-/* Slide the moved piece from its old square */
-function animateMove(a){
-  if(!a||Date.now()-a.at>400||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  for(const[f,t]of[[a.from,a.to]].concat(a.rook?[a.rook]:[])){
-    const fs=document.querySelector(`[data-board] .sq[data-r="${f[0]}"][data-c="${f[1]}"]`),ts=document.querySelector(`[data-board] .sq[data-r="${t[0]}"][data-c="${t[1]}"]`),pc=ts&&ts.querySelector('.pc');
-    if(!fs||!pc)continue;const A=fs.getBoundingClientRect(),B=ts.getBoundingClientRect();
-    pc.style.transition='none';pc.style.transform=`translate(${A.left-B.left}px,${A.top-B.top}px)`;pc.getBoundingClientRect();
-    pc.style.transition='transform .18s ease-out';pc.style.transform=''}}
+/* ===== Move animation =====
+   Works for every kind of turn (moves, castling, abilities, bombs, online moves) by comparing the board before and after:
+   a piece that changed square slides there (lifted a little) and lands with a small bump and a gold ring; a taken piece
+   pops away in a puff; a new piece (duck, revived piece) pops in. A piece dropped by dragging only lands. */
+const FX_MS=300,FX_ALL=FX_MS+380;
+function fxPlan(a,b){const A=new Map(),B=new Map(),out={mv:[],gone:[],born:[]};
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=a.board[r][c],q=b.board[r][c];if(p)A.set(p.id,{p,r,c});if(q)B.set(q.id,{p:q,r,c})}
+  for(const[id,y]of B){const x=A.get(id);if(!x)out.born.push(y);else if(x.r!==y.r||x.c!==y.c)out.mv.push({from:[x.r,x.c],to:[y.r,y.c]})}
+  for(const[id,x]of A)if(!B.has(id))out.gone.push(x);
+  return out.mv.length+out.gone.length+out.born.length?out:null}
+const fxSq=(r,c)=>document.querySelector(`[data-board] .sq[data-r="${r}"][data-c="${c}"]`);
+function fxAnim(el,kf,o,t){const a=el.animate(kf,{fill:'backwards',...o});if(t>0)a.currentTime=Math.min(t,(o.delay||0)+o.duration);return a}
+function fxRing(sq,t,d){const s=document.createElement('i');s.className='fxr';sq.appendChild(s);
+  fxAnim(s,[{transform:'scale(.35)',opacity:0},{transform:'scale(.45)',opacity:.95,offset:.1},{transform:'scale(1.15)',opacity:0}],{duration:380,delay:d,easing:'ease-out'},t).onfinish=()=>s.remove()}
+function runFx(f,t=0){
+  if(!f||t>=FX_ALL||!document.querySelector('[data-board]')||!Element.prototype.animate)return;
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const P=f.plan,land=P.mv.length?FX_MS*.8:0;
+  for(const m of P.mv){const fs=fxSq(...m.from),ts=fxSq(...m.to),pc=ts&&ts.querySelector('.pc');if(!fs||!pc)continue;
+    const dragged=f.drag&&f.drag[0]===m.from[0]&&f.drag[1]===m.from[1];
+    ts.style.zIndex=6;const done=()=>{ts.style.zIndex=''};
+    if(dragged)fxAnim(pc,[{transform:'scale(1.14)'},{transform:'scale(.94,1.06)',offset:.55},{transform:'none'}],{duration:200,easing:'ease-out'},t).onfinish=done;
+    else{const A=fs.getBoundingClientRect(),B=ts.getBoundingClientRect(),dx=A.left-B.left,dy=A.top-B.top;
+      fxAnim(pc,[{transform:`translate(${dx}px,${dy}px)`,easing:'cubic-bezier(.35,.1,.3,1)'},{transform:`translate(${dx*.45}px,${dy*.45}px) scale(1.18)`,offset:.5,easing:'cubic-bezier(.4,0,.6,1)'},
+        {transform:'scale(1.06,.9)',offset:.85},{transform:'none'}],{duration:FX_MS},t).onfinish=done}
+    fxRing(ts,t,dragged?0:land)}
+  for(const x of P.gone){const sq=fxSq(x.r,x.c);if(!sq)continue;
+    const g=document.createElement('div');g.className='fxc';g.innerHTML=pz(x.p.t,x.p.s);sq.insertBefore(g,sq.querySelector('.pc'));
+    fxAnim(g,[{transform:'none',opacity:1},{transform:'scale(1.35) rotate(12deg)',opacity:0}],{duration:320,delay:land,easing:'ease-out'},t).onfinish=()=>g.remove();
+    for(let k=0;k<6;k++){const d=document.createElement('i');d.className='fxd';sq.appendChild(d);const an=k*Math.PI/3+.5,R=55;
+      fxAnim(d,[{transform:'translate(-50%,-50%) scale(1)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.05},{transform:`translate(calc(-50% + ${Math.cos(an)*R}%),calc(-50% + ${Math.sin(an)*R}%)) scale(.3)`,opacity:0}],{duration:380,delay:land,easing:'ease-out'},t).onfinish=()=>d.remove()}}
+  for(const x of P.born){const sq=fxSq(x.r,x.c),pc=sq&&sq.querySelector('.pc');if(!pc)continue;
+    fxAnim(pc,[{transform:'scale(0)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'},t);fxRing(sq,t,120)}}
+/* Called after each draw of the game screen: starts a new animation, or carries on one that a redraw interrupted. */
+function fxAfterRender(){const f=S.fx;if(!f)return;const t=Date.now()-f.at;if(t>=FX_ALL){S.fx=null;return}runFx(f,t)}
 
 /* ===== Bot: searches with the fast in-page move generator, plays through the engine ===== */
 /*@shared*/
@@ -3075,7 +3139,7 @@ function canDrag(r,c){
   if(S.sheet)return false;
   if(S.scr==='deck')return!!cur().pieces.find(p=>p.rk===7-r&&p.f===c);
   if(S.scr==='place')return!!S.pl[S.pside].find(p=>p.r===r&&p.c===c);
-  if(S.scr==='game'){const G=S.G,e=G.e,p=e.board[r][c];return!!p&&!G.over&&!G.pick&&p.s===e.turn&&human(e.turn)&&!['freeze','trap','duck','push','bodyguard','revive'].includes(S.ab)&&!CCE.isFrozen(e,p)}
+  if(S.scr==='game'){const G=S.G,e=G.e,p=e.board[r][c];return!!p&&G.view==null&&!G.over&&!G.pick&&p.s===e.turn&&human(e.turn)&&!['freeze','trap','duck','push','bodyguard','revive'].includes(S.ab)&&!CCE.isFrozen(e,p)}
   return false}
 
 /* ===== Actions ===== */
@@ -3157,6 +3221,7 @@ function act(a,d){
     case'botView':S.sheet='bot';S.botView=d.id;break;
     case'ana':{const L=anaGames(),G=L[+d.v||0];if(!G)break;if(isPro()||G.anaFree){anaStart(G);break}anaFree(L,G);return}
     case'anaG':anaStart(anaGames()[+d.v||0]);break;
+    case'hv':histGo(d.v);break;
     case'anaGo':{const G=S.anaG;if(!G||!G.ana)break;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));G.ana.ex=null;break}
     case'explain':{const G=S.anaG;if(G&&G.ana&&G.ana.i>0)anaExplain(G,G.ana.i);return}
     case'exLine':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex;if(X){X.show=d.v||null;X.k=d.v?1:0}break}
@@ -3256,7 +3321,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='frcode'){S.frCode=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(e.target.value!==S.frCode)e.target.value=S.frCode}
   if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
   if(e.target.id==='pname'){S.prof.name=e.target.value.trim()||'Player';saveProf();$('#top').innerHTML=vTop()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(S.scr==='game'&&!S.sheet&&S.G&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();histGo(e.key==='ArrowLeft'?'p':'n');render()}if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
 let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
@@ -3278,7 +3343,7 @@ function drop(e){
   if(!drag||e.pointerId!==drag.id)return;
   const d=drag;
   if(d.on){
-    endDrag();lastDrag=Date.now();
+    endDrag();lastDrag=Date.now();lastDropSq=[d.r,d.c];
     const el=e.type==='pointerup'&&document.elementFromPoint(e.clientX,e.clientY),sq=el&&el.closest('[data-board] .sq');
     if(sq&&!(+sq.dataset.r===d.r&&+sq.dataset.c===d.c))tap(+sq.dataset.r,+sq.dataset.c,false);
     render();maybeBot()}
@@ -3525,7 +3590,6 @@ function netStep(m,ending,old){const G=S.G,N=S.net,prev=G.e,O=old&&old.last;
   const mine=L.by===N.me;
   if(!mine&&L.t==='move'&&L.m){const mv=L.m,vic=mv.kind==='enPassant'?prev.board[mv.from.r][mv.to.c]:prev.board[mv.from.r]&&prev.board[mv.to.r][mv.to.c];
     G.last=[[mv.from.r,mv.from.c],[mv.to.r,mv.to.c]];if(mv.kind==='castle')G.last.push([mv.rookFrom.r,mv.rookFrom.c],[mv.rookTo.r,mv.rookTo.c]);
-    S.anim={from:[mv.from.r,mv.from.c],to:[mv.to.r,mv.to.c],rook:mv.kind==='castle'?[[mv.rookFrom.r,mv.rookFrom.c],[mv.rookTo.r,mv.rookTo.c]]:null,at:Date.now()};
     const op=esc(N.opp.name);G.note=L.freeze?tx('{p} used {a}.',{p:op,a:abN('freeze')}):L.trap?tx('{p} hid a trap somewhere.',{p:op}):mv.kind==='leap'||mv.kind==='sprint'?tx('{p} used {a}.',{p:op,a:abN(mv.kind)}):mv.kind==='castle'?tx('{p} castled.',{p:op}):mv.promotion?tx('{p} promoted to a {x}.',{p:op,x:pcL(mv.promotion)}):'';
     if(!m.state.result)sfx(CCE.isInCheck(m.state,m.state.turn)?'check':vic?'capture':'move')}
   else if(!mine&&L.t==='swap'){G.last=[[L.a.r,L.a.c],[L.b.r,L.b.c]];G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('swap')});sfx('move')}
