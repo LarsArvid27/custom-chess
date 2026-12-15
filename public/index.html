@@ -1757,6 +1757,21 @@ const FISH_MS=1500;
    Online, a game can only be analysed once the whole duel is over (so nobody gets help during the match). */
 const isPro=()=>!!(NET.admin||S.prof.pro);
 const ANA_MS=350,EXPL_MS=1500;
+/* Free players get one game analysis a day (a 2-game duel counts as one). Signed in, the server keeps count
+   (free_analysis in schema.sql); offline, this device does. S.anaNext = when the next free one opens, once known. */
+const anaFreeLeft=()=>!S.anaNext||Date.now()>=S.anaNext;
+const anaTag=L=>isPro()?'Pro':L.every(g=>g.anaFree)?'':anaFreeLeft()?tx('Free today'):'Pro';
+function anaFree(L,G){
+  const mid=new Date();mid.setHours(24,0,0,0);
+  const open=()=>{L.forEach(g=>g.anaFree=true);S.anaNext=+mid;anaStart(G);render()};
+  const shut=next=>{S.anaNext=next||Date.now()+36e5;S.sheet='pro';render()};
+  if(!anaFreeLeft())return shut(S.anaNext);
+  if(NET.user){if(S.busyNet)return;S.busyNet=true;render();
+    rpc('free_analysis',{p_tz:netTz()}).then(r=>{S.busyNet=false;r&&r.ok?open():shut(r&&r.next?Date.parse(r.next):0)}).catch(e=>{S.busyNet=false;S.msg=netWhy(e);render()});return}
+  const p=S.prof;if(p.anaDay===today())return shut(+mid);
+  p.anaDay=today();saveProf();open()}
+const anaWait=()=>{const m=Math.max(1,Math.ceil((S.anaNext-Date.now())/6e4)),h=Math.floor(m/60);
+  return h?tx('{h} h {m} min',{h,m:m%60}):tx('{m} min',{m})};
 const winPct=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,cp))))-1);
 /* Short name of what happened between two states, like "Nf3", "Bxe5", "O-O", "e8=Q" or "Freeze, Rd1". */
 /* A game that ended without a move (resigned, out of time, draw agreed): its last step is not a move. */
@@ -2351,7 +2366,7 @@ function vShop(){
     if(k==='theme')return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thTry" data-v="${c.id}" aria-label="${tx('Try this theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
     return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:card(pic,esc(tx(c.n)),cosBtn(c))}).join('')}</div>`).join('');
   if(tab==='coins')body=`<div class="shop">${[500,1200,3000,7500].map(n=>card(COIN.replace('class="coin"','class="coin" style="width:60%;height:60%"'),fmt(n),`<button class="pbtn" disabled>${tx('Soon')}</button>`)).join('')}</div>
-<div class="panel"><h3>Pro</h3><p>${tx('Game analysis: see your best moves and your mistakes after every game.')}</p><button class="btn" disabled>${tx('Coming with the app')}</button></div>`;
+<div class="panel"><h3>Pro</h3><p>${tx('Game analysis: see your best moves and your mistakes after every game.')} ${tx('Without Pro you get one free game analysis a day.')}</p><button class="btn" disabled>${tx('Coming with the app')}</button></div>`;
   return `<div class="inner"><h2>${tx('Shop')}</h2>${tabs}${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}${body}</div>`}
 
 function emptyArt(kind){
@@ -2416,7 +2431,7 @@ function duelResult(){
   return{w:-1,how:tx('Two draws.')}}
 const dn=()=>S.dn||2,isTB=()=>dn()===2&&S.duel.length===2&&S.duel[0].w>=0&&S.duel[1].w>=0&&S.duel[0].w!==S.duel[1].w;
 const anaBtn=()=>{const L=anaGames();if(!L.length)return S.net?`<p class="mute">${tx('Game analysis opens when the whole duel is over.')}</p>`:'';
-  return `<div class="row">${L.map((g,k)=>`<button class="btn" data-a="ana" data-v="${k}">${L.length>1?tx('Analyse game {n}',{n:k+1}):tx('Analyse this game')} <span class="probadge">Pro</span></button>`).join('')}</div>`};
+  return `<div class="row">${L.map((g,k)=>`<button class="btn" data-a="ana" data-v="${k}">${L.length>1?tx('Analyse game {n}',{n:k+1}):tx('Analyse this game')}${anaTag(L)?` <span class="probadge">${anaTag(L)}</span>`:''}</button>`).join('')}</div>`};
 function duelBox(){
   const G=S.G;if(!G||!G.over)return'';
   if(S.dg===1&&isTB()&&G.calc!=='done'){if(!G.calc){G.calc='run';setTimeout(()=>{if(S.G===G){G.calc='done';render()}},2000)}
@@ -2523,7 +2538,7 @@ ${vLevel()}`;
   if(S.sheet==='daily')h=vDaily();
   if(S.sheet==='skin')h=vSkinPrev();
   if(S.sheet==='bot')h=vBotSheet();
-  if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
+  if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><p>${anaFreeLeft()?tx('Without Pro you get one free game analysis a day.'):tx('You used your free game analysis for today. The next one opens in {t}.',{t:anaWait()})}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>${tx("Online matches need the game server, which isn't built yet.")}</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">${tx('Play a bot')}</button><button class="btn" data-a="local">${tx('Two players, one device')}</button></div>`;
   if(S.sheet==='help')h=vHelp(S.helpT);
   if(S.sheet==='chal')h=vChalSheet();
@@ -2938,7 +2953,7 @@ function act(a,d){
     case'next':S.G=null;S.dg=1;setArmies();if(S.net){const m=S.net.m;S.deadline=srvToLocal(m.prep_until);if(m.status==='play'){netGame(m)}else if(m.ready[S.net.me])S.scr='wait';else S.scr='reveal';break}S.scr='reveal';break;
     case'again':if(S.net){const m=S.net.m,fr=m&&m.friendly&&(S.net.me?m.p0:m.p1);netLeave();S.G=null;if(fr){S.scr='friends';frAct('chSend',{to:fr,mode:m.mode});return}netSearch();return}S.G=null;S.dg=0;S.duel=[];if(vs()){S.bside=pickSide();S.decks[1]=armyFor(curBot())}setArmies();S.scr='reveal';break;
     case'botView':S.sheet='bot';S.botView=d.id;break;
-    case'ana':{if(!isPro()){S.sheet='pro';break}const L=anaGames();anaStart(L[+d.v||0]);break}
+    case'ana':{const L=anaGames(),G=L[+d.v||0];if(!G)break;if(isPro()||G.anaFree){anaStart(G);break}anaFree(L,G);return}
     case'anaG':anaStart(anaGames()[+d.v||0]);break;
     case'anaGo':{const G=S.anaG;if(!G||!G.ana)break;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));G.ana.ex=null;break}
     case'explain':{const G=S.anaG;if(G&&G.ana&&G.ana.i>0)anaExplain(G,G.ana.i);return}
