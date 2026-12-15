@@ -200,6 +200,14 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .sq.trap::before{content:"";position:absolute;inset:14%;border-radius:50%;border:3px dashed #ff7a59;background:repeating-linear-gradient(45deg,rgba(255,122,89,.22) 0 6px,transparent 6px 12px);z-index:1}
 .sq.fz::before{content:"";position:absolute;inset:5%;border-radius:12px;background:rgba(150,210,255,.6);border:2px dashed #eaf6ff;z-index:2}
 .sq.src .pc{opacity:.25}
+/* Board pictures (new boards): --ltx/--dkx on each square, --bfx over the whole board under the pieces */
+.sq{background-image:var(--ltx,none);background-size:100% 100%}.sq.d{background-image:var(--dkx,none)}
+.sq.last{background-image:linear-gradient(rgba(255,214,40,.45),rgba(255,214,40,.45)),var(--ltx,none)}.sq.d.last{background-image:linear-gradient(rgba(255,214,40,.45),rgba(255,214,40,.45)),var(--dkx,none)}
+.sq.chk{background-image:radial-gradient(circle,rgba(217,58,48,.95) 0,rgba(217,58,48,.55) 45%,transparent 72%),var(--ltx,none)}.sq.d.chk{background-image:radial-gradient(circle,rgba(217,58,48,.95) 0,rgba(217,58,48,.55) 45%,transparent 72%),var(--dkx,none)}
+.board{position:relative}.board::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--bfx,none);background-size:100% 100%;z-index:0}
+.bpv{display:grid!important;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);overflow:hidden;position:relative;aspect-ratio:1/1}
+.bpv i{background-color:var(--lt);background-image:var(--ltx);background-size:100% 100%}.bpv i.d{background-color:var(--dk);background-image:var(--dkx)}
+.bpv::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--bfx);background-size:100% 100%}
 .mini{padding:4px;border-radius:8px;box-shadow:none}.mini .board{border-radius:3px}.mini .sq{cursor:inherit}.mini .sq .pc{filter:none}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
 .ghost .pc{width:100%;height:100%;filter:drop-shadow(0 10px 8px rgba(0,0,0,.4))}
@@ -2024,6 +2032,47 @@ const COS=[
  {id:'kiwen',k:'skin',n:'Kiwen Suwi',p:600,art:null,w:['#262626','#ffffff','#ffffff','#ffffff','#262626'],b:['#262626','#262626','#262626','#262626','#f1efe9']},
  {id:'plain',k:'border',n:'Plain',p:0,c:'#8b8380'},{id:'gold',k:'border',n:'Gold',p:0,c:'#f6bd3c',reward:1},{id:'ruby',k:'border',n:'Ruby',p:200,c:'#ff5470'},{id:'sapphire',k:'border',n:'Sapphire',p:200,c:'#3d6bff'},{id:'rainbow',k:'border',n:'Rainbow',p:600,c:'rainbow'},
  {id:'gg',k:'emote',n:'Good game',p:150,st:['trophy','crown']},{id:'duckpack',k:'emote',n:'Duck moods',p:150,st:['love','sweat']},{id:'think',k:'emote',n:'Party time',p:200,st:['party','sleep']}];
+/* More boards (December 2026). Own designs. ltx / dkx = a picture on each light / dark square, fx = a picture over the whole
+   board (under the pieces). Prices are guesses; the server's cosmetics table has the real ones (new-boards.sql). */
+const svgu=s=>`url('data:image/svg+xml,${encodeURIComponent(s).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')}')`;
+const BFX=(()=>{let z=11;const R=()=>(z=(z*16807)%2147483647)/2147483647,n=v=>(+v).toFixed(1),
+  S=(b,v=800)=>svgu(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}" preserveAspectRatio="none">${b}</svg>`),
+  walk=(x,y,a,len,st,turn)=>{let d=`M${n(x)} ${n(y)}`;for(let i=0;i<len;i++){a+=(R()-.5)*turn;x+=Math.cos(a)*st;y+=Math.sin(a)*st;d+=` L${n(x)} ${n(y)}`}return d},
+  star=(x,y,r)=>`M${n(x)} ${n(y-r)}Q${n(x)} ${n(y)} ${n(x+r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y+r)}Q${n(x)} ${n(y)} ${n(x-r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y-r)}Z`;
+ const o={};let g;
+ g='';for(let y=3;y<800;y+=5+R()*9){let d=`M-10 ${n(y)}`;const a=2+R()*5,p=R()*6;for(let x=0;x<=820;x+=40)d+=` L${x} ${n(y+Math.sin(x/110+p)*a+(R()-.5)*1.6)}`;g+=`<path d="${d}" fill="none" stroke="#4a230b" stroke-opacity="${n(.08+R()*.16)}" stroke-width="${n(.6+R()*2)}"/>`}
+ for(let i=0;i<5;i++){const x=R()*800,y=R()*800,w=10+R()*12;g+=`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(w)}" ry="${n(w*.35)}" fill="#4a230b" fill-opacity=".08" stroke="#4a230b" stroke-opacity=".2" stroke-width="2"/><ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(w*1.8)}" ry="${n(w*.7)}" fill="none" stroke="#4a230b" stroke-opacity=".08" stroke-width="1.5"/>`}
+ o.oak=S(g);
+ g='<defs><filter id="b"><feGaussianBlur stdDeviation="1.1"/></filter></defs><g filter="url(#b)" fill="none" stroke-linecap="round">';
+ for(let i=0;i<9;i++)g+=`<path d="${walk(-20,R()*800,(R()-.5)*1.2,60,16,.7)}" stroke="#fff" stroke-opacity="${n(.28+R()*.3)}" stroke-width="${n(1.5+R()*3.5)}"/>`;
+ for(let i=0;i<14;i++)g+=`<path d="${walk(R()*800,R()*800,R()*6.3,14,12,1)}" stroke="#fff" stroke-opacity=".18" stroke-width="1"/>`;
+ for(let i=0;i<3;i++)g+=`<path d="${walk(R()*800,-20,1.2+R()*.6,60,16,.6)}" stroke="#e8c262" stroke-opacity=".75" stroke-width="1.6"/>`;
+ o.onyx=S(g+'</g>');
+ g='';for(let i=0;i<170;i++)g+=`<circle cx="${n(R()*800)}" cy="${n(R()*800)}" r="${n(.7+R()*1.8)}" fill="#fff" fill-opacity="${n(.35+R()*.6)}"/>`;
+ for(let i=0;i<14;i++)g+=`<path d="${star(R()*800,R()*800,8+R()*9)}" fill="#ffe08a" fill-opacity=".9"/>`;
+ o.starry=S(g);
+ g='';for(let i=0;i<12;i++){const x=R()*800,y=R()*800,a=R()*6.3;g+=`<path d="${walk(x,y,a,20,14,1.1)}"/>`;if(R()<.7)g+=`<path d="${walk(x,y,a+1.6,8,12,1.2)}"/>`}
+ g=`<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#2a0a04" stroke-opacity=".3" stroke-width="2">${g}</g>`;
+ o.lava=S(g);
+ g='<g fill="none" stroke="#fff">';for(let i=0;i<7;i++){const x=R()*800,y=R()*800;for(let k=1;k<=3;k++)g+=`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(k*22)}" ry="${n(k*9)}" stroke-opacity="${n(.7-k*.15)}" stroke-width="2.5"/>`}
+ for(let y=20;y<800;y+=55+R()*40){const x=R()*700;g+=`<path d="M${n(x)} ${n(y)}q20 -8 40 0t40 0" stroke-opacity=".4" stroke-width="2.5"/>`}
+ o.pond=S(g+'</g>');
+ g='';for(let i=0;i<16;i++)g+=`<path d="${star(R()*800,R()*800,4+R()*8)}" fill="#fff" fill-opacity="${n(.55+R()*.4)}"/>`;
+ o.treasure=`linear-gradient(120deg,transparent 22%,rgba(255,255,255,.3) 30%,transparent 38%,transparent 58%,rgba(255,255,255,.22) 64%,transparent 70%),${S(g)}`;
+ o.cyber=S(`<defs><filter id="c"><feGaussianBlur stdDeviation="1.5"/></filter></defs><rect x="4" y="4" width="92" height="92" rx="3" fill="none" stroke="#2ee9ff" stroke-width="3" stroke-opacity=".7" filter="url(#c)"/><rect x="4" y="4" width="92" height="92" rx="3" fill="none" stroke="#bff8ff" stroke-width="1" stroke-opacity=".8"/>`,100);
+ return o})();
+COS.splice(COS.findIndex(c=>c.k==='skin'),0,
+ {id:'emerald',k:'board',n:'Emerald',p:300,lt:'#ecf1d9',dk:'#3e8c66'},
+ {id:'amethyst',k:'board',n:'Royal amethyst',p:500,lt:'#f6e3a6',dk:'#7b4fc7',ltx:'radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),transparent 60%)',dkx:'radial-gradient(circle at 30% 25%,rgba(255,255,255,.22),transparent 60%),linear-gradient(135deg,transparent 60%,rgba(40,10,90,.25))'},
+ {id:'sweets',k:'board',n:'Candy stripes',p:500,lt:'#fff1f6',dk:'#f29bc3',dkx:'repeating-linear-gradient(45deg,rgba(255,255,255,.34) 0 14%,transparent 14% 28%)'},
+ {id:'oak',k:'board',n:'Oak',p:600,lt:'#eec894',dk:'#a7673a',fx:BFX.oak},
+ {id:'pond',k:'board',n:'Duck pond',p:600,lt:'#d6f0ea',dk:'#55a796',fx:BFX.pond},
+ {id:'starry',k:'board',n:'Starry night',p:700,lt:'#d2cbf6',dk:'#2f2c72',fx:BFX.starry},
+ {id:'cyber',k:'board',n:'Cyber grid',p:700,lt:'#bcc4ff',dk:'#23275c',dkx:BFX.cyber},
+ {id:'onyx',k:'board',n:'Onyx marble',p:800,lt:'#f1eee8',dk:'#46424f',fx:BFX.onyx},
+ {id:'lava',k:'board',n:'Lava',p:800,lt:'#e9d3bd',dk:'#5a1c12',dkx:'radial-gradient(circle at 50% 58%,rgba(255,150,40,.5),rgba(255,80,20,.22) 45%,transparent 72%)',fx:BFX.lava},
+ {id:'treasure',k:'board',n:'Treasure',p:900,lt:'#fff2c4',dk:'#d6a334',dkx:'linear-gradient(135deg,rgba(255,255,255,.25),transparent 45%,rgba(120,70,0,.18))',fx:BFX.treasure});
+const bdVars=b=>`--lt:${b.lt};--dk:${b.dk};--ltx:${b.ltx||'none'};--dkx:${b.dkx||'none'};--bfx:${b.fx||'none'}`;
 /* Game themes: the look of the whole game, sold in the shop. 'velvet' (Royal Velvet) is free and the default: its CSS is the
    #lookBase block at the end of the page. Any other theme turns #lookBase off and adds its own CSS (THEMES[id].css) at the end of the page.
    pv = the shop picture: [background, card style, button style]. Prices are guesses; the server's cosmetics table has the real ones. */
@@ -2323,11 +2372,11 @@ const RAINBOW='border-color:transparent;background:linear-gradient(var(--lt),var
 function applyCos(){
   const c=S.prof.cos;if(!c.theme)c.theme='velvet';const bd=COS.find(x=>x.id===c.board)||COS[0],sk=COS.find(x=>x.id===c.skin&&x.k==='skin')||curSkin(),br=COS.find(x=>x.id===c.border)||COS.find(x=>x.id==='plain');
   let st=document.getElementById('cosStyle');if(!st){st=document.createElement('style');st.id='cosStyle';document.head.appendChild(st)}
-  st.textContent=`:root{--lt:${bd.lt};--dk:${bd.dk}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+(br.c==='rainbow'?`.top .av{${RAINBOW}}`:`.top .av{border-color:${br.c}}`);if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
+  st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+(br.c==='rainbow'?`.top .av{${RAINBOW}}`:`.top .av{border-color:${br.c}}`);if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
 let APPLIED_SKIN=null;
 function cosPreview(c){
   if(c.k==='theme'){const v=THEMES[c.id].pv;return `<div class="sw8"><span class="thpv" style="background:${v[0]}"><i style="${v[1]}"></i><i style="${v[1]}"></i><b style="${v[2]}">${tx('Play')}</b></span></div>`}
-  if(c.k==='board'){let q='';for(let r=0;r<8;r++)for(let f=0;f<8;f++)if((r+f)%2)q+=`<rect x="${f}" y="${r}" width="1" height="1"/>`;return `<svg class="bsw" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${c.lt}"/><g fill="${c.dk}">${q}</g></svg>`}
+  if(c.k==='board'){let q='';for(let r=0;r<8;r++)for(let f=0;f<8;f++)q+=(r+f)%2?'<i class="d"></i>':'<i></i>';return `<span class="bsw bpv" style="${bdVars(c)}">${q}</span>`}
   if(c.k==='skin')return `<div class="sw8">${[0,1].map(i=>`<svg class="pc" viewBox="0 0 72 72">${skinSvg(c,i,i?'P':'K')}</svg>`).join('')}</div>`;
   if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${avIn(S.prof,1)}</span></div>`;
   return `<div class="sw8 chips">${c.st.map(stkSvg).join('')}</div>`}
