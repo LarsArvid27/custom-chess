@@ -1888,7 +1888,9 @@ function anaGames(){
   return L}
 function anaStart(G){
   if(!G||!G.hist)return;S.anaG=G;S.scr='ana';
-  if(!G.ana||G.ana.err)G.ana={res:[],done:0,i:G.hist.length-1,err:'',ex:null};
+  if(!G.ana||G.ana.err)G.ana={res:[],done:0,i:0,err:'',ex:null};
+  /* Open on the first move of the game, played with its animation (Lars). */
+  G.ana.ex=null;G.ana.i=Math.min(1,G.hist.length-1);S.fx=null;if(G.ana.i===1)anaFx(G.hist[0],G.hist[1]);
   const H=G.hist,A=G.ana;if(A.run||A.done>=H.length)return;A.run=true;
   (async()=>{try{for(let i=A.done;i<H.length;i++){
       if(S.anaG!==G||G.ana!==A||S.scr!=='ana')return;
