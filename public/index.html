@@ -395,6 +395,26 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .skinbuy{display:flex;align-items:center;justify-content:center;gap:10px}.skinbuy .pbtn{min-width:120px}
 .bsw{display:block;flex:1;align-self:stretch;border-radius:8px}
 .item .sw8:has(.bsw){padding:0;background:none}
+/* Shop shelves (15 Dec 2026): one panel per group; phone = one column, PC = two columns with bigger cards. */
+.shelves{display:grid;gap:14px;margin:12px 0 20px}
+.shelf{padding:12px}.shelf h3{margin:0 0 6px}.shelf .shint{margin:0 0 8px}.shelf .shop{margin:0}.shelf>.btn{margin-top:8px}
+.shelf .shop{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rotbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:600}
+.rotbar small{flex-basis:100%;color:var(--mute);font-weight:400}
+.rotbar .rclk{width:22px;height:22px;flex:none;fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round}
+.rotbar b{color:var(--gold)}
+@media(min-width:1000px){
+.shopw{max-width:1180px}
+.shseg{max-width:640px}
+.shelves{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.shelf{padding:16px 18px}
+.shelf .shop{gap:12px}
+.shelf .item{padding:8px;gap:6px}
+.shelf .item b{font-size:15px}
+.shelf .pbtn{min-height:40px;font-size:14px}
+.rotbar{display:inline-flex;font-size:17px;padding:10px 18px}
+.rotbar small{flex-basis:auto;font-size:14px}
+}
 .pbtn{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font:800 13px/1 Rubik,var(--xf),sans-serif;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px;cursor:pointer;white-space:nowrap}
 .pbtn .coin{width:15px;height:15px}
 .pbtn.ok{background:linear-gradient(#ffd769,var(--gold));border-color:#ffe39a;border-bottom:3px solid var(--gold2);color:#2a1306}
@@ -426,7 +446,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .abc.used{opacity:.3;filter:grayscale(1)}
 @media (prefers-reduced-motion:reduce){.abc{transition:none}}
 .botseg{max-width:320px;margin:0 0 14px}
-.bmseg{max-width:440px;margin:6px 0 6px}
+.bmseg{max-width:560px;margin:6px 0 6px}
 
 .auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px}
 .auc{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
@@ -2340,33 +2360,53 @@ function cosBtn(c){const p=S.prof;if(cosOwn(c.id))return c.k==='emote'?`<button 
 const SKIN_PV=['K','Q','R','B','N','P','A','C','D','G','L','X','S'];
 function vSkinPrev(){const c=COS.find(x=>x.id===S.skinId&&x.k==='skin');if(!c)return '';
   return `<h2>${esc(tx(c.n))}</h2><div class="skinpv">${SKIN_PV.map(t=>`<div><span>${[0,1].map(i=>`<svg class="pc" viewBox="0 0 72 72">${skinSvg(c,i,t)}</svg>`).join('')}</span><small>${esc(tx(PC[t].n))}</small></div>`).join('')}</div>${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}<div class="skinbuy">${cosBtn(c)}</div>`}
+/* Shop rotation (15 Dec 2026, Lars): each category shows only 4 items for sale, picked at random and changed every 4 hours.
+   Every player sees the same items: the random numbers come from the number of the 4-hour slot (UTC clock), not from the player.
+   Free items and reward items (calendar) never come up for sale. Bought items stay in "My items" to use any time. */
+const ROT_MS=4*3600e3,ROT_N=4,rotSlot=()=>Math.floor(Date.now()/ROT_MS);
+function rotRand(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shopPick(k,slot=rotSlot()){const a=COS.filter(c=>c.k===k&&c.p>0&&!c.reward),r=rotRand(slot*1009+[...k].reduce((s,ch)=>s*31+ch.charCodeAt(0)|0,7));
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,ROT_N)}
+const rotLeft=()=>{const m=Math.max(1,Math.ceil(((rotSlot()+1)*ROT_MS-Date.now())/60000)),hh=Math.floor(m/60),mm=m%60;return hh?tx('{h} h {m} min',{h:hh,m:mm}):tx('{m} min',{m:mm})};
+let SHOP_SLOT=rotSlot();
+/* Keep the countdown right, and show the new items when the 4 hours are over. */
+setInterval(()=>{if(S.scr!=='shop')return;if(rotSlot()!==SHOP_SLOT){S.confirm=null;render();return}const e=document.getElementById('shopCd');if(e)e.textContent=rotLeft()},15000);
+const CLOCK_IC='<svg class="rclk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/* Shop cards and group panels, shared by the shop and the Aesthetics tab in Board. mine=1: only things you own, so no theme trying. */
+const shopItem=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
+function cosCard(c,mine){const k=c.k,pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
+  if(k==='theme'&&!mine)return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thTry" data-v="${c.id}" aria-label="${tx('Try this theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
+  return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:shopItem(pic,esc(tx(c.n)),cosBtn(c))}
+const shelfHint=(k,mine)=>k==='skin'?`<p class="shint">${tx('Tap a picture to see all the pieces.')}</p>`:k==='theme'&&!mine?`<p class="shint">${S.thTry?esc(tx('Trying {n}. Leave the shop to go back.',{n:tx(COS.find(x=>x.id===S.thTry).n)})):tx('Tap a picture to try the theme.')}</p>`:'';
+const shelf=(k,list,empty,mine)=>`<section class="panel shelf"><h3>${tx(COSK[k])}</h3>${list.length?shelfHint(k,mine):''}${list.length?`<div class="shop">${list.map(c=>cosCard(c,mine)).join('')}</div>`:`<p class="mute">${empty}</p>`}</section>`;
+/* Aesthetics tab in Board (15 Dec 2026, Lars): everything you bought, to use any time, also when the shop doesn't sell it right now. */
+const vAes=()=>`<div class="shelves">${Object.keys(COSK).map(k=>shelf(k,COS.filter(c=>c.k===k&&cosOwn(c.id)),tx('None yet. Buy them in the shop.'),1)).join('')}</div>`;
 function vShop(){
-  const tab=S.shopTab==='coins'?'coins':'cosmetic',p=S.prof;
-  const tabs=`<div class="seg">${[['cosmetic','Cosmetics'],['coins','Coins and Pro']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="shopTab" data-v="${k}">${tx(n)}</button>`).join('')}</div>`;
-  const card=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
-  const tag=(t,cls='')=>`<span class="tagd ${cls}">${t}</span>`;
+  const tab=S.shopTab==='coins'?'coins':'cosmetic',p=S.prof;SHOP_SLOT=rotSlot();
+  const tabs=`<div class="seg shseg">${[['cosmetic','For sale'],['coins','Coins and Pro']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="shopTab" data-v="${k}">${tx(n)}</button>`).join('')}</div>`;
+  const card=shopItem;
   let body='';
-  if(tab==='cosmetic')body=Object.keys(COSK).map(k=>`<h3>${tx(COSK[k])}</h3>${k==='skin'?`<p class="shint">${tx('Tap a picture to see all the pieces.')}</p>`:k==='theme'?`<p class="shint">${S.thTry?esc(tx('Trying {n}. Leave the shop to go back.',{n:tx(COS.find(x=>x.id===S.thTry).n)})):tx('Tap a picture to try the theme.')}</p>`:''}<div class="shop">${COS.filter(c=>c.k===k).map(c=>{const own=cosOwn(c.id),inUse=k!=='emote'&&p.cos[k]===c.id;
-    const pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
-    if(k==='theme')return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thTry" data-v="${c.id}" aria-label="${tx('Try this theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
-    return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:card(pic,esc(tx(c.n)),cosBtn(c))}).join('')}</div>`).join('');
-  if(tab==='coins')body=`<div class="shop">${[500,1200,3000,7500].map(n=>card(COIN.replace('class="coin"','class="coin" style="width:60%;height:60%"'),fmt(n),`<button class="pbtn" disabled>${tx('Soon')}</button>`)).join('')}</div>
-<div class="panel"><h3>Pro</h3><p>${tx('Game analysis: see your best moves and your mistakes after every game.')}</p><button class="btn" disabled>${tx('Coming with the app')}</button></div>`;
-  return `<div class="inner"><h2>${tx('Shop')}</h2>${tabs}${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}${body}</div>`}
+  if(tab==='cosmetic')body=`<div class="rotbar">${CLOCK_IC}<span>${tx('New items in')} <b id="shopCd">${rotLeft()}</b></span><small>${tx('Every 4 hours the shop picks 4 new items in each group. Use what you bought in Board > Aesthetics.')}</small></div>
+<div class="shelves">${Object.keys(COSK).map(k=>shelf(k,shopPick(k),tx('Nothing for sale right now.'))).join('')}</div>`;
+  if(tab==='coins')body=`<div class="shelves"><section class="panel shelf"><h3>${tx('Coins')}</h3><div class="shop">${[500,1200,3000,7500].map(n=>card(COIN.replace('class="coin"','class="coin" style="width:60%;height:60%"'),fmt(n),`<button class="pbtn" disabled>${tx('Soon')}</button>`)).join('')}</div></section>
+<section class="panel shelf"><h3>Pro</h3><p>${tx('Game analysis: see your best moves and your mistakes after every game.')}</p><button class="btn" disabled>${tx('Coming with the app')}</button></section></div>`;
+  return `<div class="inner shopw"><h2>${tx('Shop')}</h2>${tabs}${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}${body}</div>`}
 
 function emptyArt(kind){
   if(kind==='tour')return `<svg viewBox="0 0 260 150"><g fill="none" stroke="#62303b" stroke-width="4"><path d="M20 20h40v30H20M20 100h40v30H20M60 35h30v80H60M90 75h30"/><path d="M240 20h-40v30h40M240 100h-40v30h40M200 35h-30v80h30M170 75h-30"/></g><path d="M110 50h40v12a20 20 0 0 1-40 0z" fill="#f6bd3c" stroke="#a8620d" stroke-width="3"/><path d="M110 54h-10a10 10 0 0 0 10 14M150 54h10a10 10 0 0 1-10 14" stroke="#f6bd3c" stroke-width="4" fill="none"/><rect x="122" y="82" width="16" height="10" fill="#c97a12"/><rect x="112" y="92" width="36" height="9" rx="2" fill="#f6bd3c"/></svg>`;
   return `<svg viewBox="0 0 260 150"><circle cx="90" cy="60" r="26" fill="#efd6a6"/><path d="M44 140a46 46 0 0 1 92 0z" fill="#efd6a6"/><circle cx="175" cy="66" r="22" fill="#b5774a"/><path d="M136 140a40 40 0 0 1 80 0z" fill="#b5774a"/><circle cx="218" cy="34" r="16" fill="#3fbf5a"/><path d="M218 26v16M210 34h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`}
 const vTour=()=>`<div class="empty">${emptyArt('tour')}<h2>${tx('Tournaments')}</h2><button class="btn" disabled>${tx('No tournaments yet')}</button></div>`;
 
+const deckSeg=()=>{const aes=S.deckTab==='aes';return `<div class="seg botseg bmseg" role="group" aria-label="${tx('Boards for')}">${[['normal','Normal & Competitive'],['mayhem','Mayhem']].map(([k,n])=>{const on=!aes&&bm()===k;return `<button class="${on?'on':''}" data-a="bmode" data-v="${k}" aria-pressed="${on}">${tx(n)}</button>`}).join('')}<button class="${aes?'on':''}" data-a="deckTab" data-v="aes" aria-pressed="${aes}">${tx('Aesthetics')}</button></div>`};
 function vDeck(){
+  if(S.deckTab==='aes')return `<div class="inner shopw"><h2>${tx('Board building')}</h2>${deckSeg()}<p class="mute" style="margin:0 0 6px">${tx('Everything you bought. Tap Use to put it on.')}</p>${vAes()}</div>`;
   const st=cur(),e=errs(st),u=cost(st),ac=st.abil.reduce((a,k)=>a+abCost(k),0),at=(rk,f)=>st.pieces.find(q=>q.rk===rk&&q.f===f),sp=S.esel&&at(...S.esel),inBattle=deckOf(bm()),inUse=inBattle.id===st.id,BUDGET=rulesOf(st).b;
   const cell=(r,c)=>{const rk=7-r,p=at(rk,c),sel=S.esel&&S.esel[0]===rk&&S.esel[1]===c;let k=sel?' sel':'';
     if(!S.esel&&!p&&rk===1&&PC[S.brush].v>2)k+=' off';
     if(sp&&!sel&&!(rk===1&&PC[sp.t].v>2)&&!(p&&S.esel[0]===1&&PC[p.t].v>2))k+=p?' tgt':' ok';
     return{p:p&&{t:p.t,s:0},k}};
   return `<div class="inner lay"><div class="bcol ed"><h2>${tx('Board building')}</h2>
-<div class="seg botseg bmseg" role="group" aria-label="${tx('Boards for')}">${[['normal','Normal & Competitive'],['mayhem','Mayhem']].map(([k,n])=>`<button class="${bm()===k?'on':''}" data-a="bmode" data-v="${k}" aria-pressed="${bm()===k}">${tx(n)}</button>`).join('')}</div>
+${deckSeg()}
 <p class="mute" style="margin:0 0 6px">${bm()==='mayhem'?tx('Mayhem boards: {b} points, up to two overpowered pieces, the dragon allowed.',{b:55}):tx('Normal and Competitive boards: {b} points, one overpowered piece.',{b:42})}</p>
 <div>${tx('{u} of {b} points',{u:`<b>${u}</b>`,b:BUDGET})} <span class="mute">${tx('({p} in pieces, {a} in abilities)',{p:u-ac,a:ac})}</span></div>
 <div class="meter"><i style="width:${Math.min(100,(u-ac)/BUDGET*100)}%"></i><i class="a" style="width:${ac/BUDGET*100}%"></i></div>
@@ -2912,7 +2952,8 @@ function act(a,d){
     case'botCol':{p.bcol=['w','b','r'].includes(d.v)?d.v:'w';saveProf();break}
     case'botMode':{p.gm=d.v==='mayhem'?'mayhem':'normal';saveProf();syncRules();S.bm=null;break}
     case'cycleMode':{const i=GMODES.findIndex(m=>m[0]===p.gm);p.gm=GMODES[(i+1)%GMODES.length][0];saveProf();syncRules();S.bm=null;break}
-    case'bmode':S.bm=d.v==='mayhem'?'mayhem':'normal';S.eid=deckOf(S.bm).id;S.esel=null;S.del=false;S.msg='';break;
+    case'deckTab':S.deckTab='aes';S.esel=null;break;
+    case'bmode':S.deckTab=null;S.bm=d.v==='mayhem'?'mayhem':'normal';S.eid=deckOf(S.bm).id;S.esel=null;S.del=false;S.msg='';break;
     case'local':p.mode='2p';saveProf();act('duel',{});break;
     case'brush':S.brush=d.t;S.esel=null;break;
     case'abil':{if(!ownsAb(d.k)&&!st.abil.includes(d.k))return;const i=st.abil.indexOf(d.k);if(i>=0)st.abil.splice(i,1);else if(cost(st)+abCost(d.k)>rulesOf(st).b)S.msg=tx('Not enough points left for {a}.',{a:abN(d.k)});else st.abil.push(d.k);persist();break}
