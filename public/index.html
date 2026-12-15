@@ -445,6 +445,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .aor{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.6);margin:6px 0}.aor:before,.aor:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.25)}
 .aul{font-weight:600;font-size:14px;margin-top:4px}
 .aum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.aulg{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.75);text-align:center;margin:12px 0 0}.aulg a,.legl a{color:inherit;text-decoration:underline}
+.legl{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;margin:6px 0}
 .lnk{background:none;border:0;color:#ffe08a;font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
 .aumsg{text-align:center;margin:6px 0 0;font-weight:600}
 .set.dang span{color:#ffb3b3}
@@ -1388,7 +1390,7 @@ function guessFlag(){
 function flagList(){const q=(S.fq||'').trim().toLowerCase(),p=S.prof;
   const L=CCS.map(c=>[c,cName(c)]).filter(x=>!q||x[1].toLowerCase().includes(q)||x[0].toLowerCase()===q).sort((a,b)=>a[1].localeCompare(b[1]));
   const I=IDS.filter(c=>!q||cName(c).toLowerCase().includes(q)),bt=([c,n])=>`<button class="${p.flag===c?'on':''}" data-a="setFlag" data-v="${c}">${flagH(c)}<span>${esc(n)}</span></button>`;
-  return `${q?'':`<button class="${!p.flag?'on':''}" data-a="setFlag" data-v="">${tx('No flag')}</button>`}${I.length?`<p class="fh">${tx('Pride flags')}</p>${I.map(c=>bt([c,cName(c)])).join('')}`:''}${L.length&&I.length?`<p class="fh">${tx('Countries')}</p>`:''}${L.map(([c,n])=>`<button class="${p.flag===c?'on':''}" data-a="setFlag" data-v="${c}">${flagH(c)}<span>${esc(n)}</span></button>`).join('')}${L.length||I.length?'':`<p class="mute">${tx('Nothing found.')}</p>`}`}
+  return `${q?'':`<button class="${!p.flag?'on':''}" data-a="setFlag" data-v="">${tx('No flag')}</button>`}${I.length?`<p class="fh">${tx('Pride flags')}</p><p class="fh" style="font-weight:400">${tx('Other players can see your flag. Choose one only if you are happy to share it.')}</p>${I.map(c=>bt([c,cName(c)])).join('')}`:''}${L.length&&I.length?`<p class="fh">${tx('Countries')}</p>`:''}${L.map(([c,n])=>`<button class="${p.flag===c?'on':''}" data-a="setFlag" data-v="${c}">${flagH(c)}<span>${esc(n)}</span></button>`).join('')}${L.length||I.length?'':`<p class="mute">${tx('Nothing found.')}</p>`}`}
 /* Turn the chosen picture into a small square WebP (or JPEG) and show it for a yes/no. */
 async function photoPrep(f){S.phMsg='';
   if(!NET.user){S.phMsg=tx('Sign in to use your own photo.');render();return}
@@ -2558,7 +2560,7 @@ ${vLevel()}`;
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
-<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a></p>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
+<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a></p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
@@ -3204,6 +3206,8 @@ async function netPushArt(prefix,A){if(!NET.admin)return;
   const gone=(data||[]).map(r=>r.key).filter(k=>!keep.includes(k));if(gone.length)await NET.sb.from('art').delete().in('key',gone)}
 
 /* Sign-in screen */
+/* Legal pages (privacy.html, terms.html, legal.html) open in a new tab, in the game's language. */
+const legA=(f,n)=>`<a href="${f}.html?lang=${LANG==='es'?'es':'en'}" target="_blank" rel="noopener">${tx(n)}</a>`;
 function vAuth(){const a=S.au||{mode:'in'},m=a.mode,dis=a.busy?' disabled':'';
   const G='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.7-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.9z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>';
   const AP='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.7 2.1-3.8a4.6 4.6 0 0 0-3.6-2c-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.8a4.9 4.9 0 0 0-4.1 2.5c-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8 2.2-1.2 3-2.5a10 10 0 0 0 1.4-2.8 4.3 4.3 0 0 1-2.5-4.1zM14 5.2a4.3 4.3 0 0 0 1-3.2 4.5 4.5 0 0 0-2.9 1.5 4.1 4.1 0 0 0-1 3.1A3.7 3.7 0 0 0 14 5.2z"/></svg>';
@@ -3215,7 +3219,8 @@ ${SB_LOGIN.length?`<div class="aor"><span>${tx('or')}</span></div>`:''}
 <label class="aul" for="aem">${tx('Email')}</label><input class="inp" id="aem" type="email" autocomplete="email" value="${esc(a.email||'')}">
 <label class="aul" for="apw">${tx('Password')}</label><input class="inp" id="apw" type="password" autocomplete="${m==='up'?'new-password':'current-password'}" value="${esc(a.pw||'')}">
 <button class="btn pri wide"${dis} data-a="auEmail">${m==='up'?tx('Create account'):tx('Sign in')}</button>
-<div class="aum">${m==='up'?`<button class="lnk" data-a="auMode" data-v="in">${tx('I already have an account')}</button>`:`<button class="lnk" data-a="auMode" data-v="up">${tx('Create an account')}</button><button class="lnk" data-a="auMode" data-v="reset">${tx('Forgot password?')}</button>`}</div>`;
+<div class="aum">${m==='up'?`<button class="lnk" data-a="auMode" data-v="in">${tx('I already have an account')}</button>`:`<button class="lnk" data-a="auMode" data-v="up">${tx('Create an account')}</button><button class="lnk" data-a="auMode" data-v="reset">${tx('Forgot password?')}</button>`}</div>
+<p class="aulg">${tx('By continuing, you confirm you are 14 or older and agree to the {t} and the {p}.',{t:legA('terms','Terms of use'),p:legA('privacy','Privacy policy')})}</p>`;
   if(a.down)body=`${a.msg===tx(BLOCKED_MSG)?`<p class="mute center">${tx(BLOCKED_SUB)}</p>`:''}<button class="btn pri wide" data-a="auRetry">${tx('Try again')}</button><button class="btn wide" data-a="netOffline">${tx('Play offline')}</button>`;
   return `<div class="auth"><div class="auc"><h1 class="aut"><img src="kingbreak-wide.svg" alt="Kingbreak" width="320" height="100"></h1>${a.msg?`<p class="aumsg${a.down?' down':''}" role="status">${esc(a.msg)}</p>`:''}${body}</div></div>`}
 
