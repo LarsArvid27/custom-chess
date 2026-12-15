@@ -2440,9 +2440,12 @@ ${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${board({rows:ord(s),cols:ord(s),c
 <div class="side"><div class="panel"><h2>${tx('{p} ({c}): arrange your army',{p:who(s),c:nmC(s)})}</h2><div class="row"><button class="btn" data-a="resetPl">${tx('Reset')}</button><button class="btn" data-a="leave">${tx('Leave')}</button></div></div>
 <div class="panel"><h3>${tx('{p} brought',{p:who(s^1)})}</h3>${chips(o,s^1)}<p class="mute">${ptsTx(cost(o))}</p></div></div></div>`}
 const vCover=()=>`<div class="panel center"><h2>${tx('Pass the device to {p}',{p:who(1)})}</h2><button class="btn pri" data-a="coverGo">${tx("I'm {p}: start placing",{p:who(1)})}</button></div>`;
+/* Online, the server sends back our own move as a new copy of the same position: that copy replaces the last step instead of adding a "Pass". */
+const posKey=e=>JSON.stringify([e.board,e.turn,e.lastMove||null,e.abilities,e.result||null,!!e.passed]);
+const samePos=(a,b)=>!!a&&!!b&&posKey(a)===posKey(b);
 function vGame(){
   if(S.lastG!==S.G){S.prevG=S.dg&&S.lastG&&S.lastG.over?S.lastG:null;S.lastG=S.G}
-  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else if(S.G.hist[S.G.hist.length-1]!==S.G.e)S.G.hist.push(S.G.e);
+  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const H=S.G.hist,k=H.length-1;if(H[k]!==S.G.e){if(samePos(H[k],S.G.e))H[k]=S.G.e;else H.push(S.G.e)}}
   const G=S.G,e=G.e,bot=vs(),me=e.turn,hum=human(me),flip=S.flip,fzs=new Set([...CCE.frozenIds(e,0),...CCE.frozenIds(e,1)]),chk=!G.over&&CCE.isInCheck(e,me);
   const tg=new Set(),show=S.prof.hints||S.ab,mv=new Map(),K8=q=>q.r*8+q.c;
   if(show)for(const m of G.mv)mv.set(m.to.r*8+m.to.c,m);
