@@ -2812,7 +2812,7 @@ function render(){
   if(tab){$('#top').innerHTML=vTop();$('#nav').innerHTML=vNav()}
   $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait,chw:vChWait}[S.scr]||vHome)()+(S.sheet&&S.scr!=='auth'?vSheet():'');
   if(S.scr==='place')updTimer();
-  if(S.scr==='game'){fxAfterRender();histScroll()}else S.fx=null}
+  if(S.scr==='game'){fxAfterRender();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
 
 /* ===== Placement and timer ===== */
 const fromArmy=s=>S.armies[s].pieces.map(p=>({t:p.t,r:p.rk?frontRow(s):backRow(s),c:p.f}));
@@ -2959,29 +2959,31 @@ function fxPlan(a,b){const A=new Map(),B=new Map(),out={mv:[],gone:[],born:[]};
   return out.mv.length+out.gone.length+out.born.length?out:null}
 const fxSq=(r,c)=>document.querySelector(`[data-board] .sq[data-r="${r}"][data-c="${c}"]`);
 function fxAnim(el,kf,o,t){const a=el.animate(kf,{fill:'backwards',...o});if(t>0)a.currentTime=Math.min(t,(o.delay||0)+o.duration);return a}
-function fxRing(sq,t,d){const s=document.createElement('i');s.className='fxr';sq.appendChild(s);
-  fxAnim(s,[{transform:'scale(.35)',opacity:0},{transform:'scale(.45)',opacity:.95,offset:.1},{transform:'scale(1.15)',opacity:0}],{duration:190,delay:d,easing:'ease-out'},t).onfinish=()=>s.remove()}
+function fxRing(sq,t,d,k=1){const s=document.createElement('i');s.className='fxr';sq.appendChild(s);
+  fxAnim(s,[{transform:'scale(.35)',opacity:0},{transform:'scale(.45)',opacity:.95,offset:.1},{transform:'scale(1.15)',opacity:0}],{duration:190*k,delay:d,easing:'ease-out'},t).onfinish=()=>s.remove()}
 function runFx(f,t=0){
-  if(!f||t>=FX_ALL||!document.querySelector('[data-board]')||!Element.prototype.animate)return;
+  if(!f||t>=FX_ALL*(f.sp||1)||!document.querySelector('[data-board]')||!Element.prototype.animate)return;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
-  const P=f.plan,land=P.mv.length?FX_MS*.8:0;
+  const P=f.plan,k=f.sp||1,land=P.mv.length?FX_MS*.8*k:0;
   for(const m of P.mv){const fs=fxSq(...m.from),ts=fxSq(...m.to),pc=ts&&ts.querySelector('.pc');if(!fs||!pc)continue;
     const dragged=f.drag&&f.drag[0]===m.from[0]&&f.drag[1]===m.from[1];
     ts.style.zIndex=6;const done=()=>{ts.style.zIndex=''};
-    if(dragged)fxAnim(pc,[{transform:'scale(1.14)'},{transform:'scale(.94,1.06)',offset:.55},{transform:'none'}],{duration:100,easing:'ease-out'},t).onfinish=done;
+    if(dragged)fxAnim(pc,[{transform:'scale(1.14)'},{transform:'scale(.94,1.06)',offset:.55},{transform:'none'}],{duration:100*k,easing:'ease-out'},t).onfinish=done;
     else{const A=fs.getBoundingClientRect(),B=ts.getBoundingClientRect(),dx=A.left-B.left,dy=A.top-B.top;
       fxAnim(pc,[{transform:`translate(${dx}px,${dy}px)`,easing:'cubic-bezier(.35,.1,.3,1)'},{transform:`translate(${dx*.45}px,${dy*.45}px) scale(1.18)`,offset:.5,easing:'cubic-bezier(.4,0,.6,1)'},
-        {transform:'scale(1.06,.9)',offset:.85},{transform:'none'}],{duration:FX_MS},t).onfinish=done}
-    fxRing(ts,t,dragged?0:land)}
+        {transform:'scale(1.06,.9)',offset:.85},{transform:'none'}],{duration:FX_MS*k},t).onfinish=done}
+    fxRing(ts,t,dragged?0:land,k)}
   for(const x of P.gone){const sq=fxSq(x.r,x.c);if(!sq)continue;
     const g=document.createElement('div');g.className='fxc';g.innerHTML=pz(x.p.t,x.p.s);sq.insertBefore(g,sq.querySelector('.pc'));
-    fxAnim(g,[{transform:'none',opacity:1},{transform:'scale(1.35) rotate(12deg)',opacity:0}],{duration:160,delay:land,easing:'ease-out'},t).onfinish=()=>g.remove();
+    fxAnim(g,[{transform:'none',opacity:1},{transform:'scale(1.35) rotate(12deg)',opacity:0}],{duration:160*k,delay:land,easing:'ease-out'},t).onfinish=()=>g.remove();
     for(let k=0;k<6;k++){const d=document.createElement('i');d.className='fxd';sq.appendChild(d);const an=k*Math.PI/3+.5,R=55;
-      fxAnim(d,[{transform:'translate(-50%,-50%) scale(1)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.05},{transform:`translate(calc(-50% + ${Math.cos(an)*R}%),calc(-50% + ${Math.sin(an)*R}%)) scale(.3)`,opacity:0}],{duration:190,delay:land,easing:'ease-out'},t).onfinish=()=>d.remove()}}
+      fxAnim(d,[{transform:'translate(-50%,-50%) scale(1)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.05},{transform:`translate(calc(-50% + ${Math.cos(an)*R}%),calc(-50% + ${Math.sin(an)*R}%)) scale(.3)`,opacity:0}],{duration:190*k,delay:land,easing:'ease-out'},t).onfinish=()=>d.remove()}}
   for(const x of P.born){const sq=fxSq(x.r,x.c),pc=sq&&sq.querySelector('.pc');if(!pc)continue;
-    fxAnim(pc,[{transform:'scale(0)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.6},{transform:'none'}],{duration:160,easing:'ease-out'},t);fxRing(sq,t,60)}}
+    fxAnim(pc,[{transform:'scale(0)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.6},{transform:'none'}],{duration:160*k,easing:'ease-out'},t);fxRing(sq,t,60*k,k)}}
 /* Called after each draw of the game screen: starts a new animation, or carries on one that a redraw interrupted. */
-function fxAfterRender(){const f=S.fx;if(!f)return;const t=Date.now()-f.at;if(t>=FX_ALL){S.fx=null;return}runFx(f,t)}
+function fxAfterRender(){const f=S.fx;if(!f)return;const t=Date.now()-f.at;if(t>=FX_ALL*(f.sp||1)){S.fx=null;return}runFx(f,t)}
+/* Analysis plays the same animation 1.5 times faster (Lars). */
+const ANA_SP=1/1.5;function anaFx(a,b){const plan=a&&b&&fxPlan(a,b);S.fx=plan?{plan,at:Date.now(),sp:ANA_SP}:null}
 
 /* ===== Bot: searches with the fast in-page move generator, plays through the engine ===== */
 /*@shared*/
@@ -3222,10 +3224,10 @@ function act(a,d){
     case'ana':{const L=anaGames(),G=L[+d.v||0];if(!G)break;if(isPro()||G.anaFree){anaStart(G);break}anaFree(L,G);return}
     case'anaG':anaStart(anaGames()[+d.v||0]);break;
     case'hv':histGo(d.v);break;
-    case'anaGo':{const G=S.anaG;if(!G||!G.ana)break;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));G.ana.ex=null;break}
+    case'anaGo':{const G=S.anaG;if(!G||!G.ana)break;const o=G.ana.ex&&G.ana.ex.show?-1:G.ana.i;G.ana.i=Math.max(0,Math.min(G.hist.length-1,+d.v||0));G.ana.ex=null;S.fx=null;if(G.ana.i===o+1)anaFx(G.hist[o],G.hist[G.ana.i]);break}
     case'explain':{const G=S.anaG;if(G&&G.ana&&G.ana.i>0)anaExplain(G,G.ana.i);return}
-    case'exLine':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex;if(X){X.show=d.v||null;X.k=d.v?1:0}break}
-    case'exK':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex,L=X&&X.lines&&X.lines[X.show];if(L)X.k=Math.max(0,Math.min(L.length-1,+d.v||0));break}
+    case'exLine':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex;S.fx=null;if(X){X.show=d.v||null;X.k=d.v?1:0;const L=X.show&&X.lines&&X.lines[X.show];if(L)anaFx(L[0],L[1])}break}
+    case'exK':{const X=S.anaG&&S.anaG.ana&&S.anaG.ana.ex,L=X&&X.lines&&X.lines[X.show];S.fx=null;if(L){const o=X.k;X.k=Math.max(0,Math.min(L.length-1,+d.v||0));if(X.k===o+1)anaFx(L[o],L[X.k])}break}
     case'anaBack':S.scr=S.G?'game':'home';break;
     case'botPlay':p.bot=d.id;p.mode='bot';saveProf();S.sheet=null;act('duel',{});break;
     case'chat':S.chatOpen=!S.chatOpen;break;
