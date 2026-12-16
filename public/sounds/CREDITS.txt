@@ -4,7 +4,7 @@ License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zer
 Free to use in personal, educational and commercial projects. Credit is not required, but thank you, Kenney!
 Changes: made mono, silence at the start cut, shortened to 0.28 s with a fade, volume evened out, saved as MP3.
 
-ui-click-*.mp3, ui-tick-*.mp3, ui-switch-*.mp3
-From "UI Audio" by Kenney (www.kenney.nl), files click1-5 and switch7.
+ui-bong-0.mp3
+From "Interface Sounds" by Kenney (www.kenney.nl), file bong_001.
 License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
 Changes: made mono, silence at the start cut, volume evened out, saved as MP3.
