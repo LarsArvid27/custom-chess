@@ -2829,7 +2829,7 @@ ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
-<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a></p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
+<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
@@ -2988,9 +2988,9 @@ function tapPlay(r,c,start){
 /* Sounds, made in the browser (no audio files). A piece hitting the board is a very short burst of noise shaped
    like wood (filtered to the middle and low tones) plus a quick low "thump" for weight. No long ringing tones and
    no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
-const SND_LEN={start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
-const SND_PEAK={move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
-const SND_OPT={move:'a',start:'a'};
+const SND_LEN={checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
+const SND_PEAK={checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
+const SND_OPT={move:'medium',start:'a'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
   const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.3)));
@@ -3002,7 +3002,7 @@ function sndMake(k,sr,vr){
   /* a short low thump with the pitch falling a little (gives weight) */
   const thump=(t0,f,d,amp)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr)),q=Math.exp(-1/(d*sr)),na=Math.ceil(sr*.0008);let ph=0,e=amp;
     for(let i=0;i<n;i++){const fr=f*pv*(1+.35*Math.exp(-i/(sr*.006)));ph+=2*Math.PI*fr/sr;b[s0+i]+=e*Math.sin(ph)*(i<na?i/na:1);e*=q}};
-  /* a piece set down on the board. Three styles to choose from: a solid, b softer and darker, c crisper */
+  /* a piece set down on the board (only used until the real wood recordings have loaded) */
   const hit=(t0,amp,p=1,hard=0)=>{const o=SND_OPT.move;
     if(o==='b'){thump(t0,110*p,.014,amp*.9);band(t0,520*p,1.1,.007,amp*.9);band(t0,1100*p,1.3,.004,amp*.45);band(t0,2600*p,1.5,.0015,amp*(.15+hard*.3))}
     else if(o==='c'){thump(t0,150*p,.008,amp*.55);band(t0,900*p,1.4,.005,amp*.8);band(t0,1900*p,1.6,.003,amp*.7);band(t0,3800*p,1.8,.0012,amp*(.35+hard*.3))}
@@ -3020,6 +3020,8 @@ function sndMake(k,sr,vr){
     case'moveOpp':hit(0,.95,.88);break;
     case'capture':knock(0,.8);hit(.012,1.1,.95,1);break;
     case'castle':hit(0,.9,1.04);hit(.1,1,.94);break;
+    case'checkX':bell(0,1397,.3,.15);bell(0,2093,.1,.1);break;
+    case'promoteX':note(.04,1047,.35,.2);note(.11,1319,.35,.2);note(.18,1568,.4,.35);break;
     case'check':hit(0,1,1,.6);bell(.04,1397,.3,.15);bell(.04,2093,.1,.1);break;
     case'promote':hit(0,1);note(.08,1047,.35,.2);note(.15,1319,.35,.2);note(.22,1568,.4,.35);break;
     case'start':{const o=SND_OPT.start;
@@ -3039,13 +3041,34 @@ function sndMake(k,sr,vr){
   return b}
 const SND_VAR=['move','moveOpp','capture','castle'];
 let AC=null;const SND={};
+/* Real wood sounds: recordings of wood being knocked, from Kenney's "Impact Sounds" pack (CC0, free to use, kenney.nl),
+   in public/sounds (5 versions each of light, medium and heavy). They load after the first tap; until then (or if they
+   can't load) the made-in-code sounds above are used. Jingles, bells and ticks are always made in code. */
+const WOOD=['light','medium','heavy'],WBUF={};let woodLoading=false;
+function woodLoad(){if(woodLoading||!AC)return;woodLoading=true;
+  for(const t of WOOD)for(let i=0;i<5;i++)fetch('sounds/wood-'+t+'-'+i+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject())
+    .then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(b=>{(WBUF[t]=WBUF[t]||[]).push(b)}).catch(()=>{})}
+function woodHit(t,when=0,rate=1,vol=1){const L=WBUF[t],s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.floor(Math.random()*L.length)];
+  s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=vol;s.connect(g).connect(AC.destination);s.start(AC.currentTime+when)}
+function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const M=WOOD.includes(SND_OPT.move)?SND_OPT.move:'medium';
+  switch(k){
+    case'move':woodHit(M);return true;
+    case'moveOpp':woodHit(M,0,.9,.9);return true;
+    case'capture':woodHit('heavy',0,1,1);woodHit('light',0,1.25,.45);return true;
+    case'castle':woodHit(M);woodHit(M,.1,.94);return true;
+    case'check':woodHit(M==='light'?'medium':'heavy');extra('checkX');return true;
+    case'promote':woodHit(M);extra('promoteX');return true;
+    case'start':if(SND_OPT.start==='a'){woodHit('medium',0,.95);woodHit('medium',.14,1.08);return true}
+      if(SND_OPT.start==='d'){[0,.07,.16,.24].forEach((t,i)=>woodHit('light',t,1+(i%2?.05:-.04),.75+i*.08));return true}return false}
+  return false}
 function sfx(k){
   if(!S.prof.sound)return;
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
-    const src=AC.createBufferSource();src.buffer=sndBuf(k,SND_VAR.includes(k)?Math.floor(Math.random()*4):1);src.connect(AC.destination);src.start()}catch(err){}}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();woodLoad();
+    const one=x=>{const src=AC.createBufferSource();src.buffer=sndBuf(x,SND_VAR.includes(x)?Math.floor(Math.random()*4):1);src.connect(AC.destination);src.start()};
+    if(!woodPlay(k,one))one(k)}catch(err){}}
 function sndBuf(k,v){const id=k+v;if(!SND[id]){const d=sndMake(k,AC.sampleRate,v);const b=AC.createBuffer(1,d.length,AC.sampleRate);b.getChannelData(0).set(d);SND[id]=b}return SND[id]}
-/* Build all sounds a few at a time in the background, so the first move doesn't wait for its sound. */
-function sndWarm(){const L=[];for(const k of Object.keys(SND_PEAK))for(const v of SND_VAR.includes(k)?[0,1,2,3]:[1])L.push([k,v]);
+/* Load the wood recordings and build the other sounds a few at a time in the background, so the first move doesn't wait. */
+function sndWarm(){woodLoad();const L=[];for(const k of Object.keys(SND_PEAK))for(const v of SND_VAR.includes(k)?[0,1,2,3]:[1])L.push([k,v]);
   const step=()=>{if(!AC||!L.length)return;try{sndBuf(...L.shift())}catch(err){return}setTimeout(step,25)};step()}
 /* Which sound a chess move makes: check, then promotion, capture, castling, else a normal move (a bit lower for the other side). */
 const mvSnd=(st,m,vic,opp)=>CCE.isInCheck(st,st.turn)?'check':m.promotion?'promote':vic||st.event?'capture':m.kind==='castle'?'castle':opp?'moveOpp':'move';
