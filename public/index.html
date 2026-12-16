@@ -421,6 +421,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .stats div{background:var(--card2);border-radius:10px;padding:8px;text-align:center}.stats b{display:block;font:800 22px Rubik,var(--xf),sans-serif}.stats small{color:var(--mute);font-size:13px}
 .inst{margin:0 0 12px;padding-left:22px}.inst li{margin:0 0 8px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set.vol input{flex:1;max-width:220px;accent-color:#3fbf5a}.set.vol b{min-width:42px;text-align:right;font-size:14px}.set.vol.off{opacity:.45}
 .sw{width:54px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
 .sw[aria-pressed=true]{background:#3fbf5a}.sw[aria-pressed=true]::after{transform:translateX(22px)}
@@ -2826,7 +2827,7 @@ ${vLevel()}`;
   if(S.sheet==='settings')h=`<h2>${tx('Settings')}</h2>
 ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span><button class="btn pri" data-a="install">${tx('Install')}</button></div>`}
 <div class="set"><span>${tx('Language')}</span><button class="btn" data-a="sheet" data-v="lang" aria-label="${tx('Language')}">${(LANGS.find(L=>L[0]===LANG)||LANGS[0])[1]}</button></div>
-${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
+${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>${k==='sound'?`<div class="set vol${on?'':' off'}"><span>${tx('Volume')}</span><input type="range" id="svol" min="0" max="100" step="5" value="${p.vol==null?100:p.vol}" aria-label="${tx('Volume')}"${on?'':' disabled'}><b id="svolN">${p.vol==null?100:p.vol}%</b></div>`:''}`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
 <div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
@@ -3040,7 +3041,11 @@ function sndMake(k,sr,vr){
   for(let i=0;i<b.length;i++)b[i]*=g*(i>b.length-fd?(b.length-i)/fd:1);
   return b}
 const SND_VAR=['move','moveOpp','capture','castle'];
-let AC=null;const SND={};
+let AC=null,VOL=null;const SND={};
+/* Volume: every sound goes through one gain node set by the Settings slider (0-100, default 100).
+   The slider is squared so its lower half still feels like a smooth step down. */
+const volOf=()=>{const v=S.prof.vol==null?100:+S.prof.vol;return Math.pow(Math.max(0,Math.min(100,v))/100,2)};
+function sndOut(){if(!VOL){VOL=AC.createGain();VOL.connect(AC.destination)}VOL.gain.value=volOf();return VOL}
 /* Real wood sounds: recordings of wood being knocked, from Kenney's "Impact Sounds" pack (CC0, free to use, kenney.nl),
    in public/sounds (5 versions each of light, medium and heavy). They load after the first tap; until then (or if they
    can't load) the made-in-code sounds above are used. Jingles, bells and ticks are always made in code. */
@@ -3054,7 +3059,7 @@ const WSTY={a:{t:'light',r:1.25,hp:350},b:{t:'light',r:1.5,hp:550},c:{t:'medium'
 function woodHit(t,when=0,rate=1,vol=1,hp=0){const L=WBUF[t];if(!L||!L.length)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.floor(Math.random()*L.length)];
   s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=vol;let n=s;
   if(hp){const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;f.Q.value=.7;n=n.connect(f)}
-  n.connect(g).connect(AC.destination);s.start(AC.currentTime+when)}
+  n.connect(g).connect(sndOut());s.start(AC.currentTime+when)}
 function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const W=WSTY[SND_OPT.move]||WSTY.b,M=W.t,r=W.r,h=W.hp,v=1+h/1500;
   switch(k){
     case'move':woodHit(M,0,r,v,h);return true;
@@ -3069,7 +3074,7 @@ function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return fal
 function sfx(k){
   if(!S.prof.sound)return;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();woodLoad();
-    const one=x=>{const src=AC.createBufferSource();src.buffer=sndBuf(x,SND_VAR.includes(x)?Math.floor(Math.random()*4):1);src.connect(AC.destination);src.start()};
+    const one=x=>{const src=AC.createBufferSource();src.buffer=sndBuf(x,SND_VAR.includes(x)?Math.floor(Math.random()*4):1);src.connect(sndOut());src.start()};
     if(!woodPlay(k,one))one(k)}catch(err){}}
 function sndBuf(k,v){const id=k+v;if(!SND[id]){const d=sndMake(k,AC.sampleRate,v);const b=AC.createBuffer(1,d.length,AC.sampleRate);b.getChannelData(0).set(d);SND[id]=b}return SND[id]}
 /* Load the wood recordings and build the other sounds a few at a time in the background, so the first move doesn't wait. */
@@ -3079,9 +3084,11 @@ function sndWarm(){woodLoad();const L=[];for(const k of Object.keys(SND_PEAK))fo
    sheet sounds a little higher, closing a little lower; turning a switch off a little lower. Buttons that already make their own sound are skipped. */
 const UI_KIND={tab:'tab',shopTab:'tab',deckTab:'tab',bmode:'tab',sheet:'open',pview:'open',skinPrev:'open',help:'open',avatar:'open',close:'close',netBack:'close',anaBack:'close',toggle:'toggle'};
 const UI_SKIP=['promo','say','claim','hv','ready'];
+/* Menu sounds are played quieter than the game sounds (Lars: menu sound should be lower than the rest). */
+const UI_VOL=.25;
 function uiSnd(a,x){if(!S.prof.sound||!AC||UI_SKIP.includes(a))return;
   try{const k=UI_KIND[a]||'tap',r={open:1.12,close:.88,tab:1.05}[k]||1;
-    const v=k==='toggle'&&x.getAttribute('aria-pressed')==='true'?.88:r;woodHit('ui-bong',0,v,.55)}catch(err){}}
+    const v=k==='toggle'&&x.getAttribute('aria-pressed')==='true'?.88:r;woodHit('ui-bong',0,v,UI_VOL)}catch(err){}}
 /* Which sound a chess move makes: check, then promotion, capture, castling, else a normal move (a bit lower for the other side). */
 const mvSnd=(st,m,vic,opp)=>CCE.isInCheck(st,st.turn)?'check':m.promotion?'promote':vic||st.event?'capture':m.kind==='castle'?'castle':opp?'moveOpp':'move';
 /* ===== Move animation =====
@@ -3460,7 +3467,10 @@ document.addEventListener('input',e=>{
   if(e.target.id==='sname'){cur().name=e.target.value.trim()||tx('Untitled');persist()}
   if(e.target.id==='frcode'){S.frCode=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(e.target.value!==S.frCode)e.target.value=S.frCode}
   if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
+  if(e.target.id==='svol'){S.prof.vol=+e.target.value;const n=$('#svolN');if(n)n.textContent=S.prof.vol+'%';if(VOL)VOL.gain.value=volOf();saveProf()}
   if(e.target.id==='pname'){S.prof.name=e.target.value.trim()||'Player';saveProf();$('#top').innerHTML=vTop()}});
+/* Letting go of the volume slider plays a move sound at the new volume. */
+document.addEventListener('change',e=>{if(e.target.id==='svol')sfx('move')});
 /* PC: arrow keys step through the moves (game history and analysis, also its lines); holding a key runs through them
    quickly without animation. Home and End jump to the start and the end. */
 function timeKey(e){const K={ArrowLeft:-1,ArrowRight:1,Home:-1e4,End:1e4}[e.key];
@@ -3588,13 +3598,13 @@ function netMerge(m,all){if(!m)return;const p=S.prof;
   if(m.flag!=null)p.flag=m.flag;
   Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
-  if(all&&m.settings)for(const k of['sound','coords','hints','photos','gm','bot','bcol','deck','deckM','lang'])if(k in m.settings)p[k]=m.settings[k];
+  if(all&&m.settings)for(const k of['sound','vol','coords','hints','photos','gm','bot','bcol','deck','deckM','lang'])if(k in m.settings)p[k]=m.settings[k];
   if(all&&m.settings&&m.settings.theme)p.cos.theme=m.settings.theme;if(!cosOwn(p.cos.theme||'velvet'))p.cos.theme='velvet';
   NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
 
 function netSaveProf(){if(!NET.user)return;NET.profAt=Date.now();later('prof',800,()=>{NET.profAt=Date.now();const p=S.prof;
-  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{lang:p.lang||'',sound:p.sound,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,bcol:p.bcol||'w',deck:p.deck,deckM:p.deckM||'',theme:p.cos.theme||'velvet'}}})
+  rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{lang:p.lang||'',sound:p.sound,vol:p.vol==null?100:p.vol,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,bcol:p.bcol||'w',deck:p.deck,deckM:p.deckM||'',theme:p.cos.theme||'velvet'}}})
     .then(m=>{const n=S.prof.name;netMerge(m);if($('#pname')&&document.activeElement===$('#pname'))S.prof.name=n;else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()})
     .catch(e=>{S.msg=netWhy(e);rpc('me').then(m=>{netMerge(m);render()}).catch(()=>{})})})}
 /* ===== Saved boards follow the account =====
