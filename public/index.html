@@ -3474,10 +3474,7 @@ async function netSignedIn(user){
     /* A language picked on the sign-in screen wins over the one saved on the account. */
     if(S.auLang){S.prof.lang=S.auLang;S.auLang=null;netSaveProf()}else if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);syncLang();
     if(m.flag==null){if(S.prof.flag==null)S.prof.flag=guessFlag();netSaveProf()}
-    const{data:bd}=await slow(NET.sb.from('boards').select('data').eq('user_id',user.id).maybeSingle());
-    if(bd&&Array.isArray(bd.data)&&bd.data.length){S.setups=bd.data;try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}}
-    else netSaveBoards(true);
-    if(fixModes())netSaveBoards(true);
+    await bdSync({first:true});
     if(S.scr==='auth'||S.scr==='studio'&&!NET.admin){S.scr='home';if(canClaim())S.sheet='daily'}
     if(location.hash==='#studio'&&NET.admin){S.scr='studio';S.sheet=null}
     render();netResume();frPoll();frLink()}
@@ -3493,11 +3490,80 @@ function netMerge(m,all){if(!m)return;const p=S.prof;
   NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
 
-function netSaveProf(){if(!NET.user)return;later('prof',800,()=>{const p=S.prof;
+function netSaveProf(){if(!NET.user)return;NET.profAt=Date.now();later('prof',800,()=>{NET.profAt=Date.now();const p=S.prof;
   rpc('update_profile',{p:{name:p.name,avatar:p.avatar,...(p.flag!=null?{flag:p.flag}:{}),equip:{board:p.cos.board,skin:p.cos.skin,border:p.cos.border},settings:{lang:p.lang||'',sound:p.sound,coords:p.coords,hints:p.hints,photos:p.photos!==false,gm:p.gm,bot:p.bot,bcol:p.bcol||'w',deck:p.deck,deckM:p.deckM||'',theme:p.cos.theme||'velvet'}}})
     .then(m=>{const n=S.prof.name;netMerge(m);if($('#pname')&&document.activeElement===$('#pname'))S.prof.name=n;else if(TABS.includes(S.scr))$('#top').innerHTML=vTop()})
     .catch(e=>{S.msg=netWhy(e);rpc('me').then(m=>{netMerge(m);render()}).catch(()=>{})})})}
-function netSaveBoards(now){if(!NET.user)return;const f=()=>NET.sb.from('boards').upsert({user_id:NET.user.id,data:S.setups,updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn(error.message)});now?f():later('boards',1200,f)}
+/* ===== Saved boards follow the account =====
+   The boards live in the Supabase table "boards" (one row per player). Each device remembers the last copy it
+   saw online (BDKEY). When it syncs, it compares three lists: that last copy, its own boards and the online boards.
+   Boards changed on this device win; boards changed or added on another device come in; a board deleted on one
+   device goes away on the others. Sync runs after every change, when the game comes back on screen, and every 30 s. */
+const BDKEY='customChess.boardsBase.v1',BD_POLL=30000;
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v);
+const bdLook=x=>{const{id,...r}=x;return canon(r)};
+const bdCopy=v=>JSON.parse(JSON.stringify(v));
+function bdBase(){try{const v=JSON.parse(localStorage.getItem(BDKEY));if(v&&Array.isArray(v.list))return v}catch(e){}return null}
+function bdSetBase(list,at){try{localStorage.setItem(BDKEY,JSON.stringify({u:NET.user.id,at,list}))}catch(e){}}
+/* base = last copy both sides agreed on, mine = this device, theirs = online now. */
+function bdMerge(base,mine,theirs){
+  const B=new Map(base.map(x=>[x.id,canon(x)])),M=new Map(mine.map(x=>[x.id,x])),T=new Set(theirs.map(x=>x.id)),out=[];
+  for(const t of theirs){const m=M.get(t.id);
+    if(m)out.push(B.get(t.id)!==canon(m)?m:t);             /* changed here: keep mine, else take theirs */
+    else if(!B.has(t.id)||B.get(t.id)!==canon(t))out.push(t)} /* deleted here: drop it, unless it was changed there */
+  for(const m of mine)if(!T.has(m.id)&&(!B.has(m.id)||B.get(m.id)!==canon(m)))out.push(m); /* new here (or changed here but deleted there) */
+  return out}
+/* First sync on a device: keep the online boards and add this device's own boards that are not online yet. */
+function bdJoin(mine,theirs){const ids=new Set(theirs.map(x=>x.id)),looks=new Set(theirs.map(bdLook));
+  return[...theirs,...mine.filter(x=>!ids.has(x.id)&&!looks.has(bdLook(x)))]}
+async function bdSync(o={}){
+  if(!NET.user||!NET.sb)return;
+  if(NET.bdRun){NET.bdAgain=true;return}
+  NET.bdRun=true;clearTimeout(NET.t.boards);NET.t.boards=null;NET.bdLast=Date.now();
+  const uid=NET.user.id;
+  try{
+    const{data:bd,error}=await slow(NET.sb.from('boards').select('data,updated_at').eq('user_id',uid).maybeSingle());
+    if(error)throw error;
+    if(!NET.user||NET.user.id!==uid)return;
+    const b0=bdBase(),base=b0&&b0.u===uid?b0:null,mine=S.setups;
+    const theirs=bd&&Array.isArray(bd.data)&&bd.data.length?bd.data:null;
+    let next;
+    if(!theirs)next=mine;
+    else if(!base)next=b0&&b0.u!==uid?theirs:bdJoin(mine,theirs);  /* another account used this device before: online copy wins */
+    else if(bd.updated_at===base.at)next=mine;                       /* nothing new online */
+    else next=bdMerge(base.list,mine,theirs);
+    if(canon(next)!==canon(mine)){
+      const d0=S.prof.deck,d1=S.prof.deckM;S.setups=bdCopy(next);fixModes();
+      if(!S.setups.some(x=>x.id===S.eid)){S.eid=null;S.esel=null}
+      try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}
+      if(S.prof.deck!==d0||S.prof.deckM!==d1)saveProf();
+      bdShow()}
+    else if(fixModes()){try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}bdShow()}
+    if(!theirs||canon(S.setups)!==canon(theirs)){
+      const send=bdCopy(S.setups);
+      /* Write only if nobody else saved since we read (else read again and merge again). */
+      const row={data:send,updated_at:new Date().toISOString()},T=NET.sb.from('boards');
+      const{data:up,error:e2}=await slow(bd?T.update(row).eq('user_id',uid).eq('updated_at',bd.updated_at).select('updated_at'):T.insert({user_id:uid,...row}).select('updated_at'));
+      if(e2&&e2.code==='23505'||!e2&&!(up&&up.length)){NET.bdAgain=true;return}
+      if(e2)throw e2;
+      if(NET.user&&NET.user.id===uid)bdSetBase(send,up[0].updated_at)}
+    else bdSetBase(bdCopy(theirs),bd.updated_at);
+    NET.bdErr=null}
+  catch(e){if(!netDown(e)){console.warn('Boards sync:',e.message||e);NET.bdErr=e}}
+  finally{NET.bdRun=false;if(NET.bdAgain){NET.bdAgain=false;bdSync()}}}
+/* Show boards that came from another device, but never while the player is typing a name. */
+function bdShow(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)){clearTimeout(NET.t.bdShow);NET.t.bdShow=setTimeout(bdShow,1500);return}render()}
+function netSaveBoards(now){if(!NET.user)return;now?bdSync():later('boards',800,()=>{NET.t.boards=null;bdSync()})}
+/* Coming back to the game (other app, other tab, phone unlocked): fetch boards and the "in battle" picks. */
+function bdWake(){if(!NET.user||document.hidden||Date.now()-(NET.bdLast||0)<3000)return;bdSync();
+  if(Date.now()-(NET.profAt||0)>5000)rpc('me').then(m=>{if(!m||!m.settings||!NET.user||Date.now()-(NET.profAt||0)<5000)return;const p=S.prof;let ch=false;
+    for(const k of['deck','deckM'])if(m.settings[k]&&m.settings[k]!==p[k]&&S.setups.some(x=>x.id===m.settings[k])){p[k]=m.settings[k];ch=true}
+    if(ch){fixModes();try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}bdShow()}}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!NET.user)return;
+  if(document.hidden){if(NET.t.boards){clearTimeout(NET.t.boards);NET.t.boards=null;bdSync()}}else bdWake()});
+window.addEventListener('focus',bdWake);
+window.addEventListener('pagehide',()=>{if(NET.user&&NET.t.boards){clearTimeout(NET.t.boards);NET.t.boards=null;bdSync()}});
+setInterval(()=>{if(NET.user&&!document.hidden&&!BUSY_SCR.includes(S.scr))bdSync()},BD_POLL);
 
 /* Shop, daily reward and bot duels go through the server when signed in. */
 function netCall(fn,args,ok){S.busyNet=true;render();
