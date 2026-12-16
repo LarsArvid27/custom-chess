@@ -269,6 +269,9 @@ span.mvl{justify-content:center;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .mute{color:var(--mute)}.hot{color:var(--hot)}
 .lead{max-width:62ch;color:var(--mute)}
+.rpw{display:grid;gap:6px;margin:10px 0 14px}.rpw button{text-align:start;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 15px Rubik,var(--xf),sans-serif;cursor:pointer;min-height:44px}
+.rpw button.on{border-color:var(--gold)}.rpn{resize:vertical;min-height:80px;font-size:16px}
+.btn.rpb{display:block;margin:12px auto 0;background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-size:14px;min-height:40px}
 .msg{color:var(--hot);font-weight:600;margin:8px 0}.okm{color:var(--ok);font-weight:600;margin:8px 0}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 10px}
 .seg button{flex:1;min-height:44px;border:0;background:var(--card2);font-weight:600;cursor:pointer}
@@ -2697,7 +2700,7 @@ function duelBox(){
   const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i^(S.bside||0)),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
   if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
   const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
-  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}${S.net&&S.net.opp.uid?`<button class="btn wide" style="margin:0 0 8px" data-a="pview" data-id="${S.net.opp.uid}">${tx('See {p}\'s profile',{p:esc(S.net.opp.name)})}</button>`:''}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
+  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}${S.net&&S.net.opp.uid?`<button class="btn wide" style="margin:0 0 8px" data-a="pview" data-id="${S.net.opp.uid}">${tx('See {p}\'s profile',{p:esc(S.net.opp.name)})}</button>${rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id)}`:''}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
 function vReveal(){const bot=vs();
   return `<div class="inner">${fbar(S.net?tx('{m} duel against {p}',{m:esc(S.net.m?gmNameOf(S.net.m.mode):gmName()),p:esc(curBot().name)+(curBot().isBot?' '+tx('(bot)'):'')})+', '+curBot().elo+' '+(S.net.m&&S.net.m.ranked?tx('rank'):'elo'):bot?tx('Duel against {p}',{p:esc(curBot().name)})+', '+curBot().elo+' elo':tx('Duel, two players on one device'))}<h2>${dn()===1?tx('Armies revealed'):S.dg?tx('Game 2 of 2: colours swap'):tx('Game 1 of 2: armies revealed')}</h2>
 <div class="two">${[0,1].map(p=>{const c=colOf(p);return `<div class="panel"><h3>${tx('{p}: {c} this game',{p:pn(p),c:nmC(c)})}</h3>${chips(S.decks[p],c)}<p class="mute">${tx('{u} of {b} points',{u:cost(S.decks[p]),b:BUDGET})}</p></div>`}).join('')}</div>
@@ -2776,7 +2779,7 @@ function vGame(){
   return `<div class="inner lay"><div class="bcol"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${duelBox()}</div>
-<div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>`}${RULES()}</div></div>
+<div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
 ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
@@ -2811,6 +2814,7 @@ ${NET.user?`<p class="mute" style="margin:-6px 0 12px;font-size:13px">${tx('Othe
 <div class="stats"><div><b>${p.games}</b><small>${tx('Games')}</small></div><div><b>${p.wins}</b><small>${tx('Wins')}</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>${tx('Win rate')}</small></div></div>
 ${vLevel()}`;
   if(S.sheet==='player')h=vPlayer();
+  if(S.sheet==='report')h=vReport();
   if(S.sheet==='flag')h=`<h2>${tx('Your flag')}</h2><input class="inp" id="fq" placeholder="${tx('Search')}" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>${tx('Levels')}</h2>${vLevel()}`;
   if(S.sheet==='lang')h=`<h2>${tx('Language')}</h2><div class="flags langs">${LANGS.map(([c,n])=>`<button class="${LANG===c?'on':''}" data-a="setLang" data-v="${c}" lang="${c}" dir="${RTL.includes(c)?'rtl':'ltr'}"><span>${n}</span></button>`).join('')}</div>`;
@@ -3328,6 +3332,9 @@ function act(a,d){
     case'skinPrev':S.skinId=d.v;S.sheet='skin';break;
     case'pview':pvOpen(d.id);return;
     case'pvAdd':pvFriend();return;
+    case'rpOpen':rpOpen(d);break;
+    case'rpWhy':if(S.rp){S.rp.why=d.v;S.rp.msg=''}break;
+    case'rpSend':rpSend();break;
     case'thTry':{S.thTry=S.thTry===d.v||cosOwn(d.v)&&p.cos.theme===d.v?null:d.v;applyTheme();break}
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
     case'buy':{if(needServer())break;if(S.confirm!==d.v){S.confirm=d.v;return}S.confirm=null;
@@ -3465,6 +3472,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(S.scr==='auth'&&S.au){if(e.target.id==='aem')S.au.email=e.target.value;if(e.target.id==='apw')S.au.pw=e.target.value}
   if(e.target.id==='sname'){cur().name=e.target.value.trim()||tx('Untitled');persist()}
+  if(e.target.id==='rpnote'&&S.rp)S.rp.note=e.target.value;
   if(e.target.id==='frcode'){S.frCode=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(e.target.value!==S.frCode)e.target.value=S.frCode}
   if(e.target.id==='fq'){S.fq=e.target.value;const l=$('.flags');if(l)l.innerHTML=flagList()}
   if(e.target.id==='svol'){S.prof.vol=+e.target.value;const n=$('#svolN');if(n)n.textContent=S.prof.vol+'%';if(VOL)VOL.gain.value=volOf();saveProf()}
@@ -3990,7 +3998,25 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
 <p class="mute" style="margin:-4px 0 12px;font-size:13px">${tx('Elo is for Normal and Mayhem. Rank is for Competitive.')}</p>
 <div class="stats"><div><b>${d.on_games}</b><small>${tx('Online games')}</small></div><div><b>${d.on_wins}</b><small>${tx('Online wins')}</small></div><div><b>${pct(d.on_wins,d.on_games)}</b><small>${tx('Win rate')}</small></div></div>
 <div class="stats"><div><b>${d.bot_games}</b><small>${tx('Bot games')}</small></div><div><b>${d.bot_wins}</b><small>${tx('Bot wins')}</small></div><div><b>${pct(d.bot_wins,d.bot_games)}</b><small>${tx('Win rate')}</small></div></div>
-<h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}`}
+<h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}${me?'':rpBtn(d.id,d.name,S.net&&S.net.opp.uid===d.id?S.net.id:null,'player')}`}
+/* ===== Report a player: from a profile, during an online game, or at the end of it.
+   The report goes to the server (report_player); only the owner can read reports in Supabase. */
+const RP_WHY=[['cheating','Cheating (using a chess engine or help)'],['name','Rude or offensive name'],['photo','Rude or offensive photo'],['stickers','Spamming or rude stickers'],['other','Something else']];
+function rpBtn(id,name,match,back){return `<button class="btn rpb" data-a="rpOpen" data-id="${id}" data-n="${esc(name||'')}" data-m="${match||''}" data-v="${back||''}">🚩 ${tx('Report player')}</button>`}
+function rpOpen(d){if(!NET.user||!d.id)return;S.rp={id:d.id,name:d.n||'?',match:d.m||null,back:d.v||null,why:'',note:'',busy:false,msg:'',done:false};S.sheet='report'}
+function rpSend(){const r=S.rp;if(!r||r.busy)return;
+  if(!r.why){r.msg=tx('Please pick a reason.');return}
+  if(r.why==='other'&&!r.note.trim()){r.msg=tx('Please write what happened.');return}
+  r.busy=true;r.msg='';
+  rpc('report_player',{p_id:r.id,p_reason:r.why,p_note:r.note.trim().slice(0,500),p_match:r.match}).then(()=>{r.done=true})
+    .catch(e=>{r.msg=netWhy(e)}).finally(()=>{r.busy=false;if(S.rp===r&&S.sheet==='report')render()})}
+function vReport(){const r=S.rp;if(!r)return'';const nm=`<span class="nt">${esc(r.name)}</span>`;
+  const back=r.back?`<button class="btn" data-a="sheet" data-v="${r.back}">${tx('Back')}</button>`:'';
+  if(r.done)return `<h2>🚩 ${tx('Report sent')}</h2><p class="okm" role="status">${tx('Thank you. We got your report and will look at it.')}</p><p class="mute">${tx('{p} will not know who reported them.',{p:nm})}</p>${back?`<div class="row">${back}</div>`:''}`;
+  return `<h2>🚩 ${tx('Report {p}',{p:nm})}</h2><p class="mute">${tx('What did this player do? {p} will not know who reported them.',{p:nm})}</p>
+<div class="rpw" role="radiogroup" aria-label="${tx('Reason')}">${RP_WHY.map(([k,n])=>`<button role="radio" aria-checked="${r.why===k}" class="${r.why===k?'on':''}" data-a="rpWhy" data-v="${k}">${tx(n)}</button>`).join('')}</div>
+<label for="rpnote"><b>${r.why==='other'?tx('What happened?'):tx('What happened? (you can leave this empty)')}</b></label><textarea class="inp rpn" id="rpnote" maxlength="500" rows="3">${esc(r.note)}</textarea>
+${r.msg?`<p class="msg" role="alert">${esc(r.msg)}</p>`:''}<div class="row"><button class="btn pri" data-a="rpSend"${r.busy?' disabled':''}>${r.busy?tx('Sending…'):tx('Send report')}</button>${back}</div>`}
 function vFriends(){const local=`<button class="btn" data-a="local">${tx('Play on one device')}</button>`;
   if(!NET.user)return `<div class="empty">${emptyArt('friends')}<h2>${tx('Friends')}</h2><p class="mute">${tx('Sign in to add friends and duel them online.')}</p><div class="row" style="justify-content:center">${local}</div></div>`;
   const f=NET.fr;
