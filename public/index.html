@@ -1580,6 +1580,22 @@ function errs(st){
   if(st.abil.some(k=>!ownsAb(k)))e.push(tx("Uses an ability you don't own yet."));
   return e}
 
+/* Random board (16 Dec 2026, Lars): random pieces on random allowed squares plus random abilities, using all the points
+   or at most 2 less. Follows every board rule (one king, owned pieces and abilities, overpowered limit, dragon only in Mayhem,
+   front row only pieces worth 2 or less). Up to 3 abilities (my guess, so pieces still get most points). Keeps name, id and mode. */
+function randBoard(st){
+  const{b:B,o:OPM}=rulesOf(st),abs=Object.keys(AB).filter(ownsAb);let best=null;
+  for(let n=0;n<400;n++){
+    const abil=[];for(const k of shuffle([...abs]).slice(0,rnd(4)))if(abil.reduce((a,x)=>a+abCost(x),0)+abCost(k)<=B)abil.push(k);
+    let left=B-abil.reduce((a,x)=>a+abCost(x),0),op=0;const hv=[],lt=[],used={};
+    for(;;){const ok=ORDER.filter(t=>t!=='K'&&PC[t].v<=left&&(used[t]||0)<owned(t)&&!(PC[t].op&&op>=OPM)&&!(PC[t].my&&OPM<2)&&hv.length+lt.length<15&&(PC[t].v<=2||hv.length<7));
+      if(!ok.length)break;const t=ok[rnd(ok.length)];used[t]=(used[t]||0)+1;left-=PC[t].v;if(PC[t].op)op++;(PC[t].v>2?hv:lt).push(t)}
+    const back=shuffle([0,1,2,3,4,5,6,7]),kf=back.pop(),pieces=[{t:'K',rk:0,f:kf}];
+    for(const t of hv){pieces.push({t,rk:0,f:back.pop()})}
+    const rest=shuffle([...back.map(f=>[0,f]),...[0,1,2,3,4,5,6,7].map(f=>[1,f])]);
+    for(const t of lt){const[rk,f]=rest.pop();pieces.push({t,rk,f})}
+    const c={pieces,abil};if(!best||B-left>best.u)best={...c,u:B-left};if(left<=2)break}
+  st.pieces=best.pieces;st.abil=best.abil;return best.u}
 /* ===== Setups ===== */
 /*@shared*/
 const mk=(name,back,front,abil=[])=>({id:'s'+(uid++).toString(36),name,abil,pieces:[...[...back].map((t,f)=>t==='.'?null:{t,rk:0,f}),...[...front].map((t,f)=>t==='.'?null:{t,rk:1,f})].filter(Boolean)});
@@ -2632,7 +2648,7 @@ ${S.esel?`<div class="row"><button class="btn" data-a="rm">${tx('Remove selected
 <h3>${tx('Abilities')}</h3><div class="abs">${Object.keys(AB).map(k=>!ownsAb(k)&&st.abil.includes(k)?`<button class="ab on lock" data-a="abil" data-k="${k}">${icon(k)}<span><b>${abN(k)}</b><small>${tx('Not owned. Tap to remove it from this board.')}</small></span></button>`:ownsAb(k)?`<button class="ab${st.abil.includes(k)?' on':''}" data-a="abil" data-k="${k}">${icon(k)}<span><b>${abN(k)}, ${ptsTx(abCost(k))}</b><small>${abD(k)}</small></span></button>`:`<button class="ab lock" data-a="sheet" data-v="level">${icon(k)}<span><b>${abN(k)}</b><small>${tx('Unlocks at level {n}.',{n:nextUnlock(k)})}</small></span></button>`).join('')}</div></div>
 <div class="side"><div class="panel"><label for="sname"><b>${tx('Board name')}</b></label><input class="inp" id="sname" value="${esc(st.name)}" maxlength="30" autocomplete="off">
 <button class="btn ${inUse?'':'pri'} wide" style="margin-top:10px" data-a="use"${inUse||e.length?' disabled':''}>${inUse?tx('Used in battle'):tx('Use in battle')}</button>
-<div class="row"><button class="btn" data-a="new">${tx('New')}</button><button class="btn" data-a="dup">${tx('Duplicate')}</button><button class="btn" data-a="clear">${tx('Clear')}</button><button class="btn" data-a="del">${S.del?tx('Tap again to delete'):tx('Delete')}</button></div></div>
+<div class="row"><button class="btn" data-a="new">${tx('New')}</button><button class="btn" data-a="dup">${tx('Duplicate')}</button><button class="btn" data-a="clear">${tx('Clear')}</button><button class="btn" data-a="rand">🎲 ${tx('Random')}</button><button class="btn" data-a="del">${S.del?tx('Tap again to delete'):tx('Delete')}</button></div></div>
 <div class="panel"><h3>${tx('Saved boards')}</h3><div class="slist">${ofMode(bm()).map(x=>{const bad=errs(x).length;return `<button class="si${x.id===st.id?' on':''}" data-a="edit" data-id="${esc(x.id)}"><span>${esc(x.name)}${x.id===inBattle.id?` <span class="mute">${tx('(in battle)')}</span>`:''}</span><span class="${bad?'hot':'mute'}">${bad?tx('Needs work'):tx('{n} pts',{n:cost(x)})}</span></button>`}).join('')}</div>${bdNote()}</div></div></div>`}
 
 /* ===== Match flow screens ===== */
@@ -3240,6 +3256,7 @@ function act(a,d){
     case'dup':{const n=JSON.parse(JSON.stringify(st));n.id='s'+(uid++).toString(36);n.name=tx('{n} copy',{n:st.name}).slice(0,30);S.setups.push(n);S.eid=n.id;persist();break}
     case'del':if(!S.del){S.del=true;return}S.setups=S.setups.filter(x=>x!==st);fixModes();S.eid=deckOf(bm()).id;S.esel=null;S.del=false;persist();saveProf();break;
     case'clear':st.pieces=st.pieces.filter(q=>q.t==='K');S.esel=null;persist();break;
+    case'rand':{const u=randBoard(st),b=rulesOf(st).b;S.esel=null;S.del=false;S.msg=u<b-2?tx('You do not own enough pieces yet to use all {b} points. This board uses {u}.',{b,u}):'';persist();break}
     case'rm':if(S.esel){st.pieces=st.pieces.filter(q=>!(q.rk===S.esel[0]&&q.f===S.esel[1]));S.esel=null;persist()}break;
     case'pick':{const x=ofMode(gmB()).find(y=>y.id===d.id);if(!x||errs(x).length)return;S.decks[1]=JSON.parse(JSON.stringify(x));setArmies();S.scr='reveal';break}
     case'startPlace':startPlace(vs()?colOf(0):0);break;
