@@ -154,7 +154,11 @@ setTimeout(done,t);s.addEventListener('click',done)})();
 .wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px max(16px,3vw,env(safe-area-inset-left,0px)) 24px}
 /* Sheets and pop-ups live inside .wrap. On iPhone (WebKit) the scrolling .wrap is its own layer, so the tab bar drew on top of
    open sheets. Keep .wrap (and every sheet in it) above the tab bar, and hide the tab bar while a sheet is open. */
-.wrap{position:relative;z-index:2}.nav{position:relative;z-index:1}
+.wrap{position:relative;z-index:2}
+/* Screens without the top bar and tab bar (placement, game, analysis...): keep their content out from under the iPhone
+   status bar, its blur band in the home-screen app, and the home bar at the bottom. */
+body:has(#top[hidden]) .wrap{padding-top:max(16px,calc(env(safe-area-inset-top,0px) + 12px));padding-bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px))}
+@media (display-mode:standalone) and (max-width:999px){body:has(#top[hidden]) .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}}.nav{position:relative;z-index:1}
 body:has(.modal) .nav{visibility:hidden}
 #sheet:empty{display:none}#sheet .modal{z-index:55}
 .inner{max-width:1120px;margin:0 auto}
