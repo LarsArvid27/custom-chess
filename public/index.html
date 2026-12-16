@@ -498,6 +498,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .aor{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.6);margin:6px 0}.aor:before,.aor:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.25)}
 .aul{font-weight:600;font-size:14px;margin-top:4px}
 .aum{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.aulang{display:flex;align-self:center;gap:4px;padding:4px;margin:-6px 0 6px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14)}
+.aulang button{font:inherit;font-size:14px;font-weight:700;padding:7px 16px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.72);cursor:pointer}
+.aulang button.on{background:var(--gold);color:#2a0f4d}
+.aulang button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .aulg{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.75);text-align:center;margin:12px 0 0}.aulg a,.legl a{color:inherit;text-decoration:underline}
 .legl{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;margin:6px 0}
 .lnk{background:none;border:0;color:#ffe08a;font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
@@ -3173,7 +3177,7 @@ function act(a,d){
     case'claim':{if(needServer()){S.sheet=null;break}syncDaily();if(!canClaim())return;if(NET.user){if(S.busyNet)return;netCall('claim_daily',{p_tz:netTz()},m=>{S.claimed=m.claimed==='gold'?tx('You got the gold avatar border!'):tx('You got {n} coins.',{n:m.claimed});S.missed=false});return}if(p.dDay>=8)p.dDay=0;const r=DAILY[p.dDay];if(p.dDay===7&&!cosOwn('gold')){p.cos.own.push('gold');p.cos.border='gold';applyCos();S.claimed=tx('You got the gold avatar border!')}else{p.coins+=r;S.claimed=tx('You got {n} coins.',{n:r})}S.missed=false;p.dDay++;p.dLast=today();saveProf();break}
     case'close':S.sheet=null;S.reset=false;break;
     case'avatar':p.avatar=d.t;photoClear();saveProf();break;
-    case'setLang':p.lang=d.v;saveProf();S.sheet='settings';loadLang(d.v).then(()=>render());return;
+    case'setLang':p.lang=d.v;saveProf();if(S.scr==='auth'){S.auLang=d.v;S.sheet=null}else S.sheet='settings';loadLang(d.v).then(()=>render());return;
     case'setFlag':p.flag=flagOk(d.v)?d.v:'';S.fq='';S.sheet='profile';saveProf();break;
     case'photoSave':photoSave();return;
     case'photoCancel':if(S.ph)URL.revokeObjectURL(S.ph.url);S.ph=null;S.phMsg='';break;
@@ -3441,7 +3445,9 @@ async function netExpired(){const was=NET.user;try{await NET.sb.auth.signOut({sc
   if(was){NET.user=null;S.q=null;S.scr='auth';S.sheet=null;S.au={mode:'in',email:'',pw:'',busy:false,msg:tx('Your sign-in has expired. Please sign in again.')};render()}}
 async function netSignedIn(user){
   NET.user=user;S.au={...(S.au||{}),busy:true,msg:''};
-  try{const m=await rpc('me');netMerge(m,true);if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);syncLang();
+  try{const m=await rpc('me');netMerge(m,true);
+    /* A language picked on the sign-in screen wins over the one saved on the account. */
+    if(S.auLang){S.prof.lang=S.auLang;S.auLang=null;netSaveProf()}else if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);syncLang();
     if(m.flag==null){if(S.prof.flag==null)S.prof.flag=guessFlag();netSaveProf()}
     const{data:bd}=await slow(NET.sb.from('boards').select('data').eq('user_id',user.id).maybeSingle());
     if(bd&&Array.isArray(bd.data)&&bd.data.length){S.setups=bd.data;try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}}
@@ -3504,7 +3510,8 @@ ${SB_LOGIN.length?`<div class="aor"><span>${tx('or')}</span></div>`:''}
 <div class="aum">${m==='up'?`<button class="lnk" data-a="auMode" data-v="in">${tx('I already have an account')}</button>`:`<button class="lnk" data-a="auMode" data-v="up">${tx('Create an account')}</button><button class="lnk" data-a="auMode" data-v="reset">${tx('Forgot password?')}</button>`}</div>
 <p class="aulg">${tx('By continuing, you confirm you are 14 or older and agree to the {t} and the {p}.',{t:legA('terms','Terms of use'),p:legA('privacy','Privacy policy')})}</p>`;
   if(a.down)body=`${a.msg===tx(BLOCKED_MSG)?`<p class="mute center">${tx(BLOCKED_SUB)}</p>`:''}<button class="btn pri wide" data-a="auRetry">${tx('Try again')}</button><button class="btn wide" data-a="netOffline">${tx('Play offline')}</button>`;
-  return `<div class="auth"><div class="auc"><h1 class="aut"><img src="kingbreak-wide.svg" alt="Kingbreak" width="320" height="100"></h1>${a.msg?`<p class="aumsg${a.down?' down':''}" role="status">${esc(a.msg)}</p>`:''}${body}</div></div>`}
+  const lg=`<div class="aulang" role="group" aria-label="${tx('Language')}">${LANGS.map(([c,n])=>`<button class="${LANG===c?'on':''}" data-a="setLang" data-v="${c}" lang="${c}" aria-pressed="${LANG===c}">${n}</button>`).join('')}</div>`;
+  return `<div class="auth"><div class="auc"><h1 class="aut"><img src="kingbreak-wide.svg" alt="Kingbreak" width="320" height="100"></h1>${lg}${a.msg?`<p class="aumsg${a.down?' down':''}" role="status">${esc(a.msg)}</p>`:''}${body}</div></div>`}
 
 async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
   const em=(au.email||'').trim(),back=location.origin+location.pathname;
