@@ -25,6 +25,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg2);color:var(--ink)}
+/* iPhone home-screen app (iOS 26): the page starts one status bar too short, so height:100% left an empty band under the
+   tab bar. 100vh is the full screen there and makes iOS grow the app to full size. Browser tabs keep height:100%. */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 body{font:16px/1.5 Inter,var(--xf),system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 30%,#4a1220,var(--bg) 55%,var(--bg2));background-attachment:fixed}
 h2{font:800 clamp(26px,4vw,34px)/1.05 Rubik,var(--xf),system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
 h3{font:600 18px/1.2 Rubik,var(--xf),system-ui,sans-serif;margin:0 0 10px}
@@ -148,7 +151,8 @@ setTimeout(done,t);s.addEventListener('click',done)})();
 /* Sheets and pop-ups live inside .wrap. On iPhone (WebKit) the scrolling .wrap is its own layer, so the tab bar drew on top of
    open sheets. Keep .wrap (and every sheet in it) above the tab bar, and hide the tab bar while a sheet is open. */
 .wrap{position:relative;z-index:2}.nav{position:relative;z-index:1}
-body:has(#app .modal) .nav{visibility:hidden}
+body:has(.modal) .nav{visibility:hidden}
+#sheet:empty{display:none}#sheet .modal{z-index:55}
 .inner{max-width:1120px;margin:0 auto}
 .stage{max-width:640px;min-height:100%;margin:0 auto;display:grid;gap:14px;align-content:center}
 .art{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
@@ -192,6 +196,7 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 </style>
 <main class="wrap" id="app"></main>
 <nav class="nav" id="nav"></nav>
+<div id="sheet"></div>
 
 <style>
 .frame{background:linear-gradient(145deg,#6d4229,#3e2316);padding:clamp(6px,1.5vw,12px);border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14)}
@@ -2820,7 +2825,12 @@ function render(){
   const tab=TABS.includes(S.scr);
   $('#top').hidden=$('#nav').hidden=!tab;
   if(tab){$('#top').innerHTML=vTop();$('#nav').innerHTML=vNav()}
-  $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait,chw:vChWait}[S.scr]||vHome)()+(S.sheet&&S.scr!=='auth'?vSheet():'');
+  $('#app').innerHTML=netBanner()+({home:vHome,shop:vShop,deck:vDeck,bots:vBots,friends:vFriends,pick:vPick,reveal:vReveal,place:vPlace,cover:vCover,game:vGame,studio:vStudio,auth:vAuth,ana:vAna,search:vSearch,wait:vWait,chw:vChWait}[S.scr]||vHome)()+'';
+  /* Sheets go in their own layer at the top of the page, not inside the scrolling .wrap: on iPhone a fixed pop-up inside a
+     scrolling box was cut to that box (hidden header and tab bar area stayed empty). Keep the sheet's scroll spot on redraw. */
+  const shN=S.sheet&&S.scr!=='auth'?S.sheet:'',shP=$('#sheet .modal>.panel'),shY=shP&&$('#sheet').dataset.k===shN?shP.scrollTop:0;
+  $('#sheet').dataset.k=shN;$('#sheet').innerHTML=shN?vSheet():'';
+  if(shY){const np=$('#sheet .modal>.panel');if(np)np.scrollTop=shY}
   if(S.scr==='place')updTimer();
   if(S.scr==='game'){fxAfterRender();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
 
