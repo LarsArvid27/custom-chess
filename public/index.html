@@ -2990,7 +2990,7 @@ function tapPlay(r,c,start){
    no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
 const SND_LEN={checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
 const SND_PEAK={checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
-const SND_OPT={move:'medium',start:'a'};
+const SND_OPT={move:'b',start:'b'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
   const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.3)));
@@ -3048,18 +3048,22 @@ const WOOD=['light','medium','heavy'],WBUF={};let woodLoading=false;
 function woodLoad(){if(woodLoading||!AC)return;woodLoading=true;
   for(const t of WOOD)for(let i=0;i<5;i++)fetch('sounds/wood-'+t+'-'+i+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject())
     .then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(b=>{(WBUF[t]=WBUF[t]||[]).push(b)}).catch(()=>{})}
-function woodHit(t,when=0,rate=1,vol=1){const L=WBUF[t],s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.floor(Math.random()*L.length)];
-  s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=vol;s.connect(g).connect(AC.destination);s.start(AC.currentTime+when)}
-function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const M=WOOD.includes(SND_OPT.move)?SND_OPT.move:'medium';
+/* Move styles: which recording, how much higher it is played (r) and how much of the low thump is cut away (hp, in Hz). */
+const WSTY={a:{t:'light',r:1.25,hp:350},b:{t:'light',r:1.5,hp:550},c:{t:'medium',r:1.7,hp:600},d:{t:'light',r:1.85,hp:800}};
+function woodHit(t,when=0,rate=1,vol=1,hp=0){const L=WBUF[t],s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.floor(Math.random()*L.length)];
+  s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=vol;let n=s;
+  if(hp){const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;f.Q.value=.7;n=n.connect(f)}
+  n.connect(g).connect(AC.destination);s.start(AC.currentTime+when)}
+function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const W=WSTY[SND_OPT.move]||WSTY.b,M=W.t,r=W.r,h=W.hp,v=1+h/1500;
   switch(k){
-    case'move':woodHit(M);return true;
-    case'moveOpp':woodHit(M,0,.9,.9);return true;
-    case'capture':woodHit('heavy',0,1,1);woodHit('light',0,1.25,.45);return true;
-    case'castle':woodHit(M);woodHit(M,.1,.94);return true;
-    case'check':woodHit(M==='light'?'medium':'heavy');extra('checkX');return true;
-    case'promote':woodHit(M);extra('promoteX');return true;
-    case'start':if(SND_OPT.start==='a'){woodHit('medium',0,.95);woodHit('medium',.14,1.08);return true}
-      if(SND_OPT.start==='d'){[0,.07,.16,.24].forEach((t,i)=>woodHit('light',t,1+(i%2?.05:-.04),.75+i*.08));return true}return false}
+    case'move':woodHit(M,0,r,v,h);return true;
+    case'moveOpp':woodHit(M,0,r*.9,v*.9,h);return true;
+    case'capture':woodHit('heavy',0,r*.95,v*1.1,h*.8);woodHit('light',0,r*1.25,v*.5,h);return true;
+    case'castle':woodHit(M,0,r,v,h);woodHit(M,.1,r*.93,v,h);return true;
+    case'check':woodHit('medium',0,r,v*1.1,h);extra('checkX');return true;
+    case'promote':woodHit(M,0,r,v,h);extra('promoteX');return true;
+    case'start':if(SND_OPT.start==='a'){woodHit('medium',0,r*.95,v,h);woodHit('medium',.14,r*1.08,v,h);return true}
+      if(SND_OPT.start==='d'){[0,.07,.16,.24].forEach((t,i)=>woodHit('light',t,r*(1+(i%2?.05:-.04)),v*(.75+i*.08),h));return true}return false}
   return false}
 function sfx(k){
   if(!S.prof.sound)return;
