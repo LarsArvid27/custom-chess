@@ -2985,53 +2985,58 @@ function tapPlay(r,c,start){
     G.sel=[r,c];G.mv=S.ab==='leap'?CCE.leapMoves(e,{r,c}):S.ab==='sprint'?CCE.sprintMoves(e,{r,c}):CCE.legalMoves(e,{r,c});return}
   G.sel=null;G.mv=[]}
 
-/* Sounds, made in the browser (no audio files): every sound is built from short "ringing" tones (like a wooden board or a
-   marimba bar ringing after a hit) plus a tiny burst of noise for the click. Built once, then reused. Original sounds. */
-const SND_LEN={start:.9,win:1.5,lose:1.6,draw:1.3,promote:.9,check:.7,coin:.9,low:.55,notify:.6,sticker:.4};
-const SND_PEAK={move:.55,moveOpp:.5,capture:.72,castle:.58,check:.62,promote:.55,start:.42,win:.5,lose:.45,draw:.45,low:.55,notify:.42,coin:.42,sticker:.4};
+/* Sounds, made in the browser (no audio files). A piece hitting the board is a very short burst of noise shaped
+   like wood (filtered to the middle and low tones) plus a quick low "thump" for weight. No long ringing tones and
+   no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
+const SND_LEN={start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
+const SND_PEAK={move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
+const SND_OPT={move:'a',start:'a'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
-  const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.4)));
-  const pv=1+(vr-1.5)*.03;                                     // each of the 4 versions is a tiny bit higher or lower
-  /* ringing tones: [frequency, loudness, ring time in seconds] */
-  const ring=(t0,list,amp,rp=1)=>{const s0=Math.floor(t0*sr);for(const[f0,a,d]of list){const f=f0*pv*rp;if(f>sr*.45)continue;
-    const w=2*Math.PI*f/sr,n=Math.min(b.length-s0,Math.ceil(d*7*sr)),q=Math.exp(-1/(d*sr)),ph=rp===1?rnd()*.6:0,at=Math.ceil(sr*.0006);let e=a*amp;
-    for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i+ph)*(i<at?i/at:1);e*=q}}};
-  /* the click: a very short burst of filtered noise */
-  const click=(t0,amp,dur,bright)=>{const s0=Math.floor(t0*sr),n=Math.ceil(dur*sr*7),q=Math.exp(-1/(dur*sr));let lp=0,pr=0,e=amp;
-    for(let i=0;i<n&&s0+i<b.length;i++){lp+=bright*(rnd()-lp);const hp=lp-pr;pr=lp;b[s0+i]+=e*(lp*.6+hp*.8);e*=q}};
-  /* a wooden piece set down on a wooden board */
-  const wood=(t0,amp,p=1,hard=0)=>{ring(t0,[[180,.5,.05],[405,1,.034],[700,.7,.022],[1110,.45,.014],[1730,.32,.009],[2640,.22,.006],[3900,.12,.004]],amp,p);
-    click(t0,amp*(.45+hard*.5),.0012+hard*.0008,.45+hard*.35)};
-  /* one piece knocking another (captures): higher and sharper */
-  const clack=(t0,amp,p=1)=>{ring(t0,[[860,.55,.013],[1540,1,.01],[2470,.8,.007],[3630,.5,.005],[5150,.3,.003]],amp,p);click(t0,amp*.8,.0009,.85)};
-  /* a soft marimba-like note (wooden bar) */
-  const mar=(t0,f,amp=.6,d=.4)=>{ring(t0,[[f,1,d],[f*3.93,.22,d*.22],[f*9.2,.06,d*.07],[f*.5,.12,d*.5]],amp,1/pv);click(t0,amp*.08,.0008,.5)};
-  /* a hollow wood block (clock ticks, small alerts) */
-  const blk=(t0,f,amp=.6)=>{ring(t0,[[f,1,.03],[f*2.32,.35,.015],[f*4.1,.15,.007]],amp,1/pv);click(t0,amp*.3,.0008,.7)};
-  /* a little bell (check, coins) */
-  const bell=(t0,f,amp=.4,d=.3)=>ring(t0,[[f,1,d],[f*2.76,.35,d*.35],[f*5.4,.12,d*.15]],amp,1/pv);
+  const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.3)));
+  const pv=1+(vr-1.5)*.03;
+  /* band of noise: a filter that keeps tones near f (q = how narrow), fading out with time constant d */
+  const band=(t0,f,q,d,amp,at=.0003)=>{f*=pv;if(f>sr*.45)return;const s0=Math.floor(t0*sr),w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),
+    b0=al/(1+al),a1=-2*Math.cos(w)/(1+al),a2=(1-al)/(1+al),n=Math.min(b.length-s0,Math.ceil(d*8*sr)),na=Math.max(1,Math.ceil(at*sr)),qd=Math.exp(-1/(d*sr));
+    let x1=0,x2=0,y1=0,y2=0,e=amp*3;for(let i=0;i<n;i++){const x=rnd()*e*(i<na?i/na:1);const y=b0*x-b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;b[s0+i]+=y;e*=qd}};
+  /* a short low thump with the pitch falling a little (gives weight) */
+  const thump=(t0,f,d,amp)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr)),q=Math.exp(-1/(d*sr)),na=Math.ceil(sr*.0008);let ph=0,e=amp;
+    for(let i=0;i<n;i++){const fr=f*pv*(1+.35*Math.exp(-i/(sr*.006)));ph+=2*Math.PI*fr/sr;b[s0+i]+=e*Math.sin(ph)*(i<na?i/na:1);e*=q}};
+  /* a piece set down on the board. Three styles to choose from: a solid, b softer and darker, c crisper */
+  const hit=(t0,amp,p=1,hard=0)=>{const o=SND_OPT.move;
+    if(o==='b'){thump(t0,110*p,.014,amp*.9);band(t0,520*p,1.1,.007,amp*.9);band(t0,1100*p,1.3,.004,amp*.45);band(t0,2600*p,1.5,.0015,amp*(.15+hard*.3))}
+    else if(o==='c'){thump(t0,150*p,.008,amp*.55);band(t0,900*p,1.4,.005,amp*.8);band(t0,1900*p,1.6,.003,amp*.7);band(t0,3800*p,1.8,.0012,amp*(.35+hard*.3))}
+    else{thump(t0,125*p,.011,amp*.75);band(t0,680*p,1.2,.006,amp);band(t0,1500*p,1.4,.0035,amp*.55);band(t0,3200*p,1.6,.0013,amp*(.25+hard*.3))}};
+  /* one piece knocking another: higher, harder */
+  const knock=(t0,amp,p=1)=>{band(t0,1300*p,2,.004,amp);band(t0,2700*p,2.2,.0025,amp*.7);band(t0,5000*p,2,.001,amp*.35)};
+  /* soft warm note (no hollow overtones), for the start/end jingles */
+  const note=(t0,f,amp=.6,d=.45,at=.004)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr)),na=Math.ceil(at*sr);
+    for(const[m,a,dd]of[[1,1,1],[2,.22,.5],[3,.06,.3]]){const w=2*Math.PI*f*m/sr,q=Math.exp(-1/(d*dd*sr));let e=amp*a;for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i)*(i<na?i/na:1);e*=q}}};
+  /* a small bell (check, coins) */
+  const bell=(t0,f,amp=.4,d=.3)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr));
+    for(const[m,a,dd]of[[1,1,1],[2.76,.3,.35],[5.4,.1,.15]]){const w=2*Math.PI*f*m/sr,q=Math.exp(-1/(d*dd*sr));let e=amp*a;for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i)*(i<24?i/24:1);e*=q}}};
   switch(k){
-    case'move':wood(0,1);break;
-    case'moveOpp':wood(0,.92,.9);break;
-    case'capture':clack(0,.75);wood(.016,1.05,.94,1);break;
-    case'castle':wood(0,.85,1.05);wood(.105,.95,.93);break;
-    case'check':wood(0,1,1,.6);bell(.045,1397,.32,.16);bell(.045,2093,.12,.1);break;
-    case'promote':wood(0,1);mar(.08,1047,.42,.25);mar(.15,1319,.42,.25);mar(.22,1568,.45,.4);break;
-    case'start':mar(0,523,.7,.35);mar(.13,784,.7,.5);break;
-    case'win':[523,659,784].forEach((f,i)=>mar(i*.11,f,.6,.3));mar(.34,1047,.7,.7);mar(.34,523,.3,.7);break;
-    case'lose':mar(0,392,.65,.35);mar(.17,311,.65,.35);mar(.34,262,.7,.8);break;
-    case'draw':mar(0,440,.6,.35);mar(.2,440,.45,.35);mar(.4,330,.6,.6);break;
-    case'low':blk(0,1850,.7);blk(.16,1400,.65);break;
-    case'notify':blk(0,1050,.6);mar(.09,1319,.5,.3);break;
+    case'move':hit(0,1);break;
+    case'moveOpp':hit(0,.95,.88);break;
+    case'capture':knock(0,.8);hit(.012,1.1,.95,1);break;
+    case'castle':hit(0,.9,1.04);hit(.1,1,.94);break;
+    case'check':hit(0,1,1,.6);bell(.04,1397,.3,.15);bell(.04,2093,.1,.1);break;
+    case'promote':hit(0,1);note(.08,1047,.35,.2);note(.15,1319,.35,.2);note(.22,1568,.4,.35);break;
+    case'start':{const o=SND_OPT.start;
+      if(o==='b'){note(0,587,.55,.25);note(.12,880,.6,.5)}                                      // two warm notes
+      else if(o==='c'){bell(0,1175,.45,.35);bell(.11,1568,.45,.5)}                              // two little bells
+      else if(o==='d'){[0,.07,.16,.24].forEach((t,i)=>hit(t,.7+i*.08,1+(i%2?.06:-.04)))}           // pieces being set up
+      else{hit(0,.9,.95);hit(.13,1,1.05);note(.13,784,.22,.35)}break}                           // a: knock-knock + soft tone
+    case'win':[523,659,784].forEach((f,i)=>note(i*.11,f,.55,.25));note(.34,1047,.6,.6);note(.34,523,.3,.6);break;
+    case'lose':note(0,392,.6,.3);note(.17,311,.6,.3);note(.34,262,.65,.7);break;
+    case'draw':note(0,440,.55,.3);note(.2,440,.42,.3);note(.4,330,.55,.55);break;
+    case'low':band(0,2400,6,.012,.9);band(.15,1800,6,.012,.85);break;
+    case'notify':knock(0,.6);note(.07,1319,.45,.3);break;
     case'coin':bell(0,2093,.6,.12);bell(.07,2637,.6,.35);break;
-    case'sticker':blk(0,1500,.5);blk(.06,2000,.4);break}
-  /* a small room: a few soft echoes so it doesn't sound dry */
-  const out=new Float32Array(b.length),lc=1-Math.exp(-2*Math.PI*1800/sr);let lp=0;
-  for(let i=0;i<b.length;i++){let x=0;for(const[dl,g]of[[.011,.2],[.019,.14],[.031,.1],[.047,.06],[.067,.035]]){const j=i-Math.floor(dl*sr);if(j>=0)x+=g*b[j]}lp+=lc*(x-lp);out[i]=b[i]+lp}
-  let pk=0;for(const x of out)pk=Math.max(pk,Math.abs(x));const g=(SND_PEAK[k]||.5)/(pk||1),fd=Math.floor(sr*.02);
-  for(let i=0;i<out.length;i++)out[i]*=g*(i>out.length-fd?(out.length-i)/fd:1);
-  return out}
+    case'sticker':band(0,1600,4,.008,.7);band(.06,2100,4,.008,.55);break}
+  let pk=0;for(const x of b)pk=Math.max(pk,Math.abs(x));const g=(SND_PEAK[k]||.5)/(pk||1),fd=Math.floor(sr*.01);
+  for(let i=0;i<b.length;i++)b[i]*=g*(i>b.length-fd?(b.length-i)/fd:1);
+  return b}
 const SND_VAR=['move','moveOpp','capture','castle'];
 let AC=null;const SND={};
 function sfx(k){
