@@ -25,10 +25,12 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg2);color:var(--ink)}
+/* iOS 26 blurs a band under the status bar in home-screen apps (websites can't turn it off). On phones, start the top
+   bar's content below that band so the name, coins and settings button stay sharp. */
+@media (display-mode:standalone) and (max-width:999px){html .top{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}}
 /* iPhone home-screen app (iOS 26): the page starts one status bar too short, so height:100% left an empty band under the
    tab bar. 100vh is the full screen there and makes iOS grow the app to full size. Browser tabs keep height:100%. */
 @media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}
-.top{position:sticky;top:0;z-index:3}
 .modal .panel{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important}}
 body{font:16px/1.5 Inter,var(--xf),system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 30%,#4a1220,var(--bg) 55%,var(--bg2));background-attachment:fixed}
 h2{font:800 clamp(26px,4vw,34px)/1.05 Rubik,var(--xf),system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
@@ -1285,8 +1287,8 @@ h3{text-shadow:0 2px 0 var(--g-ol)}
 .nb:last-child{border-right:3px solid var(--g-ol)}
 .nb svg{filter:drop-shadow(0 2px 0 var(--g-ol))}
 .nb.on{background:var(--g-tabon);color:#fff;transform:translateY(-6px);margin-bottom:-6px;padding-bottom:16px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),0 -4px 14px var(--g-glow)}
-/* Phone: the tabs reach the bottom edge of the screen; the space for the iPhone home bar is inside each tab, under its label. */
-@media(max-width:999px){.nav{padding-bottom:0}.nb{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}.nb.on{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+/* Phone: the tabs sit at the bottom edge of the screen, same size (Lars: lower, not longer). */
+@media(max-width:999px){.nav{padding-bottom:0}}
 .nb.on svg{transform:scale(1.18)}
 /* Play screen */
 .art{border-radius:20px;border:4px solid var(--g-ol);box-shadow:0 0 0 3px var(--g-frame),0 8px 0 var(--g-ol),0 18px 30px rgba(0,0,0,.45)}
@@ -2531,12 +2533,7 @@ const FONTS_ON={};
 function applyTheme(){const id=curTheme(),T=THEMES[id],base=document.getElementById('lookBase');let st=document.getElementById('themeStyle');
   if(T.font&&!FONTS_ON[T.font]){FONTS_ON[T.font]=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+T.font+'&display=swap';document.head.appendChild(l)}
   if(!st){st=document.createElement('style');st.id='themeStyle';document.body.appendChild(st)}
-  if(base)base.disabled=id!=='velvet';st.textContent=T.css||'';document.documentElement.dataset.theme=id;topTint()}
-/* iOS 26+ home-screen app blurs the top of the page under the status bar. WebKit skips that blur when a sticky or fixed,
-   full-width bar sits at the top with a solid background-color. Give the header the colour its theme starts with. */
-function topTint(){const t=document.getElementById('top');if(!t)return;t.style.backgroundColor='';const cs=getComputedStyle(t);
-  const al=c=>{const m=/rgba?\(([^)]*)\)/.exec(c||'');if(!m)return null;const v=m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);return{rgb:`rgb(${v[0]},${v[1]},${v[2]})`,a:v.length>3?v[3]:1}};
-  let c=al(cs.backgroundColor);if(!c||c.a<.6)c=al(cs.backgroundImage);if(c&&c.a>=.6)t.style.backgroundColor=c.rgb}
+  if(base)base.disabled=id!=='velvet';st.textContent=T.css||'';document.documentElement.dataset.theme=id}
 /* Piece art: the RhosGFX set (CC0, public domain, rhosgfx.itch.io). Giraffe, Soldier, Bomb (X), Archbishop (A), Chancellor (C), Lancer (L), Dragon (D) and Duck (U) drawn for Kingbreak in the same style.
    Colour slots: ~0 outline, ~1 body, ~2 shade, ~3 base, ~4 detail. Each skin in COS gives these colours for White (w) and Black (b).
    Holiday skins (deco) add costume art: COSTUME[deco][piece] = [white behind, white front, black behind, black front]. */
