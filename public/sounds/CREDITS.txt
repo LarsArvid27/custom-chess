@@ -1,0 +1,5 @@
+wood-light-*.mp3, wood-medium-*.mp3, wood-heavy-*.mp3
+From "Impact Sounds" (1.0) by Kenney (www.kenney.nl), files impactWood_light/medium/heavy_000-004.
+License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Free to use in personal, educational and commercial projects. Credit is not required, but thank you, Kenney!
+Changes: made mono, silence at the start cut, shortened to 0.28 s with a fade, volume evened out, saved as MP3.

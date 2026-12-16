@@ -2829,7 +2829,7 @@ ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
-<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a></p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
+<div style="margin-top:14px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
@@ -2874,7 +2874,9 @@ function stopTick(){}
 function startTick(){}
 const clkLeft=s=>{const G=S.G;return G.clk[s]-(G.e.turn===s&&!G.over?Date.now()-G.at:0)};
 const fmtClk=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000)}}
+function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000);
+  /* one tick-tock warning when your own clock drops under 10 seconds */
+  if(G.e.turn===s&&!G.over&&l<10000&&l>0&&(S.prof.mode==='2p'||isYou(s))){G.lowW=G.lowW||[0,0];if(!G.lowW[s]){G.lowW[s]=1;sfx('low')}}}}
 function loop(){
   if(!S)return;
   if(S.scr==='chw'){const el=document.getElementById('chT');if(el&&S.ch)el.textContent=Math.max(0,Math.ceil((S.ch.end-Date.now())/1000))+' s';return}
@@ -2898,7 +2900,7 @@ function ready(){
   const e=CCE.createGame([toSetup(S.armies[0]),toSetup(S.armies[1])],[toPlace(S.pl[0],0),toPlace(S.pl[1],1)]);
   S.G={e,sel:null,mv:[],pick:null,last:null,note:'',over:null,paid:false,clk:[CLOCK,CLOCK],at:Date.now()};S.bub=[null,null];S.chatOpen=false;
   if(vs())botSay('start');
-  S.flip=botSide()===0;S.ab=null;S.scr='game'}
+  S.flip=botSide()===0;S.ab=null;S.scr='game';sfx('start')}
 function syncOver(flaggedSide){
   const G=S.G,res=G.e.result;if(!res||G.over)return;
   const w=res.winner===null?-1:res.winner,bot=vs();let txt='';
@@ -2923,7 +2925,7 @@ function play(m){
   const last=[[m.from.r,m.from.c],[m.to.r,m.to.c]];if(m.kind==='castle')last.push([m.rookFrom.r,m.rookFrom.c],[m.rookTo.r,m.rookTo.c]);
   if(S.net)netSend({t:'move',from:m.from,to:m.to,promotion:m.promotion||null,leap:m.kind==='leap',sprint:m.kind==='sprint'});
   commit(CCE.applyMove(G.e,m));G.last=last;
-  if(!G.e.result)sfx(CCE.isInCheck(G.e,G.e.turn)?'check':vic||G.e.event?'capture':'move');
+  if(!G.e.result)sfx(mvSnd(G.e,m,vic,vs()&&!isYou(me)));
   G.note=G.e.passed?passNote():m.kind==='leap'||m.kind==='sprint'?yo(me,'You used {a}.','{p} used {a}.',{a:abN(m.kind)}):m.kind==='enPassant'?yo(me,'You captured en passant.','{p} captured en passant.'):m.kind==='castle'?yo(me,'You castled.','{p} castled.'):m.promotion?yo(me,'You promoted to a {x}.','{p} promoted to a {x}.',{x:pcL(m.promotion)}):'';
   if(vs()&&!G.e.result){const bs=botSide();
     if(me===bs){if(CCE.isInCheck(G.e,bs^1))botSay('check');else if(m.promotion)botSay('promote',m.promotion);else if(vic)botSay('capture',vic.t)}
@@ -2983,21 +2985,97 @@ function tapPlay(r,c,start){
     G.sel=[r,c];G.mv=S.ab==='leap'?CCE.leapMoves(e,{r,c}):S.ab==='sprint'?CCE.sprintMoves(e,{r,c}):CCE.legalMoves(e,{r,c});return}
   G.sel=null;G.mv=[]}
 
-/* Sounds, made in the browser (no audio files) */
-let AC=null;
+/* Sounds, made in the browser (no audio files). A piece hitting the board is a very short burst of noise shaped
+   like wood (filtered to the middle and low tones) plus a quick low "thump" for weight. No long ringing tones and
+   no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
+const SND_LEN={checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
+const SND_PEAK={checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
+const SND_OPT={move:'d',start:'b'};
+function sndMake(k,sr,vr){
+  let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
+  const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.3)));
+  const pv=1+(vr-1.5)*.03;
+  /* band of noise: a filter that keeps tones near f (q = how narrow), fading out with time constant d */
+  const band=(t0,f,q,d,amp,at=.0003)=>{f*=pv;if(f>sr*.45)return;const s0=Math.floor(t0*sr),w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),
+    b0=al/(1+al),a1=-2*Math.cos(w)/(1+al),a2=(1-al)/(1+al),n=Math.min(b.length-s0,Math.ceil(d*8*sr)),na=Math.max(1,Math.ceil(at*sr)),qd=Math.exp(-1/(d*sr));
+    let x1=0,x2=0,y1=0,y2=0,e=amp*3;for(let i=0;i<n;i++){const x=rnd()*e*(i<na?i/na:1);const y=b0*x-b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;b[s0+i]+=y;e*=qd}};
+  /* a short low thump with the pitch falling a little (gives weight) */
+  const thump=(t0,f,d,amp)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr)),q=Math.exp(-1/(d*sr)),na=Math.ceil(sr*.0008);let ph=0,e=amp;
+    for(let i=0;i<n;i++){const fr=f*pv*(1+.35*Math.exp(-i/(sr*.006)));ph+=2*Math.PI*fr/sr;b[s0+i]+=e*Math.sin(ph)*(i<na?i/na:1);e*=q}};
+  /* a piece set down on the board (only used until the real wood recordings have loaded) */
+  const hit=(t0,amp,p=1,hard=0)=>{const o=SND_OPT.move;
+    if(o==='b'){thump(t0,110*p,.014,amp*.9);band(t0,520*p,1.1,.007,amp*.9);band(t0,1100*p,1.3,.004,amp*.45);band(t0,2600*p,1.5,.0015,amp*(.15+hard*.3))}
+    else if(o==='c'){thump(t0,150*p,.008,amp*.55);band(t0,900*p,1.4,.005,amp*.8);band(t0,1900*p,1.6,.003,amp*.7);band(t0,3800*p,1.8,.0012,amp*(.35+hard*.3))}
+    else{thump(t0,125*p,.011,amp*.75);band(t0,680*p,1.2,.006,amp);band(t0,1500*p,1.4,.0035,amp*.55);band(t0,3200*p,1.6,.0013,amp*(.25+hard*.3))}};
+  /* one piece knocking another: higher, harder */
+  const knock=(t0,amp,p=1)=>{band(t0,1300*p,2,.004,amp);band(t0,2700*p,2.2,.0025,amp*.7);band(t0,5000*p,2,.001,amp*.35)};
+  /* soft warm note (no hollow overtones), for the start/end jingles */
+  const note=(t0,f,amp=.6,d=.45,at=.004)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr)),na=Math.ceil(at*sr);
+    for(const[m,a,dd]of[[1,1,1],[2,.22,.5],[3,.06,.3]]){const w=2*Math.PI*f*m/sr,q=Math.exp(-1/(d*dd*sr));let e=amp*a;for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i)*(i<na?i/na:1);e*=q}}};
+  /* a small bell (check, coins) */
+  const bell=(t0,f,amp=.4,d=.3)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr));
+    for(const[m,a,dd]of[[1,1,1],[2.76,.3,.35],[5.4,.1,.15]]){const w=2*Math.PI*f*m/sr,q=Math.exp(-1/(d*dd*sr));let e=amp*a;for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i)*(i<24?i/24:1);e*=q}}};
+  switch(k){
+    case'move':hit(0,1);break;
+    case'moveOpp':hit(0,.95,.88);break;
+    case'capture':knock(0,.8);hit(.012,1.1,.95,1);break;
+    case'castle':hit(0,.9,1.04);hit(.1,1,.94);break;
+    case'checkX':bell(0,1397,.3,.15);bell(0,2093,.1,.1);break;
+    case'promoteX':note(.04,1047,.35,.2);note(.11,1319,.35,.2);note(.18,1568,.4,.35);break;
+    case'check':hit(0,1,1,.6);bell(.04,1397,.3,.15);bell(.04,2093,.1,.1);break;
+    case'promote':hit(0,1);note(.08,1047,.35,.2);note(.15,1319,.35,.2);note(.22,1568,.4,.35);break;
+    case'start':{const o=SND_OPT.start;
+      if(o==='b'){note(0,587,.55,.25);note(.12,880,.6,.5)}                                      // two warm notes
+      else if(o==='c'){bell(0,1175,.45,.35);bell(.11,1568,.45,.5)}                              // two little bells
+      else if(o==='d'){[0,.07,.16,.24].forEach((t,i)=>hit(t,.7+i*.08,1+(i%2?.06:-.04)))}           // pieces being set up
+      else{hit(0,.9,.95);hit(.13,1,1.05);note(.13,784,.22,.35)}break}                           // a: knock-knock + soft tone
+    case'win':[523,659,784].forEach((f,i)=>note(i*.11,f,.55,.25));note(.34,1047,.6,.6);note(.34,523,.3,.6);break;
+    case'lose':note(0,392,.6,.3);note(.17,311,.6,.3);note(.34,262,.65,.7);break;
+    case'draw':note(0,440,.55,.3);note(.2,440,.42,.3);note(.4,330,.55,.55);break;
+    case'low':band(0,2400,6,.012,.9);band(.15,1800,6,.012,.85);break;
+    case'notify':knock(0,.6);note(.07,1319,.45,.3);break;
+    case'coin':bell(0,2093,.6,.12);bell(.07,2637,.6,.35);break;
+    case'sticker':band(0,1600,4,.008,.7);band(.06,2100,4,.008,.55);break}
+  let pk=0;for(const x of b)pk=Math.max(pk,Math.abs(x));const g=(SND_PEAK[k]||.5)/(pk||1),fd=Math.floor(sr*.01);
+  for(let i=0;i<b.length;i++)b[i]*=g*(i>b.length-fd?(b.length-i)/fd:1);
+  return b}
+const SND_VAR=['move','moveOpp','capture','castle'];
+let AC=null;const SND={};
+/* Real wood sounds: recordings of wood being knocked, from Kenney's "Impact Sounds" pack (CC0, free to use, kenney.nl),
+   in public/sounds (5 versions each of light, medium and heavy). They load after the first tap; until then (or if they
+   can't load) the made-in-code sounds above are used. Jingles, bells and ticks are always made in code. */
+const WOOD=['light','medium','heavy'],WBUF={};let woodLoading=false;
+function woodLoad(){if(woodLoading||!AC)return;woodLoading=true;
+  for(const t of WOOD)for(let i=0;i<5;i++)fetch('sounds/wood-'+t+'-'+i+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject())
+    .then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(b=>{(WBUF[t]=WBUF[t]||[]).push(b)}).catch(()=>{})}
+/* Move styles: which recording, how much higher it is played (r) and how much of the low thump is cut away (hp, in Hz). */
+const WSTY={a:{t:'light',r:1.25,hp:350},b:{t:'light',r:1.5,hp:550},c:{t:'medium',r:1.7,hp:600},d:{t:'light',r:1.85,hp:800}};
+function woodHit(t,when=0,rate=1,vol=1,hp=0){const L=WBUF[t],s=AC.createBufferSource(),g=AC.createGain();s.buffer=L[Math.floor(Math.random()*L.length)];
+  s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=vol;let n=s;
+  if(hp){const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;f.Q.value=.7;n=n.connect(f)}
+  n.connect(g).connect(AC.destination);s.start(AC.currentTime+when)}
+function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const W=WSTY[SND_OPT.move]||WSTY.b,M=W.t,r=W.r,h=W.hp,v=1+h/1500;
+  switch(k){
+    case'move':woodHit(M,0,r,v,h);return true;
+    case'moveOpp':woodHit(M,0,r*.9,v*.9,h);return true;
+    case'capture':woodHit('heavy',0,r*.95,v*1.1,h*.8);woodHit('light',0,r*1.25,v*.5,h);return true;
+    case'castle':woodHit(M,0,r,v,h);woodHit(M,.1,r*.93,v,h);return true;
+    case'check':woodHit('medium',0,r,v*1.1,h);extra('checkX');return true;
+    case'promote':woodHit(M,0,r,v,h);extra('promoteX');return true;
+    case'start':if(SND_OPT.start==='a'){woodHit('medium',0,r*.95,v,h);woodHit('medium',.14,r*1.08,v,h);return true}
+      if(SND_OPT.start==='d'){[0,.07,.16,.24].forEach((t,i)=>woodHit('light',t,r*(1+(i%2?.05:-.04)),v*(.75+i*.08),h));return true}return false}
+  return false}
 function sfx(k){
   if(!S.prof.sound)return;
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;
-    const tone=(f,d,type='sine',v=.15,when=0,slide=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t+when);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+when+d);g.gain.setValueAtTime(v,t+when);g.gain.exponentialRampToValueAtTime(.001,t+when+d);o.connect(g).connect(AC.destination);o.start(t+when);o.stop(t+when+d+.03)};
-    if(k==='move')tone(520,.07,'triangle',.2,0,360);
-    if(k==='capture'){tone(200,.13,'square',.1,0,100);tone(640,.06,'triangle',.12)}
-    if(k==='check'){tone(880,.09,'sine',.14);tone(1175,.13,'sine',.12,.1)}
-    if(k==='coin'){tone(1319,.08,'triangle',.12);tone(1760,.18,'triangle',.12,.08)}
-    if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.12,i*.1));
-    if(k==='lose')[392,330,262].forEach((f,i)=>tone(f,.22,'sine',.12,i*.15));
-    if(k==='draw')[440,440].forEach((f,i)=>tone(f,.15,'sine',.1,i*.2));
-    if(k==='sticker')tone(990,.07,'sine',.1,0,1400);
-  }catch(err){}}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();woodLoad();
+    const one=x=>{const src=AC.createBufferSource();src.buffer=sndBuf(x,SND_VAR.includes(x)?Math.floor(Math.random()*4):1);src.connect(AC.destination);src.start()};
+    if(!woodPlay(k,one))one(k)}catch(err){}}
+function sndBuf(k,v){const id=k+v;if(!SND[id]){const d=sndMake(k,AC.sampleRate,v);const b=AC.createBuffer(1,d.length,AC.sampleRate);b.getChannelData(0).set(d);SND[id]=b}return SND[id]}
+/* Load the wood recordings and build the other sounds a few at a time in the background, so the first move doesn't wait. */
+function sndWarm(){woodLoad();const L=[];for(const k of Object.keys(SND_PEAK))for(const v of SND_VAR.includes(k)?[0,1,2,3]:[1])L.push([k,v]);
+  const step=()=>{if(!AC||!L.length)return;try{sndBuf(...L.shift())}catch(err){return}setTimeout(step,25)};step()}
+/* Which sound a chess move makes: check, then promotion, capture, castling, else a normal move (a bit lower for the other side). */
+const mvSnd=(st,m,vic,opp)=>CCE.isInCheck(st,st.turn)?'check':m.promotion?'promote':vic||st.event?'capture':m.kind==='castle'?'castle':opp?'moveOpp':'move';
 /* ===== Move animation =====
    Works for every kind of turn (moves, castling, abilities, bombs, online moves) by comparing the board before and after:
    a piece that changed square slides there (lifted a little) and lands with a small bump and a gold ring; a taken piece
@@ -3357,7 +3435,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(el.dataset&&el
 /* ===== Input: tap and drag ===== */
 function endDrag(){if(ghost){ghost.remove();ghost=null}drag=null;S.dragSrc=null}
 document.addEventListener('click',e=>{
-  if(S&&S.prof.sound&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(err){}}
+  if(S&&S.prof.sound&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();sndWarm()}catch(err){}}
   if(skipClick){skipClick=false;return}
   if(Date.now()-lastDrag<350)return;
   let x=e.target.closest('[data-a]');
@@ -3716,7 +3794,7 @@ function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(ol
 function netGame(m){const e=m.state;
   S.G={e,sel:null,mv:[],pick:null,last:null,note:'',over:null,paid:true,clk:[...m.clk.left],at:srvToLocal(m.clk.since),net:true};
   S.bub=[null,null];S.chatOpen=false;S.flip=botSide()===0;S.ab=null;S.scr='game';
-  if(e.result)netOver(m)}
+  if(e.result)netOver(m);else if(!e.lastMove)sfx('start')}
 function netOver(m){const G=S.G;if(G.over)return;G.paid=true;const r=m.results[m.results.length-1];syncOver(r&&r.reason==='timeout'?(G.e.turn):undefined)}
 /* Draw offers (online games). The server keeps the offer in the match's clock data: clk.offer = the player who offered. */
 const drawOffer=()=>{const m=S.net&&S.net.m;return m&&m.clk&&m.clk.offer!=null?m.clk.offer:-1};
@@ -3731,11 +3809,11 @@ function netStep(m,ending,old){const G=S.G,N=S.net,prev=G.e,O=old&&old.last;
   if(!mine&&L.t==='move'&&L.m){const mv=L.m,vic=mv.kind==='enPassant'?prev.board[mv.from.r][mv.to.c]:prev.board[mv.from.r]&&prev.board[mv.to.r][mv.to.c];
     G.last=[[mv.from.r,mv.from.c],[mv.to.r,mv.to.c]];if(mv.kind==='castle')G.last.push([mv.rookFrom.r,mv.rookFrom.c],[mv.rookTo.r,mv.rookTo.c]);
     const op=esc(N.opp.name);G.note=L.freeze?tx('{p} used {a}.',{p:op,a:abN('freeze')}):L.trap?tx('{p} hid a trap somewhere.',{p:op}):mv.kind==='leap'||mv.kind==='sprint'?tx('{p} used {a}.',{p:op,a:abN(mv.kind)}):mv.kind==='castle'?tx('{p} castled.',{p:op}):mv.promotion?tx('{p} promoted to a {x}.',{p:op,x:pcL(mv.promotion)}):'';
-    if(!m.state.result)sfx(CCE.isInCheck(m.state,m.state.turn)?'check':vic?'capture':'move')}
+    if(!m.state.result)sfx(mvSnd(m.state,mv,vic,true))}
   else if(!mine&&L.t==='swap'){G.last=[[L.a.r,L.a.c],[L.b.r,L.b.c]];G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('swap')});sfx('move')}
   else if(!mine&&L.t==='freeze'){G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('freeze')});sfx('sticker')}
   else if(!mine&&L.t==='trap'){G.note=tx('{p} hid a trap somewhere.',{p:esc(N.opp.name)});sfx('sticker')}
-  else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('sticker')}
+  else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('notify')}
   else if(!mine&&L.t==='drawNo'){G.note=tx('{p} declined the draw.',{p:esc(N.opp.name)})}
   else if(!mine&&['push','bodyguard','revive','duck'].includes(L.t)){const a=L.a||L.from,b=L.b||L.to||L.sq;G.last=a?[[a.r,a.c],[b.r,b.c]]:[[b.r,b.c]];
     const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfx('move')}
@@ -3786,7 +3864,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user)
 function frGot(f){if(!f||!NET.user)return;NET.fr=f;NET.chSeen=NET.chSeen||{};
   if(S.sheet==='inv'&&(!S.inv||!f.challenges.some(c=>c.id===S.inv.id))){S.sheet=null;S.inv=null;S.frMsg='';render();}
   const c=f.challenges.find(x=>!NET.chSeen[x.id]);
-  if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('sticker');render();return}
+  if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('notify');render();return}
   const pv=S.pv;if(S.sheet==='player'&&pv&&pv.d&&pv.d.rel!=='me'){const has=L=>L.some(x=>x.id===pv.id),r=has(f.friends)?'friend':has(f.outgoing)?'sent':has(f.incoming)?'got':'none';if(r!==pv.d.rel){pv.d.rel=r;render()}}
   if(TABS.includes(S.scr))$('#nav').innerHTML=vNav();
   if(S.scr==='friends'){const l=$('#frl');if(l)l.innerHTML=frList();const c2=$('#frcd');if(c2)c2.textContent=f.code}}
