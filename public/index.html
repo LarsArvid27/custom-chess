@@ -2990,7 +2990,7 @@ function tapPlay(r,c,start){
    no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
 const SND_LEN={checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
 const SND_PEAK={checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
-const SND_OPT={move:'b',start:'b'};
+const SND_OPT={move:'d',start:'b'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
   const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.3)));
