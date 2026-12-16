@@ -2874,7 +2874,9 @@ function stopTick(){}
 function startTick(){}
 const clkLeft=s=>{const G=S.G;return G.clk[s]-(G.e.turn===s&&!G.over?Date.now()-G.at:0)};
 const fmtClk=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000)}}
+function updClocks(){const G=S.G;for(const s of[0,1]){const el=document.getElementById('ck'+s);if(!el)continue;const l=clkLeft(s);el.textContent=fmtClk(l);el.classList.toggle('on',G.e.turn===s&&!G.over);el.classList.toggle('low',l<30000);
+  /* one tick-tock warning when your own clock drops under 10 seconds */
+  if(G.e.turn===s&&!G.over&&l<10000&&l>0&&(S.prof.mode==='2p'||isYou(s))){G.lowW=G.lowW||[0,0];if(!G.lowW[s]){G.lowW[s]=1;sfx('low')}}}}
 function loop(){
   if(!S)return;
   if(S.scr==='chw'){const el=document.getElementById('chT');if(el&&S.ch)el.textContent=Math.max(0,Math.ceil((S.ch.end-Date.now())/1000))+' s';return}
@@ -2898,7 +2900,7 @@ function ready(){
   const e=CCE.createGame([toSetup(S.armies[0]),toSetup(S.armies[1])],[toPlace(S.pl[0],0),toPlace(S.pl[1],1)]);
   S.G={e,sel:null,mv:[],pick:null,last:null,note:'',over:null,paid:false,clk:[CLOCK,CLOCK],at:Date.now()};S.bub=[null,null];S.chatOpen=false;
   if(vs())botSay('start');
-  S.flip=botSide()===0;S.ab=null;S.scr='game'}
+  S.flip=botSide()===0;S.ab=null;S.scr='game';sfx('start')}
 function syncOver(flaggedSide){
   const G=S.G,res=G.e.result;if(!res||G.over)return;
   const w=res.winner===null?-1:res.winner,bot=vs();let txt='';
@@ -2923,7 +2925,7 @@ function play(m){
   const last=[[m.from.r,m.from.c],[m.to.r,m.to.c]];if(m.kind==='castle')last.push([m.rookFrom.r,m.rookFrom.c],[m.rookTo.r,m.rookTo.c]);
   if(S.net)netSend({t:'move',from:m.from,to:m.to,promotion:m.promotion||null,leap:m.kind==='leap',sprint:m.kind==='sprint'});
   commit(CCE.applyMove(G.e,m));G.last=last;
-  if(!G.e.result)sfx(CCE.isInCheck(G.e,G.e.turn)?'check':vic||G.e.event?'capture':'move');
+  if(!G.e.result)sfx(mvSnd(G.e,m,vic,vs()&&!isYou(me)));
   G.note=G.e.passed?passNote():m.kind==='leap'||m.kind==='sprint'?yo(me,'You used {a}.','{p} used {a}.',{a:abN(m.kind)}):m.kind==='enPassant'?yo(me,'You captured en passant.','{p} captured en passant.'):m.kind==='castle'?yo(me,'You castled.','{p} castled.'):m.promotion?yo(me,'You promoted to a {x}.','{p} promoted to a {x}.',{x:pcL(m.promotion)}):'';
   if(vs()&&!G.e.result){const bs=botSide();
     if(me===bs){if(CCE.isInCheck(G.e,bs^1))botSay('check');else if(m.promotion)botSay('promote',m.promotion);else if(vic)botSay('capture',vic.t)}
@@ -2983,21 +2985,65 @@ function tapPlay(r,c,start){
     G.sel=[r,c];G.mv=S.ab==='leap'?CCE.leapMoves(e,{r,c}):S.ab==='sprint'?CCE.sprintMoves(e,{r,c}):CCE.legalMoves(e,{r,c});return}
   G.sel=null;G.mv=[]}
 
-/* Sounds, made in the browser (no audio files) */
-let AC=null;
+/* Sounds, made in the browser (no audio files): every sound is built from short "ringing" tones (like a wooden board or a
+   marimba bar ringing after a hit) plus a tiny burst of noise for the click. Built once, then reused. Original sounds. */
+const SND_LEN={start:.9,win:1.5,lose:1.6,draw:1.3,promote:.9,check:.7,coin:.9,low:.55,notify:.6,sticker:.4};
+const SND_PEAK={move:.55,moveOpp:.5,capture:.72,castle:.58,check:.62,promote:.55,start:.42,win:.5,lose:.45,draw:.45,low:.55,notify:.42,coin:.42,sticker:.4};
+function sndMake(k,sr,vr){
+  let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
+  const b=new Float32Array(Math.ceil(sr*(SND_LEN[k]||.4)));
+  const pv=1+(vr-1.5)*.03;                                     // each of the 4 versions is a tiny bit higher or lower
+  /* ringing tones: [frequency, loudness, ring time in seconds] */
+  const ring=(t0,list,amp,rp=1)=>{const s0=Math.floor(t0*sr);for(const[f0,a,d]of list){const f=f0*pv*rp;if(f>sr*.45)continue;
+    const w=2*Math.PI*f/sr,n=Math.min(b.length-s0,Math.ceil(d*7*sr)),q=Math.exp(-1/(d*sr)),ph=rp===1?rnd()*.6:0,at=Math.ceil(sr*.0006);let e=a*amp;
+    for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i+ph)*(i<at?i/at:1);e*=q}}};
+  /* the click: a very short burst of filtered noise */
+  const click=(t0,amp,dur,bright)=>{const s0=Math.floor(t0*sr),n=Math.ceil(dur*sr*7),q=Math.exp(-1/(dur*sr));let lp=0,pr=0,e=amp;
+    for(let i=0;i<n&&s0+i<b.length;i++){lp+=bright*(rnd()-lp);const hp=lp-pr;pr=lp;b[s0+i]+=e*(lp*.6+hp*.8);e*=q}};
+  /* a wooden piece set down on a wooden board */
+  const wood=(t0,amp,p=1,hard=0)=>{ring(t0,[[180,.5,.05],[405,1,.034],[700,.7,.022],[1110,.45,.014],[1730,.32,.009],[2640,.22,.006],[3900,.12,.004]],amp,p);
+    click(t0,amp*(.45+hard*.5),.0012+hard*.0008,.45+hard*.35)};
+  /* one piece knocking another (captures): higher and sharper */
+  const clack=(t0,amp,p=1)=>{ring(t0,[[860,.55,.013],[1540,1,.01],[2470,.8,.007],[3630,.5,.005],[5150,.3,.003]],amp,p);click(t0,amp*.8,.0009,.85)};
+  /* a soft marimba-like note (wooden bar) */
+  const mar=(t0,f,amp=.6,d=.4)=>{ring(t0,[[f,1,d],[f*3.93,.22,d*.22],[f*9.2,.06,d*.07],[f*.5,.12,d*.5]],amp,1/pv);click(t0,amp*.08,.0008,.5)};
+  /* a hollow wood block (clock ticks, small alerts) */
+  const blk=(t0,f,amp=.6)=>{ring(t0,[[f,1,.03],[f*2.32,.35,.015],[f*4.1,.15,.007]],amp,1/pv);click(t0,amp*.3,.0008,.7)};
+  /* a little bell (check, coins) */
+  const bell=(t0,f,amp=.4,d=.3)=>ring(t0,[[f,1,d],[f*2.76,.35,d*.35],[f*5.4,.12,d*.15]],amp,1/pv);
+  switch(k){
+    case'move':wood(0,1);break;
+    case'moveOpp':wood(0,.92,.9);break;
+    case'capture':clack(0,.75);wood(.016,1.05,.94,1);break;
+    case'castle':wood(0,.85,1.05);wood(.105,.95,.93);break;
+    case'check':wood(0,1,1,.6);bell(.045,1397,.32,.16);bell(.045,2093,.12,.1);break;
+    case'promote':wood(0,1);mar(.08,1047,.42,.25);mar(.15,1319,.42,.25);mar(.22,1568,.45,.4);break;
+    case'start':mar(0,523,.7,.35);mar(.13,784,.7,.5);break;
+    case'win':[523,659,784].forEach((f,i)=>mar(i*.11,f,.6,.3));mar(.34,1047,.7,.7);mar(.34,523,.3,.7);break;
+    case'lose':mar(0,392,.65,.35);mar(.17,311,.65,.35);mar(.34,262,.7,.8);break;
+    case'draw':mar(0,440,.6,.35);mar(.2,440,.45,.35);mar(.4,330,.6,.6);break;
+    case'low':blk(0,1850,.7);blk(.16,1400,.65);break;
+    case'notify':blk(0,1050,.6);mar(.09,1319,.5,.3);break;
+    case'coin':bell(0,2093,.6,.12);bell(.07,2637,.6,.35);break;
+    case'sticker':blk(0,1500,.5);blk(.06,2000,.4);break}
+  /* a small room: a few soft echoes so it doesn't sound dry */
+  const out=new Float32Array(b.length),lc=1-Math.exp(-2*Math.PI*1800/sr);let lp=0;
+  for(let i=0;i<b.length;i++){let x=0;for(const[dl,g]of[[.011,.2],[.019,.14],[.031,.1],[.047,.06],[.067,.035]]){const j=i-Math.floor(dl*sr);if(j>=0)x+=g*b[j]}lp+=lc*(x-lp);out[i]=b[i]+lp}
+  let pk=0;for(const x of out)pk=Math.max(pk,Math.abs(x));const g=(SND_PEAK[k]||.5)/(pk||1),fd=Math.floor(sr*.02);
+  for(let i=0;i<out.length;i++)out[i]*=g*(i>out.length-fd?(out.length-i)/fd:1);
+  return out}
+const SND_VAR=['move','moveOpp','capture','castle'];
+let AC=null;const SND={};
 function sfx(k){
   if(!S.prof.sound)return;
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;
-    const tone=(f,d,type='sine',v=.15,when=0,slide=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t+when);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+when+d);g.gain.setValueAtTime(v,t+when);g.gain.exponentialRampToValueAtTime(.001,t+when+d);o.connect(g).connect(AC.destination);o.start(t+when);o.stop(t+when+d+.03)};
-    if(k==='move')tone(520,.07,'triangle',.2,0,360);
-    if(k==='capture'){tone(200,.13,'square',.1,0,100);tone(640,.06,'triangle',.12)}
-    if(k==='check'){tone(880,.09,'sine',.14);tone(1175,.13,'sine',.12,.1)}
-    if(k==='coin'){tone(1319,.08,'triangle',.12);tone(1760,.18,'triangle',.12,.08)}
-    if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.12,i*.1));
-    if(k==='lose')[392,330,262].forEach((f,i)=>tone(f,.22,'sine',.12,i*.15));
-    if(k==='draw')[440,440].forEach((f,i)=>tone(f,.15,'sine',.1,i*.2));
-    if(k==='sticker')tone(990,.07,'sine',.1,0,1400);
-  }catch(err){}}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    const src=AC.createBufferSource();src.buffer=sndBuf(k,SND_VAR.includes(k)?Math.floor(Math.random()*4):1);src.connect(AC.destination);src.start()}catch(err){}}
+function sndBuf(k,v){const id=k+v;if(!SND[id]){const d=sndMake(k,AC.sampleRate,v);const b=AC.createBuffer(1,d.length,AC.sampleRate);b.getChannelData(0).set(d);SND[id]=b}return SND[id]}
+/* Build all sounds a few at a time in the background, so the first move doesn't wait for its sound. */
+function sndWarm(){const L=[];for(const k of Object.keys(SND_PEAK))for(const v of SND_VAR.includes(k)?[0,1,2,3]:[1])L.push([k,v]);
+  const step=()=>{if(!AC||!L.length)return;try{sndBuf(...L.shift())}catch(err){return}setTimeout(step,25)};step()}
+/* Which sound a chess move makes: check, then promotion, capture, castling, else a normal move (a bit lower for the other side). */
+const mvSnd=(st,m,vic,opp)=>CCE.isInCheck(st,st.turn)?'check':m.promotion?'promote':vic||st.event?'capture':m.kind==='castle'?'castle':opp?'moveOpp':'move';
 /* ===== Move animation =====
    Works for every kind of turn (moves, castling, abilities, bombs, online moves) by comparing the board before and after:
    a piece that changed square slides there (lifted a little) and lands with a small bump and a gold ring; a taken piece
@@ -3357,7 +3403,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(el.dataset&&el
 /* ===== Input: tap and drag ===== */
 function endDrag(){if(ghost){ghost.remove();ghost=null}drag=null;S.dragSrc=null}
 document.addEventListener('click',e=>{
-  if(S&&S.prof.sound&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(err){}}
+  if(S&&S.prof.sound&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();sndWarm()}catch(err){}}
   if(skipClick){skipClick=false;return}
   if(Date.now()-lastDrag<350)return;
   let x=e.target.closest('[data-a]');
@@ -3716,7 +3762,7 @@ function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(ol
 function netGame(m){const e=m.state;
   S.G={e,sel:null,mv:[],pick:null,last:null,note:'',over:null,paid:true,clk:[...m.clk.left],at:srvToLocal(m.clk.since),net:true};
   S.bub=[null,null];S.chatOpen=false;S.flip=botSide()===0;S.ab=null;S.scr='game';
-  if(e.result)netOver(m)}
+  if(e.result)netOver(m);else if(!e.lastMove)sfx('start')}
 function netOver(m){const G=S.G;if(G.over)return;G.paid=true;const r=m.results[m.results.length-1];syncOver(r&&r.reason==='timeout'?(G.e.turn):undefined)}
 /* Draw offers (online games). The server keeps the offer in the match's clock data: clk.offer = the player who offered. */
 const drawOffer=()=>{const m=S.net&&S.net.m;return m&&m.clk&&m.clk.offer!=null?m.clk.offer:-1};
@@ -3731,11 +3777,11 @@ function netStep(m,ending,old){const G=S.G,N=S.net,prev=G.e,O=old&&old.last;
   if(!mine&&L.t==='move'&&L.m){const mv=L.m,vic=mv.kind==='enPassant'?prev.board[mv.from.r][mv.to.c]:prev.board[mv.from.r]&&prev.board[mv.to.r][mv.to.c];
     G.last=[[mv.from.r,mv.from.c],[mv.to.r,mv.to.c]];if(mv.kind==='castle')G.last.push([mv.rookFrom.r,mv.rookFrom.c],[mv.rookTo.r,mv.rookTo.c]);
     const op=esc(N.opp.name);G.note=L.freeze?tx('{p} used {a}.',{p:op,a:abN('freeze')}):L.trap?tx('{p} hid a trap somewhere.',{p:op}):mv.kind==='leap'||mv.kind==='sprint'?tx('{p} used {a}.',{p:op,a:abN(mv.kind)}):mv.kind==='castle'?tx('{p} castled.',{p:op}):mv.promotion?tx('{p} promoted to a {x}.',{p:op,x:pcL(mv.promotion)}):'';
-    if(!m.state.result)sfx(CCE.isInCheck(m.state,m.state.turn)?'check':vic?'capture':'move')}
+    if(!m.state.result)sfx(mvSnd(m.state,mv,vic,true))}
   else if(!mine&&L.t==='swap'){G.last=[[L.a.r,L.a.c],[L.b.r,L.b.c]];G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('swap')});sfx('move')}
   else if(!mine&&L.t==='freeze'){G.note=tx('{p} used {a}.',{p:esc(N.opp.name),a:abN('freeze')});sfx('sticker')}
   else if(!mine&&L.t==='trap'){G.note=tx('{p} hid a trap somewhere.',{p:esc(N.opp.name)});sfx('sticker')}
-  else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('sticker')}
+  else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('notify')}
   else if(!mine&&L.t==='drawNo'){G.note=tx('{p} declined the draw.',{p:esc(N.opp.name)})}
   else if(!mine&&['push','bodyguard','revive','duck'].includes(L.t)){const a=L.a||L.from,b=L.b||L.to||L.sq;G.last=a?[[a.r,a.c],[b.r,b.c]]:[[b.r,b.c]];
     const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfx('move')}
@@ -3786,7 +3832,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user)
 function frGot(f){if(!f||!NET.user)return;NET.fr=f;NET.chSeen=NET.chSeen||{};
   if(S.sheet==='inv'&&(!S.inv||!f.challenges.some(c=>c.id===S.inv.id))){S.sheet=null;S.inv=null;S.frMsg='';render();}
   const c=f.challenges.find(x=>!NET.chSeen[x.id]);
-  if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('sticker');render();return}
+  if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('notify');render();return}
   const pv=S.pv;if(S.sheet==='player'&&pv&&pv.d&&pv.d.rel!=='me'){const has=L=>L.some(x=>x.id===pv.id),r=has(f.friends)?'friend':has(f.outgoing)?'sent':has(f.incoming)?'got':'none';if(r!==pv.d.rel){pv.d.rel=r;render()}}
   if(TABS.includes(S.scr))$('#nav').innerHTML=vNav();
   if(S.scr==='friends'){const l=$('#frl');if(l)l.innerHTML=frList();const c2=$('#frcd');if(c2)c2.textContent=f.code}}
