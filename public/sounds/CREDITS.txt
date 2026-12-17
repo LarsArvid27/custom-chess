@@ -9,8 +9,8 @@ From "Interface Sounds" by Kenney (www.kenney.nl), file bong_001.
 License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
 Changes: made mono, silence at the start cut, volume evened out, saved as MP3.
 
-intro.mp3 (start animation sound)
-Mixed from "Impact Sounds" by Kenney (www.kenney.nl): impactWood_medium_000, impactWood_heavy_001, impactBell_heavy_002,
-impactGlass_heavy_001, impactGlass_medium_002, and "Interface Sounds" by Kenney: glass_001.
+intro.mp3 (start animation sound, version I "Trailer + fanfare")
+Mixed from "Impact Sounds" by Kenney (www.kenney.nl): impactMetal_medium_000, impactWood_medium_000, impactBell_heavy_000,
+impactGlass_heavy_001, impactGlass_heavy_004, impactGlass_medium_002, impactPunch_heavy_000, and "Interface Sounds" by Kenney: glass_002.
 License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
-Changes: pitched, filtered, timed to the animation and mixed with tones made in code (whoosh, boom, plucks, chord), saved as MP3.
+Changes: pitched, filtered, timed to the animation and mixed with sounds made in code (whooshes, swell, booms, rumble, brass fanfare and chord), saved as MP3.
