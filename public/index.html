@@ -306,6 +306,17 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .tray{display:flex;align-items:center;gap:6px;min-height:40px;margin:8px 0;padding:4px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
 .tray .cp{display:flex;flex-wrap:wrap;flex:1;background:var(--lt);border-radius:8px;padding:0 4px;min-height:30px}
 .tray .pc{width:26px;height:26px;margin-inline-end:-6px}
+/* Game screen: the text above the board and the captured-piece rows keep the same height, so the board never moves.
+   fitGame() makes the text smaller when it needs more room, and squeezes captured pieces into one row. */
+.stb{height:calc(2 * 1.4em + 4px);margin:0 0 10px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.4}
+.stb>p{margin:0;min-height:0}.stb>p+p{margin-top:2px}
+.tray .cp{flex-wrap:nowrap;overflow:hidden;height:30px;min-height:30px;align-items:center;min-width:0}
+.tray .cp .pc{flex:none}
+.tray .tw{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+/* Phones: the name sits above the captured pieces, so the pieces get the whole width of the bar. */
+@media(max-width:899px){.tray .tw{flex-direction:column;align-items:stretch;gap:1px}.tray .tw .tn{min-width:0;font-size:13px;line-height:1.2}
+.tray .tw .cp{flex:none;height:22px;min-height:22px;padding:0 3px}}
+.tray .cp .cn{flex:none;display:block;font-size:10px;line-height:1;font-weight:800;margin:0 4px 0 1px;padding:2px 3px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff}
 .tray .tn{min-width:64px}
 </style>
 
@@ -2804,14 +2815,14 @@ function vGame(){
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
   else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="cp">${L.map(t=>pz(t,s^1)).join('')}</span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
     return `<div class="abcards">${start.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);const on=S.ab===k&&own;
       const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}"><span class="aci">${icon(k)}</span><b${abN(k).length>7?' class="sm"':''}>${abN(k)}</b></button>`}).join('')}</div>`};
   const top=flip?0:1;
-  return `<div class="inner lay"><div class="bcol"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}
+  return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${duelBox()}</div>
 <div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
@@ -2904,11 +2915,34 @@ function render(){
   if(shY){const np=$('#sheet .modal>.panel');if(np)np.scrollTop=shY}
   if(S.scr==='place')updTimer();
   if(S.scr==='home')fitTiles();
-  if(S.scr==='game'){fxAfterRender();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
+  if(S.scr==='game'){fitGame();fxAfterRender();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
 /* Home tiles (Board, Mode): a long word like "Competitive" must never break in the middle. Lines may still wrap between
    words; when one word is wider than the tile, the text gets a little smaller until it fits (never below 10px). */
 function fitTiles(){for(const b of document.querySelectorAll('.tile b')){b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);
   while(f>10&&b.scrollWidth>b.clientWidth+1){f-=.5;b.style.fontSize=f+'px'}}}
+
+/* Game screen: keep the board in the same place. The text box above the board has a fixed height: long text (check,
+   ability help, notes) gets smaller to fit (never below 10px). Captured pieces stay in one row: when there are many, they
+   overlap more and get smaller (never below 16px, after that they only overlap more). */
+function fitGame(){const b=$('#stb');if(b){for(const p of b.children)p.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);
+    while(f>10&&b.scrollHeight>b.clientHeight+1){f-=.5;for(const p of b.children)p.style.fontSize=f+'px'}}
+  for(const cp of document.querySelectorAll('.tray .cp')){
+    const L=[...cp.querySelectorAll('.pc')];if(!L.length)continue;
+    const fits=()=>cp.scrollWidth<=cp.clientWidth+1&&cp.scrollHeight<=cp.clientHeight+1;
+    /* Always one row (a second row made the whole bar taller). Try, in order: smaller pieces (down to 16px), then pieces
+       overlapping more, then each piece type once with a count ("x8"), smaller and smaller (down to 12px). Pieces are never taller than the row. */
+    const set=(z,grp,ov=.23)=>{cp.querySelectorAll('.cn').forEach(x=>x.remove());
+      for(const x of L){x.style.width=x.style.height=z+'px';x.style.marginInlineEnd=-Math.round(z*ov)+'px';x.style.display=''}
+      if(grp)for(let i=0;i<L.length;){let k=i;while(k<L.length&&L[k].dataset.t===L[i].dataset.t)k++;
+        for(let q=i+1;q<k;q++)L[q].style.display='none';
+        if(k-i>1){L[i].style.marginInlineEnd='0';L[i].insertAdjacentHTML('afterend',`<span class="cn">&times;${k-i}</span>`)}i=k}
+      return fits()};
+    cp.querySelectorAll('.cn').forEach(x=>x.remove());
+    for(const x of L){x.style.width=x.style.height=x.style.marginInlineEnd=x.style.display=''}
+    const top=Math.min(26,cp.clientHeight),tries=[];for(let z=top-2;z>=16;z-=2)tries.push([z]);for(let z=top;z>=16;z-=2)tries.push([z,0,.4]);for(let z=top;z>=12;z-=2)tries.push([z,1]);
+    if(top<26?set(top):fits())continue;
+    for(const[z,g,o]of tries)if(set(z,g,o))break}}
+addEventListener('resize',()=>{if(S&&S.scr==='game')fitGame()});
 
 /* ===== Placement and timer ===== */
 const fromArmy=s=>S.armies[s].pieces.map(p=>({t:p.t,r:p.rk?frontRow(s):backRow(s),c:p.f}));
