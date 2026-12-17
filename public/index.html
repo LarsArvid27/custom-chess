@@ -3586,9 +3586,9 @@ const steps=ios?[tx('Open kingbreak.app in Safari.'),tx('Tap the Share button (t
 return `<h2>${tx('Install the app')}</h2><p>${tx('Kingbreak works like a normal app: its own icon, full screen, and it still opens with a bad connection.')}</p><ol class="inst">${steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${ios?`<p class="mute" style="font-size:13px">${tx('You need to sign in again inside the app the first time.')}</p>`:''}`}
 const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=['google'];
 const netTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
-/* Shown when the server can't be reached (in Spain usually LaLiga's football-match blocking of Cloudflare). */
-const BLOCKED_MSG="Tebas football blocking blocks too much of the internet, sorry\u00a0:\u2060(";
-const BLOCKED_SUB="Bots and offline games still work. Online play is back after the match.";
+/* Shown when the server can't be reached (for example LaLiga's football-match blocking of Cloudflare in Spain). */
+const BLOCKED_MSG="We couldn't connect to the server.";
+const BLOCKED_SUB="Bots and offline games still work. Try again in a little while.";
 const OFFLINE_MSG="You're offline. Check your connection and try again.";
 const netDown=e=>!e||!e.message||/fetch|network|timeout|load failed|import/i.test(e.message);
 const netWhy=e=>!navigator.onLine?tx(OFFLINE_MSG):netDown(e)?tx(BLOCKED_MSG):tx(e.message);
