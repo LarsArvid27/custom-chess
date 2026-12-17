@@ -94,44 +94,32 @@ button{font:inherit;touch-action:manipulation;color:inherit}
 <style>
 #kb-splash.kb-wait *{animation-play-state:paused!important}
 #kb-splash.kb-wait .crown{visibility:hidden}
-#kb-tap{position:absolute;left:0;right:0;bottom:16%;display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;font:800 20px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 #17123d;opacity:0;transition:opacity .25s;pointer-events:none}
-#kb-splash.kb-ask #kb-tap{opacity:1;animation:kb-tapp 1.2s ease-in-out infinite}
-#kb-tap i{width:64px;height:64px;border-radius:50%;background:#ffc23a;border:4px solid #17123d;box-shadow:0 5px 0 #17123d;display:block;position:relative}
-#kb-tap i:after{content:"";position:absolute;left:24px;top:17px;border-left:22px solid #17123d;border-top:13px solid transparent;border-bottom:13px solid transparent}
-@keyframes kb-tapp{50%{transform:scale(1.07)}}
 </style>
 <script>
 /* Start animation + its sound (sounds/intro.mp3, timed to the animation: pieces land, crown lands, the logo breaks, letters pop).
-   Browsers only allow sound after the player has tapped the page once. So: when sound is on in Settings and the browser
-   would block it (always on iPhone), the logo waits for one tap ("Tap to start"), then plays with sound.
-   When the browser allows sound, or sound is off in Settings, it plays right away. A tap during the animation skips it.
-   The audio player made here (window.KB_AC) is reused by the game, so game sounds also work from the first move. */
+   Browsers only allow sound after the player has tapped the page once (always on iPhone). Lars: no "Tap to start" screen.
+   So the sound plays only when the browser allows it; otherwise the animation plays silently, right away, as before.
+   When sound is allowed it waits at most 0.6 s for the file. A tap during the animation skips it.
+   The audio player made here (window.KB_AC) is reused by the game. */
 (function(){var s=document.getElementById('kb-splash');if(!s)return;
 var t=matchMedia('(prefers-reduced-motion: reduce)').matches?400:1400,p={};
 try{p=JSON.parse(localStorage.getItem('customChess.profile.v1'))||{}}catch(e){}
-var on=p.sound!==false,vol=p.vol==null?1:Math.pow(Math.max(0,Math.min(100,+p.vol||0))/100,2),AC=null,buf=null,src=null,g=null,state='wait',at=0;
+var on=p.sound!==false,vol=p.vol==null?1:Math.pow(Math.max(0,Math.min(100,+p.vol||0))/100,2),AC=null,buf=null,g=null,state='wait';
 function done(){if(s.classList.contains('kb-done'))return;s.classList.add('kb-done');
 if(g&&AC){try{g.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}}
 setTimeout(function(){s.remove();document.dispatchEvent(new Event('kingbreak-splash-done'))},310)}
-function play(){if(state!=='wait')return;state='play';at=Date.now();s.classList.remove('kb-wait','kb-ask');
-if(AC&&buf&&AC.state==='running'){try{g=AC.createGain();g.gain.value=.8*vol;g.connect(AC.destination);src=AC.createBufferSource();src.buffer=buf;src.connect(g);src.start()}catch(e){}}
+function play(){if(state!=='wait')return;state='play';s.classList.remove('kb-wait');
+if(AC&&buf&&AC.state==='running'){try{g=AC.createGain();g.gain.value=.8*vol;g.connect(AC.destination);var src=AC.createBufferSource();src.buffer=buf;src.connect(g);src.start()}catch(e){}}
 setTimeout(done,t)}
 s.classList.add('kb-wait');
-if(!on||vol===0){play()}else{
-try{AC=window.KB_AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+if(on&&vol>0){try{AC=window.KB_AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 if(!AC){play()}else{
-var es=(p.lang||(navigator.language||'')).toLowerCase().indexOf('es')===0,fine=matchMedia('(pointer:fine)').matches;
-var d=document.createElement('div');d.id='kb-tap';d.innerHTML='<i></i><span></span>';
-d.lastChild.textContent=es?(fine?'Haz clic para empezar':'Toca para empezar'):(fine?'Click to start':'Tap to start');s.appendChild(d);
 fetch('sounds/intro.mp3').then(function(r){return r.ok?r.arrayBuffer():Promise.reject()})
 .then(function(a){return new Promise(function(ok,no){AC.decodeAudioData(a,ok,no)})})
 .then(function(b){buf=b;if(AC.state==='running')play()},function(){play()});
-/* the browser allows sound: wait for the file (at most 0.8 s). It blocks sound: ask for one tap. */
-setTimeout(function(){if(state!=='wait')return;if(AC.state==='running'){if(!buf)setTimeout(play,500)}else s.classList.add('kb-ask')},300);
-var go=function(e){if(state!=='wait')return;try{AC.resume()}catch(er){}
-var w=Date.now();(function ready(){if(buf&&AC.state==='running'||Date.now()-w>800)play();else setTimeout(ready,30)})()};
-s.addEventListener('click',go);document.addEventListener('keydown',go,{once:true})}}
-s.addEventListener('click',function(){if(state==='play'&&Date.now()-at>250)done()})})();
+/* after a moment: sound blocked -> start silently now; sound allowed -> wait for the file (at most 0.6 s in all) */
+setTimeout(function(){if(AC.state!=='running')play();else setTimeout(play,500)},100)}
+s.addEventListener('click',function(){if(state==='play')done()})})();
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
