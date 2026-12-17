@@ -1762,21 +1762,23 @@ function stageArt(k){
   return ARTC[k]=s+'</svg>'}
 function newArt(){let k;do k=ART_KEYS[rnd(ART_KEYS.length)];while(k===S.art&&ART_KEYS.length>1);S.art=k}
 
-/* ===== Bots: duck ladder, character bots, their boards, play style and chat ===== */
+/* ===== Bots: duck ladder, character bots, their boards, play style and chat =====
+   d = search depth, q = look at captures past the depth, mist = share of random moves, think = ms to search deeper.
+   Tuned 2026-12-17 against Fairy-Stockfish at fixed UCI_Elo levels so each bot plays close to its elo. */
 const BKEY='customChess.botart.v1';
 /*@shared*/
 const DUCK=(id,name,elo,d,mist,body,acc,tag)=>({id,name,elo,d,mist,kind:'duck',body,acc,tag,talk:id==='duckling'?'duckling':'duck',w:{}});
 const BOTS=[
-  DUCK('puddles','Puddles',300,1,.88,'#f3d36b','none','Just learning to paddle'),
-  DUCK('waddles','Waddles',740,1,.45,'#e9e2d0','scarf','Waddles into every trap'),
-  DUCK('mallard','Mallard',1010,2,.266,'#5f8f5a','none','A solid pond regular'),
-  Object.assign(DUCK('bill','Bill Bishop',1250,2,.197,'#d8d2c4','glasses','Loves a long diagonal'),{q:1}),
-  Object.assign(DUCK('quackmate','Quackmate',1650,3,.07,'#9aa7b8','bowtie','Smells checkmate'),{q:1}),
-  {id:'duckling',name:'Duckling',elo:2100,d:4,q:1,mist:0,think:850,kind:'duck',body:'#ffd84a',acc:'tuft',tag:'The hardest bot of all',talk:'duckling',w:{center:1}},
-  {id:'fred',name:'Fretful Fred',elo:970,d:2,mist:.386,kind:'char',piece:'K',bg:'#7fb3d8',tag:'Hides his king in the corner',talk:'scared',army:['RNBQ.BRK','PPPPPSSS'],abil:['freeze'],w:{shield:2,home:15}},
-  {id:'zoo',name:'The Zookeeper',elo:1160,d:2,mist:.14,kind:'char',piece:'G',bg:'#6fae6a',tag:'Knights and giraffes only',talk:'zoo',army:['GNGQKGNG','SSPPPPSS'],abil:['leap'],w:{animal:3}},
-  {id:'sarge',name:'Sergeant Stomp',elo:1210,d:2,q:1,mist:.247,kind:'char',piece:'S',bg:'#a89a6a',tag:'Eight soldiers, always marching',talk:'sarge',army:['R.BQKB.R','SSSSSSSS'],w:{adv:2}},
-  {id:'bee',name:'Queen Bee',elo:1460,d:3,mist:.056,kind:'char',piece:'Q',bg:'#f2c230',tag:'Never trades her queen',talk:'bee',army:['RNBQKBNR','PPPPPPPP'],abil:['swap'],w:{queen:11}}];
+  DUCK('puddles','Puddles',300,1,.8,'#f3d36b','none','Just learning to paddle'),
+  DUCK('waddles','Waddles',740,1,.32,'#e9e2d0','scarf','Waddles into every trap'),
+  Object.assign(DUCK('mallard','Mallard',1010,2,.13,'#5f8f5a','none','A solid pond regular'),{q:1}),
+  Object.assign(DUCK('bill','Bill Bishop',1250,3,.06,'#d8d2c4','glasses','Loves a long diagonal'),{q:1}),
+  Object.assign(DUCK('quackmate','Quackmate',1650,3,0,'#9aa7b8','bowtie','Smells checkmate'),{q:1,think:400}),
+  {id:'duckling',name:'Duckling',elo:2100,d:4,q:1,mist:0,think:850,kind:'duck',body:'#ffd84a',acc:'tuft',tag:'The hardest bot of all',talk:'duckling',w:{center:1,pst:1}},
+  {id:'fred',name:'Fretful Fred',elo:970,d:2,q:1,mist:.16,kind:'char',piece:'K',bg:'#7fb3d8',tag:'Hides his king in the corner',talk:'scared',army:['RNBQ.BRK','PPPPPSSS'],abil:['freeze'],w:{shield:2,home:15}},
+  {id:'zoo',name:'The Zookeeper',elo:1160,d:2,q:1,mist:.06,kind:'char',piece:'G',bg:'#6fae6a',tag:'Knights and giraffes only',talk:'zoo',army:['GNGQKGNG','SSPPPPSS'],abil:['leap'],w:{animal:3}},
+  {id:'sarge',name:'Sergeant Stomp',elo:1210,d:3,q:1,mist:.14,kind:'char',piece:'S',bg:'#a89a6a',tag:'Eight soldiers, always marching',talk:'sarge',army:['R.BQKB.R','SSSSSSSS'],w:{adv:2}},
+  {id:'bee',name:'Queen Bee',elo:1460,d:3,q:1,mist:.022,kind:'char',piece:'Q',bg:'#f2c230',tag:'Never trades her queen',talk:'bee',army:['RNBQKBNR','PPPPPPPP'],abil:['swap'],w:{queen:11}}];
 /*@end*/
 const curBot=()=>S.net?S.net.opp:BOTS.find(b=>b.id===S.prof.bot)||BOTS[1];
 function loadBotArt(){try{const v=JSON.parse(localStorage.getItem(BKEY));if(v&&typeof v==='object')return v}catch(e){}return{}}
@@ -3148,9 +3150,15 @@ const ANA_SP=1/1.5;function anaFx(a,b){const plan=a&&b&&fxPlan(a,b);S.fx=plan?{p
 /* ===== Bot: searches with the fast in-page move generator, plays through the engine ===== */
 /*@shared*/
 let BW={},BS=1,QS=false;
-function ev(b){let s=0,kr=-1,kc=-1;
+function ev(b){let s=0,kr=-1,kc=-1,mid=false;
+  if(BW.pst){let m=0;for(const row of b)for(const p of row)if(p&&p.t!=='K'&&!isPawnish(p.t))m+=BV[p.t]||0;mid=m>=26}
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p||p.t==='U')continue;const mine=p.s===BS;
     let v=(p.t==='Q'&&mine&&BW.queen?BW.queen:BV[p.t])*10;
+    /* Opening sense (strong bots): centre pawns forward, minor pieces off the back row, king safe at home while big pieces are on. */
+    if(BW.pst){const home=r===backRow(p.s);
+      if(isPawnish(p.t)){if(c===3||c===4)v+=Math.min(2,p.s?r-1:6-r)*4}
+      else if(p.t==='K'){if(mid)v+=home?(c<3||c>5?6:0):-12;else v+=(3.5-Math.max(Math.abs(r-3.5),Math.abs(c-3.5)))*3}
+      else if(BV[p.t]<=3&&home)v-=6}
     if(isPawnish(p.t))v+=(p.s?r:7-r)*(mine&&BW.adv?BW.adv:1);
     if(BW.center&&p.t!=='K'&&p.t!=='P')v+=(3.5-Math.max(Math.abs(r-3.5),Math.abs(c-3.5)))*2;
     if(mine&&BW.animal&&(p.t==='N'||p.t==='G'))v+=8;
