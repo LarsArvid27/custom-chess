@@ -1814,7 +1814,7 @@ const BOTS=[
   {id:'sarge',name:'Sergeant Stomp',elo:1210,d:3,q:1,mist:.14,kind:'char',piece:'S',bg:'#a89a6a',tag:'Eight soldiers, always marching',talk:'sarge',army:['R.BQKB.R','SSSSSSSS'],w:{adv:2}},
   {id:'bee',name:'Queen Bee',elo:1460,d:3,q:1,mist:.022,kind:'char',piece:'Q',bg:'#f2c230',tag:'Never trades her queen',talk:'bee',army:['RNBQKBNR','PPPPPPPP'],abil:['swap'],w:{queen:11}}];
 /*@end*/
-const curBot=()=>S.net?S.net.opp:BOTS.find(b=>b.id===S.prof.bot)||BOTS[1];
+const curBot=()=>S.net&&S.prof.mode==='net'?S.net.opp:BOTS.find(b=>b.id===S.prof.bot)||BOTS[1];
 function loadBotArt(){try{const v=JSON.parse(localStorage.getItem(BKEY));if(v&&typeof v==='object')return v}catch(e){}return{}}
 /* ===== The Fish: Fairy-Stockfish, a separate GPL-3 program in /fish/ (source: /fish/SOURCE.txt) =====
    The game talks to it only with UCI text messages through a Web Worker, like a chess app talks to Stockfish.
@@ -3385,7 +3385,7 @@ function act(a,d){
     case'linkGoogle':linkGoogle();return;
     case'install':install();return;
     case'delAcct':{if(!S.delA){S.delA=true;break}S.delA=false;(S.prof.photo?NET.sb.storage.from('avatars').remove([S.prof.photo]).catch(()=>{}):Promise.resolve()).then(()=>rpc('delete_account')).then(()=>NET.sb.auth.signOut()).catch(e=>{S.msg=netWhy(e);render()});return}
-    case'tab':stopTick();syncRules();if(d.st)S.shopTab=d.st;if(d.v==='home'&&S.scr!=='home')newArt();S.scr=d.v;S.sheet=null;if(d.v==='deck'){if(!S.bm){S.bm=gmB();S.eid=deck().id}S.esel=null}break;
+    case'tab':if(S.net&&S.net.m&&S.net.m.status==='done')netLeave();stopTick();syncRules();if(d.st)S.shopTab=d.st;if(d.v==='home'&&S.scr!=='home')newArt();S.scr=d.v;S.sheet=null;if(d.v==='deck'){if(!S.bm){S.bm=gmB();S.eid=deck().id}S.esel=null}break;
     case'leave':if(S.net){if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play'&&!S.resign){S.resign=true;S.msg=tx('Leaving now resigns the game. Tap Leave again to go.');return}if(S.G&&!S.G.over&&S.net.m&&S.net.m.status==='play')netSend({t:'resign'});netLeave()}syncRules();if(S.scr==='studio'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}stopTick();S.G=null;newArt();S.scr='home';break;
     case'sheet':S.sheet=d.v;S.claimed='';break;
     case'help':S.sheet='help';S.helpT=d.t;break;
@@ -3405,7 +3405,7 @@ function act(a,d){
     case'resetDecks':if(!S.reset){S.reset=true;return}S.setups=[...DEFAULTS(),...DEFAULTS('mayhem')];fixModes();S.eid=null;persist();saveProf();S.reset=false;break;
     case'play':{syncRules();const dk=deck();if(errs(dk).length){S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}if(NET.user){netSearch();return}if(needServer())break;S.sheet='online';break}
     case'netCancel':clearTimeout(NET.t.q);S.q=null;fnCall({t:'cancel'}).catch(()=>{});S.scr='home';break;
-    case'duel':{syncRules();const dk=deck();if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
+    case'duel':{netDrop();syncRules();const dk=deck();if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
       S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);S.bside=vs()?pickSide():0;
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
@@ -3876,6 +3876,10 @@ function netWatch(id){netUnwatch();
 function netFetch(id){return fnCall({t:'get',id}).then(r=>r&&r.match,e=>{console.warn('Match get failed:',e);
   return NET.sb.from('matches').select('*').eq('id',id).maybeSingle().then(({data,error})=>{if(error)console.warn('Match read failed:',error);return data})}).catch(()=>null)}
 function netUnwatch(){clearInterval(NET.t.poll);if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null}}
+/* Games from the Bots menu and two-player games never count as online (18 Dec 2026, Lars: bot games must not change elo).
+   Leaving a finished online match through a sheet or the tab bar (not the Leave button) used to keep it open in the
+   background, so the next bot duel showed the old match's elo change and "New duel" searched online again. */
+function netDrop(){if(!S.net&&!S.q)return;const md=S.prof.mode;if(S.q)fnCall({t:'cancel'}).catch(()=>{});netLeave();S.prof.mode=md==='net'?S.prof.mode:md}
 function netLeave(){netUnwatch();clearTimeout(NET.t.q);if(S.net){S.prof.mode=S.net.prevMode||'bot';S.net=null}S.q=null}
 
 /* Bring the screen in line with the server's copy of the match. */
