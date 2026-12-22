@@ -201,7 +201,6 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .big:active,.tile:active{transform:translateY(2px);border-bottom-width:3px}
 .big.off{filter:grayscale(1) brightness(.8)}
 .soonb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-5deg);white-space:nowrap;pointer-events:none;background:#c8262c;color:#fff;border:3px solid #fff;border-radius:12px;padding:10px 20px;font:900 clamp(20px,6vw,28px)/1.1 Rubik,var(--xf),sans-serif;text-transform:uppercase;box-shadow:0 6px 18px rgba(0,0,0,.55)}
-.stage>.cap.soont{font-weight:700;font-size:16px}
 .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#12040a;border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .nb{display:grid;justify-items:center;gap:2px;padding:8px 2px 10px;border:0;border-right:1px solid #2a0f17;background:none;cursor:pointer;min-height:64px;color:var(--mute);font-size:13px;font-weight:600}
 .nb:last-child{border-right:0}
@@ -2299,7 +2298,7 @@ function vNav(){const L=[['shop','Shop'],['deck','Board'],['home','Play'],['bots
 /* ===== Tabs ===== */
 function vHome(){
   const d=deck(),bad=errs(d).length,A=ARTS[S.art],open=gmOpen(S.prof.gm);
-  return `<div class="stage"><div class="stagebox">${stageArt(S.art)}<div class="modettl" aria-label="${tx('Mode')}">${esc(gmName())}</div>${open?'':`<div class="soonb">${tx('Coming soon')}</div>`}<button class="dbtn" data-a="sheet" data-v="daily" aria-label="${tx('Daily reward')}">${icon('cal','width:30px;height:30px;margin:0')}${canClaim()?'<span class="dot"></span>':''}</button></div><p class="cap${open?'':' soont'}">${open?esc(tx(A.cap)):soonTxt()}</p>
+  return `<div class="stage"><div class="stagebox">${stageArt(S.art)}<div class="modettl" aria-label="${tx('Mode')}">${esc(gmName())}</div>${open?'':`<div class="soonb">${tx('Coming soon')}</div>`}<button class="dbtn" data-a="sheet" data-v="daily" aria-label="${tx('Daily reward')}">${icon('cal','width:30px;height:30px;margin:0')}${canClaim()?'<span class="dot"></span>':''}</button></div><p class="cap">${esc(tx(A.cap))}</p>
 <div class="playrow"><button class="tile" data-a="cycleBoard" aria-label="${tx('Next board')}">${pz('G',0)}<small>${tx('Board')}</small><b>${esc(d.name)}</b></button>
 <button class="big${open?'':' off'}" data-a="play"><b>${tx('Play')}</b><small>${!open?tx('Coming soon'):bad?tx('Fix your board first'):tx('{u} of {b} points',{u:cost(d),b:BUDGET})}</small></button>
 <button class="tile" data-a="cycleMode" aria-label="${tx('Change mode')}">${icon('cycle','width:30px;height:30px;margin:0')}<small>${tx('Mode')}</small><b>${esc(gmName())}</b></button></div>${S.msg?`<p class="msg" role="alert" style="text-align:center">${esc(S.msg)}</p>`:''}</div>`}
