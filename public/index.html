@@ -1951,13 +1951,16 @@ const winPct=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,c
 /* Short name of what happened between two states, like "Nf3", "Bxe5", "O-O", "e8=Q" or "Freeze, Rd1". */
 /* A game that ended without a move (resigned, out of time, draw agreed): its last step is not a move. */
 const END_TXT={resignation:'Resigned',timeout:'Out of time',timeoutInsufficientMaterial:'Out of time',agreement:'Draw agreed'};
-const endOnly=(a,b)=>!!(b.result&&!a.result&&END_TXT[b.result.reason]&&JSON.stringify(a.board)===JSON.stringify(b.board)&&JSON.stringify(a.lastMove)===JSON.stringify(b.lastMove));
+/* Text to compare two pieces of game data. The keys are sorted, because the database sends them back in another order
+   ({to,from} instead of {from,to}), and plain JSON.stringify then sees two different moves. */
+const keyOf=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const endOnly=(a,b)=>!!(b.result&&!a.result&&END_TXT[b.result.reason]&&keyOf(a.board)===keyOf(b.board)&&keyOf(a.lastMove)===keyOf(b.lastMove));
 function actTxt(a,b){
   if(endOnly(a,b))return tx(END_TXT[b.result.reason]);
   const s=a.turn,out=[],left=[...b.abilities[s]];
   for(const k of a.abilities[s]){const i=left.indexOf(k);if(i<0)out.push(abN(k));else left.splice(i,1)}
   const m=b.lastMove;
-  if(m&&JSON.stringify(m)!==JSON.stringify(a.lastMove)&&a.board[m.from.r][m.from.c]&&a.board[m.from.r][m.from.c].s===s)out.push(mvTxt(a,m));
+  if(m&&keyOf(m)!==keyOf(a.lastMove)&&a.board[m.from.r][m.from.c]&&a.board[m.from.r][m.from.c].s===s)out.push(mvTxt(a,m));
   return out.join(', ')||tx('Pass')}
 function mvTxt(a,m){
   if(m.kind==='castle')return m.to.c>m.from.c?'O-O':'O-O-O';
@@ -2801,8 +2804,14 @@ ${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${board({rows:ord(s),cols:ord(s),c
 <div class="panel"><h3>${tx('{p} brought',{p:who(s^1)})}</h3>${chips(o,s^1)}<p class="mute">${ptsTx(cost(o))}</p></div></div></div>`}
 const vCover=()=>`<div class="panel center"><h2>${tx('Pass the device to {p}',{p:who(1)})}</h2><button class="btn pri" data-a="coverGo">${tx("I'm {p}: start placing",{p:who(1)})}</button></div>`;
 /* Online, the server sends back our own move as a new copy of the same position: that copy replaces the last step instead of adding a "Pass". */
-const posKey=e=>JSON.stringify([e.board,e.turn,e.lastMove||null,e.abilities,e.result||null,!!e.passed]);
+const posKey=e=>keyOf([e.board,e.turn,e.lastMove||null,e.abilities,e.result||null,!!e.passed]);
 const samePos=(a,b)=>!!a&&!!b&&posKey(a)===posKey(b);
+/* Add the position on screen to the history. Returns the step before it when it is a new step, or null.
+   A late answer from the server can bring back the position from one or two steps ago (an ability and then a quick move):
+   the steps after it are dropped, and the server's next answer adds them again. */
+function histAdd(G){const H=G.hist,e=G.e,k=H.length-1;if(H[k]===e)return null;
+  for(let j=k;j>=0&&j>=k-2;j--)if(samePos(H[j],e)){H.length=j+1;H[j]=e;if(G.view!=null&&G.view>=j)G.view=null;return null}
+  H.push(e);return H[k]}
 /* Move history: every turn of this game as a row of buttons under the board. Tapping one shows the board as it was then. */
 function vHist(G,pc){const H=G.hist||[],n=H.length,cur=G.view==null?n-1:G.view,nav=(a,b)=>`<button class="mvb" data-a="hv" data-v="${a}" aria-label="${tx(b)}"${(a==='p'?cur>0:cur<n-1)?'':' disabled'}>${a==='p'?'◀':'▶'}</button>`;
   let h='',mn=1;for(let k=0;k+1<n;k++){const a=H[k];
@@ -2825,7 +2834,7 @@ function histGo(v){const G=S.G;if(!G||!G.hist)return;const H=G.hist,n=H.length,c
   const plan=i===cur+1&&fxPlan(H[cur],H[i]);S.fx=plan?{plan,at:Date.now()}:null}
 function vGame(){
   if(S.lastG!==S.G){S.prevG=S.dg&&S.lastG&&S.lastG.over?S.lastG:null;S.lastG=S.G}
-  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const H=S.G.hist,k=H.length-1;if(H[k]!==S.G.e){if(samePos(H[k],S.G.e))H[k]=S.G.e;else{H.push(S.G.e);const plan=S.G.view==null&&fxPlan(H[k],S.G.e);if(plan)S.fx={plan,at:Date.now(),drag:Date.now()-lastDrag<600?lastDropSq:null}}}}
+  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const was=histAdd(S.G),plan=was&&S.G.view==null&&fxPlan(was,S.G.e);if(plan)S.fx={plan,at:Date.now(),drag:Date.now()-lastDrag<600?lastDropSq:null}}
   const G=S.G,e=G.e,bot=vs(),me=e.turn,hum=human(me),flip=S.flip,fzs=new Set([...CCE.frozenIds(e,0),...CCE.frozenIds(e,1)]),chk=!G.over&&CCE.isInCheck(e,me);
   const tg=new Set(),show=S.prof.hints||S.ab,mv=new Map(),K8=q=>q.r*8+q.c;
   if(show)for(const m of G.mv)mv.set(m.to.r*8+m.to.c,m);
