@@ -199,6 +199,9 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .big{border-radius:18px;border:2px solid #ffe39a;border-bottom:6px solid var(--gold2);background:linear-gradient(#ffd769,var(--gold));color:#2a1306;cursor:pointer;display:grid;place-items:center;align-content:center;padding:10px;min-height:84px}
 .big b{font:900 clamp(28px,6vw,38px)/1 Rubik,var(--xf),sans-serif;letter-spacing:-.01em}.big small{font-weight:600;font-size:14px}
 .big:active,.tile:active{transform:translateY(2px);border-bottom-width:3px}
+.big.off{filter:grayscale(1) brightness(.8)}
+.soonb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-5deg);white-space:nowrap;pointer-events:none;background:#c8262c;color:#fff;border:3px solid #fff;border-radius:12px;padding:10px 20px;font:900 clamp(20px,6vw,28px)/1.1 Rubik,var(--xf),sans-serif;text-transform:uppercase;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.stage>.cap.soont{font-weight:700;font-size:16px}
 .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#12040a;border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .nb{display:grid;justify-items:center;gap:2px;padding:8px 2px 10px;border:0;border-right:1px solid #2a0f17;background:none;cursor:pointer;min-height:64px;color:var(--mute);font-size:13px;font-weight:600}
 .nb:last-child{border-right:0}
@@ -1453,9 +1456,13 @@ const UNLOCKS=[{lv:2,ab:'swap'},{lv:5,ab:'freeze'},{lv:7,t:'L'},{lv:11,ab:'sprin
 /* XP to go from level l to l+1 (14 Dec 2026, Lars: faster). A match (one duel) gives about 40 XP on average,
    so levels 1-10 take about 2.5 matches each (100 XP), levels 11-20 about 3.5 (140 XP), 21-30 about 4.5 (180 XP), and so on. */
 const xpFor=l=>100+40*Math.floor((l-1)/10);
+/* Competitive is closed until there are enough players (22 Dec 2026, Lars). To open it again: change false to true.
+   While closed it can still be looked at (Mode button), with a "coming soon" message, but no Competitive duel can start. */
+const COMP_OPEN=false;
+const gmOpen=mode=>mode!=='competitive'||COMP_OPEN;
 /* Games per duel (14 Dec 2026, Lars): two games with colours swapped only in Competitive; Normal, Mayhem and bot duels are one game.
    A one-game duel gives double game XP, so a match still gives about the same XP as a two-game duel. */
-const duelGames=mode=>mode==='competitive'?2:1;
+const duelGames=mode=>mode==='competitive'&&COMP_OPEN?2:1;
 const gameXp=(xp,games)=>xp*(games===1?2:1);
 function lvlOf(xp){let l=1,x=Math.max(0,Math.floor(Number(xp)||0));while(x>=xpFor(l)){x-=xpFor(l);l++}return{l,in:x,need:xpFor(l)}}
 const unlockAt=i=>UNLOCKS[i].lv;
@@ -1665,10 +1672,11 @@ function botArmy(){
 let S,tick=null,drag=null,ghost=null,lastDrag=0,lastDropSq=null;
 const NET={on:false,sb:null,user:null,admin:false,duel:null,t:{}};
 const PROF0={lang:'',sound:true,inv:{...START_INV},abil:['leap'],cos:{own:['walnut','classic','plain'],board:'walnut',skin:'classic',border:'plain'},cosV:2,xp:0,xDay:'',xN:0,gm:'normal',bot:'waddles',name:'Player',avatar:'G',photo:'',flag:null,photos:true,coins:100,dDay:0,dLast:'',wDay:'',wN:0,games:0,wins:0,coords:true,hints:true,mode:'bot',lvl:2,deck:null,deckM:null};
-function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object')return{...PROF0,...v}}catch(e){}return{...PROF0,avatar:randAv()}}
+function loadProf(){try{const v=JSON.parse(localStorage.getItem(PKEY));if(v&&typeof v==='object'){const p={...PROF0,...v};if(!gmOpen(p.gm))p.gm='normal';return p}}catch(e){}return{...PROF0,avatar:randAv()}}
 function saveProf(){try{localStorage.setItem(PKEY,JSON.stringify(S.prof))}catch(e){}netSaveProf()}
 const TABS=['shop','deck','home','bots','friends'];
 const GMODES=[['normal','Normal'],['competitive','Competitive'],['mayhem','Mayhem']];
+const soonTxt=()=>tx('Competitive opens when there are enough players.');
 const gmName=()=>tx((GMODES.find(m=>m[0]===S.prof.gm)||GMODES[0])[1]);
 function syncRules(local){const may=!local&&S.prof.gm==='mayhem';BUDGET=may?55:42;OPMAX=may?2:1}
 const fresh=()=>({scr:'home',prof:loadProf(),sheet:null,setups:load(),eid:null,esel:null,brush:'P',del:false,pickSide:0,armies:[null,null],pl:[[],[]],pside:0,deadline:0,psel:null,G:null,flip:false,ab:null,msg:'',resign:false,dragSrc:null,busy:false,reset:false,art:null,claimed:'',missed:false,decks:[null,null],dg:0,duel:[]});
@@ -1693,7 +1701,7 @@ function board({rows,cols=R8,cell,cls='',coords=S.prof.coords}){
 function chips(st,s){const n={};st.pieces.forEach(p=>n[p.t]=(n[p.t]||0)+1);return `<div class="army">${ORDER.filter(t=>n[t]).map(t=>`<span class="chip" title="${pcN(t)}">${pz(t,s)}×${n[t]}</span>`).join('')}${st.abil.map(k=>`<span class="chip">${icon(k)}${abN(k)}</span>`).join('')}</div>`}
 const RULE_LI=['Each army costs up to {b} points plus a free king. Pawn 1, Soldier and Lancer 2, Knight, Bishop, Giraffe and Bomb 3, Rook 5, Archbishop 8, Queen and Chancellor 9, Dragon 12.',
 'At most one overpowered piece (queen, archbishop, chancellor or dragon) per army, two in Mayhem. The dragon is for Mayhem only. Abilities cost 1 to 3 points and can be used once.',
-'A duel is one game. In Competitive it is two games with colours swapped.',
+COMP_OPEN?'A duel is one game. In Competitive it is two games with colours swapped.':'A duel is one game. Competitive (two games with colours swapped) is coming soon.',
 'Pieces start on your two closest rows. The front row only takes pieces worth 2 points or less.',
 "Both players see the other's army, then get one minute to arrange it in secret.",
 'Capture the king to win. Check is only a warning: the king may move into it. There is no stalemate.',
@@ -2290,10 +2298,10 @@ function vNav(){const L=[['shop','Shop'],['deck','Board'],['home','Play'],['bots
 
 /* ===== Tabs ===== */
 function vHome(){
-  const d=deck(),bad=errs(d).length,A=ARTS[S.art];
-  return `<div class="stage"><div class="stagebox">${stageArt(S.art)}<div class="modettl" aria-label="${tx('Mode')}">${esc(gmName())}</div><button class="dbtn" data-a="sheet" data-v="daily" aria-label="${tx('Daily reward')}">${icon('cal','width:30px;height:30px;margin:0')}${canClaim()?'<span class="dot"></span>':''}</button></div><p class="cap">${esc(tx(A.cap))}</p>
+  const d=deck(),bad=errs(d).length,A=ARTS[S.art],open=gmOpen(S.prof.gm);
+  return `<div class="stage"><div class="stagebox">${stageArt(S.art)}<div class="modettl" aria-label="${tx('Mode')}">${esc(gmName())}</div>${open?'':`<div class="soonb">${tx('Coming soon')}</div>`}<button class="dbtn" data-a="sheet" data-v="daily" aria-label="${tx('Daily reward')}">${icon('cal','width:30px;height:30px;margin:0')}${canClaim()?'<span class="dot"></span>':''}</button></div><p class="cap${open?'':' soont'}">${open?esc(tx(A.cap)):soonTxt()}</p>
 <div class="playrow"><button class="tile" data-a="cycleBoard" aria-label="${tx('Next board')}">${pz('G',0)}<small>${tx('Board')}</small><b>${esc(d.name)}</b></button>
-<button class="big" data-a="play"><b>${tx('Play')}</b><small>${bad?tx('Fix your board first'):tx('{u} of {b} points',{u:cost(d),b:BUDGET})}</small></button>
+<button class="big${open?'':' off'}" data-a="play"><b>${tx('Play')}</b><small>${!open?tx('Coming soon'):bad?tx('Fix your board first'):tx('{u} of {b} points',{u:cost(d),b:BUDGET})}</small></button>
 <button class="tile" data-a="cycleMode" aria-label="${tx('Change mode')}">${icon('cycle','width:30px;height:30px;margin:0')}<small>${tx('Mode')}</small><b>${esc(gmName())}</b></button></div>${S.msg?`<p class="msg" role="alert" style="text-align:center">${esc(S.msg)}</p>`:''}</div>`}
 
 /* Shop: cosmetics, and coins and Pro. Pieces are not sold: they unlock by leveling up. */
@@ -2900,6 +2908,7 @@ ${vLevel()}`;
   if(S.sheet==='bot')h=vBotSheet();
   if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><p>${anaFreeLeft()?tx('Without Pro you get one free game analysis a day.'):tx('You used your free game analysis for today. The next one opens in {t}.',{t:anaWait()})}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>${tx("Online matches need the game server, which isn't built yet.")}</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">${tx('Play a bot')}</button><button class="btn" data-a="local">${tx('Two players, one device')}</button></div>`;
+  if(S.sheet==='soon')h=`<h2>${tx('Coming soon')}</h2><p>${soonTxt()} ${tx('Until then, play Normal or Mayhem.')}</p><div class="row"><button class="btn pri" data-a="soonNormal">${tx('Switch to Normal')}</button></div>`;
   if(S.sheet==='help')h=vHelp(S.helpT);
   if(S.sheet==='chal')h=vChalSheet();
   if(S.sheet==='inv')h=vInvSheet();
@@ -3433,7 +3442,7 @@ function act(a,d){
     case'mode':p.mode=d.v;saveProf();break;
     case'lvl':p.lvl=+d.v;saveProf();break;
     case'resetDecks':if(!S.reset){S.reset=true;return}S.setups=[...DEFAULTS(),...DEFAULTS('mayhem')];fixModes();S.eid=null;persist();saveProf();S.reset=false;break;
-    case'play':{syncRules();const dk=deck();if(errs(dk).length){S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}if(NET.user){netSearch();return}if(needServer())break;S.sheet='online';break}
+    case'play':{if(!gmOpen(p.gm)){S.sheet='soon';break}syncRules();const dk=deck();if(errs(dk).length){S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}if(NET.user){netSearch();return}if(needServer())break;S.sheet='online';break}
     case'netCancel':clearTimeout(NET.t.q);S.q=null;fnCall({t:'cancel'}).catch(()=>{});S.scr='home';break;
     case'duel':{netDrop();syncRules();const dk=deck();if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
       S.sheet=null;S.decks=[JSON.parse(JSON.stringify(dk)),null];S.dg=0;S.duel=[];S.dn=vs()?1:duelGames(S.prof.gm);S.bside=vs()?pickSide():0;
@@ -3454,6 +3463,7 @@ function act(a,d){
     case'cycleBoard':{const L=ofMode(gmB()),i=L.findIndex(x=>x.id===deck().id),n=L[(i+1)%L.length].id;if(gmB()==='mayhem')p.deckM=n;else p.deck=n;saveProf();break}
     case'botCol':{p.bcol=['w','b','r'].includes(d.v)?d.v:'w';saveProf();break}
     case'botMode':{p.gm=d.v==='mayhem'?'mayhem':'normal';saveProf();syncRules();S.bm=null;break}
+    case'soonNormal':p.gm='normal';saveProf();syncRules();S.bm=null;S.sheet=null;break;
     case'cycleMode':{const i=GMODES.findIndex(m=>m[0]===p.gm);p.gm=GMODES[(i+1)%GMODES.length][0];saveProf();syncRules();S.bm=null;break}
     case'deckTab':S.deckTab='aes';S.esel=null;break;
     case'bmode':S.deckTab=null;S.bm=d.v==='mayhem'?'mayhem':'normal';S.eid=deckOf(S.bm).id;S.esel=null;S.del=false;S.msg='';break;
@@ -3719,6 +3729,7 @@ function netMerge(m,all){if(!m)return;const p=S.prof;
   Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
   if(all&&m.settings)for(const k of['sound','vol','coords','hints','photos','gm','bot','bcol','deck','deckM','lang'])if(k in m.settings)p[k]=m.settings[k];
+  if(all&&!gmOpen(p.gm))p.gm='normal';
   if(all&&m.settings&&m.settings.theme)p.cos.theme=m.settings.theme;if(!cosOwn(p.cos.theme||'velvet'))p.cos.theme='velvet';
   NET.admin=!!m.is_admin;
   try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}applyCos()}
@@ -3881,6 +3892,7 @@ function netArmy(a){return{name:a.name,abil:[...(a.abilities||[])],pieces:a.piec
 
 function netSearch(){
   if(!NET.user){S.sheet='online';return}
+  if(!gmOpen(S.prof.gm)){S.scr='home';S.sheet='soon';return}
   const dk=deck();S.sheet=null;S.scr='search';S.q={mode:S.prof.gm,t0:Date.now(),msg:''};render();netPoll()}
 function netPoll(){const q=S.q;if(!q||S.scr!=='search')return;
   fnCall({t:'queue',mode:q.mode,army:deck()}).then(r=>{if(S.q!==q||S.scr!=='search')return;
@@ -4034,7 +4046,7 @@ function frAct(a,d){const f=NET.fr;S.frMsg='';
       try{navigator.clipboard.writeText(text+' '+url).then(()=>{S.frOk=true;S.frMsg=tx('Link copied. Send it to your friend.');render()},()=>{})}catch(e){}return}
     case'chal':S.chTo=d.id;S.sheet='chal';return;
     case'chMode':S.prof.gm=d.v;saveProf();syncRules();return;
-    case'chSend':{const to=frFind(d.to||S.chTo),mode=d.mode||S.prof.gm;if(!to)return;syncRules();const dk=deckOf(mode==='mayhem'?'mayhem':'normal');
+    case'chSend':{const to=frFind(d.to||S.chTo),mode=d.mode||S.prof.gm;if(!to)return;if(!gmOpen(mode)){S.sheet=null;S.scr='friends';S.frOk=false;S.frMsg=soonTxt();return}syncRules();const dk=deckOf(mode==='mayhem'?'mayhem':'normal');
       if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=gmB();S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
       S.sheet=null;S.ch={to,mode,id:null,end:Date.now()+60000};S.scr='chw';
       fnCall({t:'challenge',to:to.id,mode,army:dk}).then(r=>{if(!S.ch||S.scr!=='chw')return;
@@ -4043,6 +4055,7 @@ function frAct(a,d){const f=NET.fr;S.frMsg='';
       .catch(e=>{S.ch=null;S.scr='friends';S.frOk=false;S.frMsg=netWhy(e);render()});return}
     case'chCancel':{const c=S.ch;clearTimeout(NET.t.ch);S.ch=null;S.scr='friends';if(c&&c.id)fnCall({t:'chCancel',id:c.id}).catch(()=>{});return}
     case'chYes':{const c=(f&&f.challenges.find(x=>x.id===d.id))||S.inv;if(!c)return;
+      if(!gmOpen(c.mode)){act('chNo',{id:c.id});S.scr='friends';S.frOk=false;S.frMsg=soonTxt();return}
       const dk=deckOf(c.mode==='mayhem'?'mayhem':'normal');
       if(errs(dk).length){S.sheet=null;S.scr='deck';S.bm=bmOf(dk);S.eid=dk.id;S.msg=tx('Fix this board before playing: {e}',{e:errs(dk)[0]});return}
       S.sheet=null;S.inv=null;NET.frBusy=true;S.frBusy=true;
@@ -4064,8 +4077,8 @@ function vChWait(){const c=S.ch;if(!c)return vFriends();
 function vChalSheet(){const p=frFind(S.chTo);if(!p)return'';const dk=deck(),bad=errs(dk).length;
   return `<h2>${tx('Duel a friend')}</h2><div class="bsh"><span class="av">${avIn(p)}</span><div><b>${esc(p.name)}</b> ${flagH(p.flag)}<p class="mute" style="margin:0">${tx('Level {n}',{n:lvlOf(p.xp).l})}</p></div></div>
 <div class="seg" role="group" aria-label="${tx('Mode')}">${GMODES.map(([k,n])=>`<button class="${S.prof.gm===k?'on':''}" data-a="chMode" data-v="${k}" aria-pressed="${S.prof.gm===k}">${tx(n)}</button>`).join('')}</div>
-<p class="mute" style="margin:4px 0">${tx('Your board: {b}',{b:esc(dk.name)})}${bad?` · <span class="hot">${tx('Fix this board first')}</span>`:''}</p><p class="mute" style="margin:4px 0">${tx('Friend duels give XP but no elo.')}</p>
-<button class="btn pri wide" data-a="chSend"${p.online&&!p.playing?'':' disabled'}>${p.playing?tx('{p} is playing',{p:esc(p.name)}):p.online?tx('Send challenge'):tx('{p} is offline',{p:esc(p.name)})}</button>`}
+<p class="mute" style="margin:4px 0">${tx('Your board: {b}',{b:esc(dk.name)})}${bad?` · <span class="hot">${tx('Fix this board first')}</span>`:''}</p><p class="mute" style="margin:4px 0">${tx('Friend duels give XP but no elo.')}</p>${gmOpen(S.prof.gm)?'':`<p class="msg" role="status">${tx('Coming soon')}: ${soonTxt()}</p>`}
+<button class="btn pri wide" data-a="chSend"${p.online&&!p.playing&&gmOpen(S.prof.gm)?'':' disabled'}>${p.playing?tx('{p} is playing',{p:esc(p.name)}):p.online?tx('Send challenge'):tx('{p} is offline',{p:esc(p.name)})}</button>`}
 function vInvSheet(){const c=S.inv;if(!c)return'';const dk=deckOf(c.mode==='mayhem'?'mayhem':'normal');
   return `<div class="ribbon">${tx('Duel challenge!')}</div><div class="bsh" style="justify-content:center;margin-top:10px"><span class="av">${avIn(c.from)}</span><div><b>${esc(c.from.name)}</b> ${flagH(c.from.flag)}<p class="mute" style="margin:0">${esc(gmNameOf(c.mode))}</p></div></div>
 <p class="mute" style="text-align:center;margin:6px 0">${tx('Your board: {b}',{b:esc(dk.name)})}</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="chYes" data-id="${c.id}">${tx('Accept')}</button><button class="btn" data-a="chNo" data-id="${c.id}">${tx('Decline')}</button></div>`}
