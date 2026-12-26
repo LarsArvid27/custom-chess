@@ -2397,7 +2397,7 @@ const recol=(css,T,id)=>css.replace(/(#|%23)([0-9a-f]{6})\b|rgba\((\d+),(\d+),(\
 const thBase=T=>`:root{--hf:${T.hf}}html{background:${T.m[1]}}body{--b1:${T.m[3]};--b2:${T.m[2]};--b3:${T.m[1]}}
 body[data-gm=mayhem]:is([data-scr=home],[data-scr=game],[data-scr=place]){--b1:${T.may[0]};--b2:${T.may[1]};--b3:${T.may[2]}}body[data-gm=competitive][data-scr=home]{--b1:${T.comp[0]};--b2:${T.comp[1]};--b3:${T.comp[2]}}
 .hexa path:nth-of-type(1){fill:${T.a[1]};stroke:${T.ol}}.hexa path:nth-of-type(2){fill:${T.m[2]}}.hexa path:nth-of-type(3){fill:${T.m[3]}}.hexa path:nth-of-type(4){fill:${T.m[3]};opacity:.7}
-.lk rect{fill:${T.a[1]};stroke:${T.ol}}.arr path{stroke:${T.at}}`+(T.dark?`.modal>.panel{color:#e8ecff}.modal>.panel .mute,.modal>.panel small{color:#b9c0f5}.modal>.panel .panel,.modal .stats div,.modal .road .ri,.day,.modal .flags button,.modal .pb,.modal .rpw button{background:#2c2280;color:#fff}.modal .road .ri.got,.day.done{background:#134f6e}.modal .stats b,.modal .pb small,.modal a{color:#7fe9ff}.modal .okm{color:#7dff8a}.modal .msg{color:#ff9db0}.day.next{color:#04203a}`:'');
+.lk rect{fill:${T.a[1]};stroke:${T.ol}}.arr path{stroke:${T.at}}`+(T.dark?`.modal>.panel{color:#e8ecff}.modal>.panel .mute,.modal>.panel small{color:#b9c0f5}.modal>.panel .panel,.modal .stats div,.modal .road .ri,.day,.modal .flags button,.modal .pb,.modal .rpw button{background:#2c2280;color:#fff}.modal .road .ri.got,.day.done{background:#134f6e}.modal .stats b,.modal .pb small,.modal a{color:#7fe9ff}.modal .okm{color:#7dff8a}.modal .msg{color:#ff9db0}.day.next{color:#04203a}.ehc{background:#2c2280}.ehs b,.ehg{color:#7fe9ff}.ehs .dl.up{color:#7dff8a}.ehs .dl.dn{color:#ff9db0}.ehg text{fill:#b9c0f5}.ehg .lb{fill:#fff;stroke:#2c2280}.ehg .gr{stroke:#46399f}.ehg .cr{stroke:#fff}.ehg .pt{stroke:#2c2280}`:'');
 const COSK={theme:'Game themes',board:'Boards',skin:'Piece skins',border:'Avatar borders',emote:'Sticker packs'};
 const curTheme=()=>{const t=S.thTry||S.prof&&S.prof.cos&&S.prof.cos.theme;return THEMES[t]&&(t===S.thTry||cosOwn(t))?t:'velvet'};
 const FONTS_ON={};
@@ -2656,7 +2656,7 @@ function vDaily(){
 
 function vSheet(){
   const p=S.prof;let h='';
-  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2>${p.elo?vRates(p.elo,p.eloM||p.elo,p.rank):''}${NET.user?`<button class="btn wide" style="margin:0 0 12px" data-a="pview" data-id="${NET.user.id}">${tx('My last matches')}</button>`:''}<label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
+  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2>${p.elo?vRates(p.elo,p.eloM||p.elo,p.rank,!!NET.user):''}${NET.user?`<button class="btn wide" style="margin:0 0 12px" data-a="pview" data-id="${NET.user.id}">${tx('My last matches')}</button>`:''}<label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
 <p style="margin:14px 0 0"><b>${tx('Flag')}</b></p><button class="btn flagb" data-a="sheet" data-v="flag">${p.flag?flagH(p.flag)+'<span>'+esc(cName(p.flag))+'</span>':`<span>${tx('No flag')}</span>`}<span class="mute" style="margin-inline-start:auto">${tx('Change')}</span></button>
 <p style="margin:14px 0 0"><b>${tx('Picture')}</b></p>${S.phMsg?`<p class="msg">${esc(S.phMsg)}</p>`:''}
 ${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="${tx('Your new photo')}"><div class="row"><button class="btn pri" data-a="photoSave"${S.ph.busy?' disabled':''}>${S.ph.busy?tx('Saving…'):tx('Use this photo')}</button><button class="btn" data-a="photoCancel"${S.ph.busy?' disabled':''}>${tx('Cancel')}</button></div></div>`:''}
@@ -2665,6 +2665,7 @@ ${NET.user?`<p class="mute" style="margin:-6px 0 12px;font-size:13px">${tx('Othe
 <div class="stats"><div><b>${p.games}</b><small>${tx('Games')}</small></div><div><b>${p.wins}</b><small>${tx('Wins')}</small></div><div><b>${p.games?Math.round(p.wins/p.games*100):0}%</b><small>${tx('Win rate')}</small></div></div>
 ${vLevel()}`;
   if(S.sheet==='player')h=vPlayer();
+  if(S.sheet==='elo')h=vEloHist();
   if(S.sheet==='report')h=vReport();
   if(S.sheet==='flag')h=`<h2>${tx('Your flag')}</h2><input class="inp" id="fq" placeholder="${tx('Search')}" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>${tx('Levels')}</h2>${vLevel()}`;
@@ -3277,6 +3278,8 @@ function act(a,d){
     case'shopTab':S.shopTab=d.v;break;
     case'skinPrev':S.skinId=d.v;S.sheet='skin';break;
     case'pview':pvOpen(d.id);return;
+    case'eloHist':ehOpen(d.v);break;
+    case'ehAll':S.eh.all=!!d.v;S.eh.i=null;break;
     case'pvAdd':pvFriend();return;
     case'rpOpen':rpOpen(d);break;
     case'rpWhy':if(S.rp){S.rp.why=d.v;S.rp.msg=''}break;
@@ -3948,7 +3951,7 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
     return `<li><span class="rs ${g.result}" title="${g.result==='win'?tx('Win'):g.result==='loss'?tx('Loss'):tx('Draw')}">${lt}</span>${who}${dl}</li>`};
   return `<div class="pvh">${avBox(d,me)}<div style="min-width:0"><h2><span class="nt">${esc(d.name)}</span>${flagH(d.flag)}</h2><small>${tx('Level {n}',{n:L.l})}${st?' · '+st:''}</small>${since?`<small>${tx('Playing since {d}',{d:esc(since)})}</small>`:''}</div></div>
 <div class="pvb">${btn}</div>${pv.msg?`<p class="msg">${esc(pv.msg)}</p>`:''}${pv.ok&&d.rel==='sent'?`<p class="okm">${tx('Friend request sent.')}</p>`:''}
-${vRates(d.elo,d.elo_mayhem||d.elo,d.rank)}
+${vRates(d.elo,d.elo_mayhem||d.elo,d.rank,me)}
 <div class="stats"><div><b>${d.on_games}</b><small>${tx('Online games')}</small></div><div><b>${d.on_wins}</b><small>${tx('Online wins')}</small></div><div><b>${pct(d.on_wins,d.on_games)}</b><small>${tx('Win rate')}</small></div></div>
 <div class="stats"><div><b>${d.bot_games}</b><small>${tx('Bot games')}</small></div><div><b>${d.bot_wins}</b><small>${tx('Bot wins')}</small></div><div><b>${pct(d.bot_wins,d.bot_games)}</b><small>${tx('Win rate')}</small></div></div>
 <h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}${me?'':rpBtn(d.id,d.name,S.net&&S.net.opp.uid===d.id?S.net.id:null,'player')}`}
@@ -4005,7 +4008,54 @@ const stPic=k=>'st_'+k+(innerWidth>=900?'_l':'');
 const rateN=gm=>gm==='competitive'?tx('rank'):tx('elo');
 const ratingOf=gm=>S.prof[{competitive:'rank',mayhem:'eloM'}[gm]||'elo']||'';
 /* The three numbers side by side on a profile, in the order of the game modes. */
-const vRates=(elo,eloM,rank)=>`<div class="stats rates">${[['normal',elo,'Elo'],['mayhem',eloM,'Elo'],['competitive',rank,'Rank']].map(([k,v,n])=>`<div>${im(modeImg[k])}<b>${v}</b><strong>${gmNameOf(k)}</strong><small>${tx(n)}</small></div>`).join('')}</div>`;
+/* On the own profile (mine) each one is a button that opens its graph. */
+const vRates=(elo,eloM,rank,mine)=>`<div class="stats rates">${[['normal',elo,'Elo'],['mayhem',eloM,'Elo'],['competitive',rank,'Rank']].map(([k,v,n])=>{const h=`${im(modeImg[k])}<b>${v}</b><strong>${gmNameOf(k)}</strong><small>${tx(n)}</small>`;return mine?`<div class="rt"><button data-a="eloHist" data-v="${k}" aria-label="${esc(`${gmNameOf(k)}: ${v} ${tx(n)}. ${tx('See the graph')}`)}">${h}<span class="gh">${ghIc}${tx('Graph')}</span></button></div>`:`<div>${h}</div>`}).join('')}</div>`;
+const ghIc='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 13 8 7l5 4 9-9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* ===== Elo graph: how the player's own elo or rank changed, match by match. S.eh.d has one list per mode, oldest match first:
+   r = the number after the match, dl = what the match gave, res = win / loss / draw, opp = the opponent's name, at = when. */
+const EH_LAST=20;
+function ehOpen(gm){if(!NET.user)return;const eh={gm,d:S.eh&&S.eh.d||null,all:false,i:null,msg:''};S.eh=eh;S.sheet='elo';
+  rpc('elo_history',{}).then(d=>{if(S.eh===eh){eh.d=d;if(S.sheet==='elo')render()}}).catch(e=>{if(S.eh===eh){eh.msg=e.code==='PGRST202'||/could not find the function/i.test(e.message||'')?tx('The graph is not ready yet. Please try again later.'):netWhy(e);if(S.sheet==='elo')render()}})}
+/* The points on the graph: the number before the first shown match, then one point for each match. */
+function ehPts(){const eh=S.eh,a=eh.d&&eh.d[eh.gm]||[],b=eh.all?a:a.slice(-EH_LAST);return b.length?[{r:b[0].r-b[0].dl,first:true},...b]:[]}
+/* Up or down when the change is at least half of the whole swing between the highest and the lowest number, else up and down. */
+function ehTrend(P){const v=P.map(p=>p.r),n=v[v.length-1]-v[0],w=Math.max(...v)-Math.min(...v);return{n,k:!w?'flat':Math.abs(n)>=w/2?n>0?'up':'dn':'osc'}}
+const ehDay=t=>{try{return new Date(t).toLocaleDateString(LANG,{day:'numeric',month:'short'})}catch(e){return''}};
+const ehBox=()=>({W:innerWidth>=900?408:Math.max(260,Math.min(400,innerWidth-66)),H:214,l:36,r:18,t:20,b:26});
+function ehGeo(P){const B=ehBox(),v=P.map(p=>p.r);let lo=Math.min(...v),hi=Math.max(...v);
+  const st=[10,20,25,50,100,200,250,500].find(s=>Math.ceil(hi/s)-Math.floor(lo/s)<=4)||1000;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(lo===hi){lo-=st;hi+=st}
+  if(lo>=st&&Math.min(...v)-lo<(hi-lo)*.12)lo-=st; /* room for the lowest number under the line */
+  return{...B,lo,hi,st,x:i=>B.l+(B.W-B.l-B.r)*(P.length<2?.5:i/(P.length-1)),y:r=>B.t+(B.H-B.t-B.b)*(1-(r-lo)/(hi-lo))}}
+/* The line of text over the graph for the point under the finger (or the newest one). */
+function ehSay(P){const eh=S.eh,q=P[eh.i==null?P.length-1:eh.i];if(q.first)return `<b>${q.r}</b><span>${tx('Before these matches')}</span>`;
+  const w=q.res==='win'?tx('Win'):q.res==='loss'?tx('Loss'):tx('Draw');
+  return `<b>${q.r}</b><i class="dl ${q.dl>0?'up':q.dl<0?'dn':'mute'}">${q.dl>0?'+':q.dl<0?'−':'±'}${Math.abs(q.dl)}</i><span>${w} · <span class="nt">${esc(q.opp||'?')}</span> · ${ehDay(q.at)}</span>`}
+function ehSvg(P){const g=ehGeo(P),n=P.length,v=P.map(p=>p.r),X=P.map((p,i)=>g.x(i).toFixed(1)),Y=v.map(r=>g.y(r).toFixed(1));
+  const hi=v.indexOf(Math.max(...v)),lo=v.indexOf(Math.min(...v)),line=X.map((x,i)=>x+' '+Y[i]).join('L'),bot=g.H-g.b;let s='';
+  for(let t=g.lo;t<=g.hi;t+=g.st)s+=`<path class="gr" d="M${g.l} ${g.y(t)}H${g.W-g.r}"/><text class="ax" x="${g.l-7}" y="${g.y(t)+4}" text-anchor="end">${t}</text>`;
+  s+=`<path class="ar" d="M${X[0]} ${bot}L${line}L${X[n-1]} ${bot}Z"/><path class="cr" d=""/><path class="ln" d="M${line}"/>`;
+  if(n<=26)P.forEach((p,i)=>{s+=`<circle class="pt" cx="${X[i]}" cy="${Y[i]}" r="3"/>`});
+  const lab=(i,up)=>`<text class="lb" x="${Math.max(g.l+13,Math.min(g.W-g.r-6,+X[i]))}" y="${+Y[i]+(up?-10:19)}" text-anchor="middle">${v[i]}</text>`;
+  if(v[hi]!==v[lo])s+=lab(hi,true)+lab(lo,false);
+  s+=`<circle class="cu" cx="${X[n-1]}" cy="${Y[n-1]}" r="7"/><text class="ax" x="${g.l}" y="${g.H-5}">${ehDay(P[1].at)}</text><text class="ax" x="${g.W-g.r}" y="${g.H-5}" text-anchor="end">${ehDay(P[n-1].at)}</text>`;
+  return `<svg class="ehg" viewBox="0 0 ${g.W} ${g.H}" tabindex="0" role="img" aria-label="${esc(tx('Graph from {a} to {b}. Highest {h}, lowest {l}.',{a:v[0],b:v[n-1],h:v[hi],l:v[lo]}))}">${s}</svg>`}
+/* Moves the marker without drawing the whole screen again, so it follows the finger. */
+function ehMark(i){const eh=S.eh,P=ehPts(),el=document.querySelector('.ehg');if(!el||!P.length)return;eh.i=i=Math.max(0,Math.min(P.length-1,i));
+  const g=ehGeo(P),x=g.x(i),y=g.y(P[i].r),c=el.querySelector('.cu');c.setAttribute('cx',x);c.setAttribute('cy',y);el.querySelector('.cr').setAttribute('d',`M${x} ${g.t}V${g.H-g.b}`);document.querySelector('.ehs').innerHTML=ehSay(P)}
+function ehAt(e){const el=e.target.closest&&e.target.closest('.ehg');if(!el)return;const P=ehPts(),g=ehGeo(P),b=el.getBoundingClientRect(),x=(e.clientX-b.left)*g.W/b.width;ehMark(Math.round((x-g.l)/(g.W-g.l-g.r)*(P.length-1)))}
+document.addEventListener('pointerdown',ehAt);document.addEventListener('pointermove',ehAt);
+document.addEventListener('keydown',e=>{if(!e.target.closest||!e.target.closest('.ehg')||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const n=ehPts().length-1;ehMark((S.eh.i==null?n:S.eh.i)+(e.key==='ArrowLeft'?-1:1))});
+function vEloHist(){const eh=S.eh;if(!eh)return'';const nm=eh.gm==='competitive'?tx('Rank'):tx('Elo'),P=ehPts(),all=(eh.d&&eh.d[eh.gm]||[]).length;
+  const tabs=`<div class="tabs3 eht">${['normal','mayhem','competitive'].map(k=>`<button class="${eh.gm===k?'on':''}" data-a="eloHist" data-v="${k}" aria-pressed="${eh.gm===k}">${im(modeImg[k])}<span>${gmNameOf(k)}</span></button>`).join('')}</div>`;
+  let h;
+  if(!eh.d)h=eh.msg?`<p class="msg">${esc(eh.msg)}</p>`:`<div class="spin" aria-hidden="true"></div><p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
+  else if(!P.length)h=`<div class="ehe">${im(modeImg[eh.gm])}<b>${ratingOf(eh.gm)}</b><p>${eh.gm==='competitive'&&!COMP_OPEN?tx('Competitive is coming soon. Your graph starts with your first match.'):tx('No matches yet. Your graph starts with your first online match.')}</p></div>`;
+  else{const v=P.map(p=>p.r),t=ehTrend(P),T={up:['▲','Going up'],dn:['▼','Going down'],osc:['↕','Up and down'],flat:['=','No change']}[t.k];
+    h=`<div class="eht1 ${t.k}"><span>${T[0]} ${tx(T[1])}</span><b>${t.n>0?'+':t.n<0?'−':'±'}${Math.abs(t.n)}</b><small>${all>EH_LAST&&!eh.all?tx('last {n} matches',{n:EH_LAST}):P.length===2?tx('1 match'):tx('{n} matches',{n:P.length-1})}</small></div>
+<div class="ehc"><div class="ehs" aria-live="polite">${ehSay(P)}</div>${ehSvg(P)}</div>
+${all>EH_LAST?`<div class="seg"><button class="${eh.all?'':'on'}" data-a="ehAll" data-v="">${tx('Last {n}',{n:EH_LAST})}</button><button class="${eh.all?'on':''}" data-a="ehAll" data-v="1">${tx('All matches')}</button></div>`:''}
+<div class="stats"><div><b>${Math.max(...v)}</b><small>${tx('Highest')}</small></div><div><b>${Math.min(...v)}</b><small>${tx('Lowest')}</small></div><div><b>${ratingOf(eh.gm)}</b><small>${tx('Now')}</small></div></div>`}
+  return `<h2>${gmNameOf(eh.gm)} · ${nm}</h2>${tabs}${h}`}
 const modeImg={normal:'i_k_normal',mayhem:'i_k_mayhem',competitive:'i_k_competitive'};
 const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#4a2200" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#fff" stroke="#0d3d12" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -4598,6 +4648,15 @@ img.cs{width:38px;height:38px;object-fit:contain}
 @media(min-width:900px){.bcol:has(.oab.many):has(.abcards){max-width:min(620px,calc(100dvh - 393px))}}
 .md .mrt{margin-left:auto;flex:none;min-width:62px;padding:7px 9px 6px;border-radius:12px;background:rgba(28,6,48,.55);text-align:center}.md .mrt b{font-size:23px;line-height:1;color:#ffe08a}.modal .md .mrt small{font-size:13px;line-height:1.1}
 .rates div{display:grid;justify-items:center;padding:8px 2px 9px}.rates img{width:46px;height:46px}.modal .rates b{font-size:28px;line-height:1.1}.rates strong{font-size:14px;line-height:1.2}
+/* the boxes on the own profile open the elo graph */
+.modal .stats .rt{padding:0}.rt button{display:grid;justify-items:center;width:100%;padding:8px 2px 9px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:inherit}.rt button:active{transform:translateY(2px)}.rt button:focus-visible{outline:3px solid var(--y2,#ffb70f);outline-offset:2px}
+.gh{display:flex;align-items:center;gap:5px;margin-top:6px;padding:4px 10px 4px 8px;border-radius:99px;background:#6a1fa8;color:#fff;font-weight:700;font-size:13px;line-height:1.2}.gh svg{width:18px;height:12px}
+.eht button{padding-inline:3px;font-size:14px;min-width:0}.eht img{width:26px;height:26px;flex:none}@media(max-width:480px){.eht button{flex-direction:column;gap:0;font-size:13.5px}}
+.eht1{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}.eht1 span{padding:5px 12px;border-radius:99px;color:#fff;font-weight:700;background:#6d4390}.eht1.up span{background:#1c7a28}.eht1.dn span{background:#c21f45}.eht1 b{font:400 24px var(--hf)}.eht1 small{font-size:14px}
+.ehc{padding:10px 8px 6px;margin:0 0 12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2.5px #d3b2ee}.ehs{display:flex;align-items:baseline;gap:7px;min-height:30px;padding:0 6px;white-space:nowrap}.ehs b{font:400 24px var(--hf);color:#6a1fa8}.ehs .dl{min-width:0;font-style:normal;font-size:16px}.ehs .dl.up{color:#1c7a28}.ehs .dl.dn{color:#c21f45}.ehs>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px;text-align:end}
+.ehg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;border-radius:8px;color:#6a1fa8}.ehg:focus:not(:focus-visible){outline:0}.ehg text{font:600 12px Rubik,var(--xf),sans-serif;fill:#6d4390}.ehg .lb{font-size:13px;font-weight:800;fill:#35105a;stroke:#fff;stroke-width:4px;paint-order:stroke fill}
+.ehg .gr{stroke:#eadcf5;stroke-width:1}.ehg .ar{fill:currentColor;opacity:.12}.ehg .cr{stroke:#35105a;stroke-width:1.5}.ehg .ln{fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.ehg .pt{fill:currentColor;stroke:#fff;stroke-width:1.5}.ehg .cu{fill:#ffb70f;stroke:#35105a;stroke-width:2.5}
+.ehe{display:grid;justify-items:center;text-align:center;padding:10px 10px 4px}.ehe img{width:80px;height:80px}.ehe b{font:400 38px var(--hf)}.ehe p{margin:4px 0 8px}
 </style>
 <script>window.kbTheme&&kbTheme()</script>
 </body></html>
