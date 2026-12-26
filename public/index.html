@@ -2656,7 +2656,7 @@ function vDaily(){
 
 function vSheet(){
   const p=S.prof;let h='';
-  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2>${NET.user?`<button class="btn wide" style="margin:0 0 12px" data-a="pview" data-id="${NET.user.id}">${tx('My elo and last matches')}</button>`:''}<label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
+  if(S.sheet==='profile')h=`<h2>${tx('Profile')}</h2>${p.elo?vRates(p.elo,p.rank):''}${NET.user?`<button class="btn wide" style="margin:0 0 12px" data-a="pview" data-id="${NET.user.id}">${tx('My last matches')}</button>`:''}<label for="pname"><b>${tx('Player name')}</b></label><input class="inp" id="pname" value="${esc(p.name)}" maxlength="20" autocomplete="off">
 <p style="margin:14px 0 0"><b>${tx('Flag')}</b></p><button class="btn flagb" data-a="sheet" data-v="flag">${p.flag?flagH(p.flag)+'<span>'+esc(cName(p.flag))+'</span>':`<span>${tx('No flag')}</span>`}<span class="mute" style="margin-inline-start:auto">${tx('Change')}</span></button>
 <p style="margin:14px 0 0"><b>${tx('Picture')}</b></p>${S.phMsg?`<p class="msg">${esc(S.phMsg)}</p>`:''}
 ${S.ph?`<div class="phprev"><img src="${S.ph.url}" alt="${tx('Your new photo')}"><div class="row"><button class="btn pri" data-a="photoSave"${S.ph.busy?' disabled':''}>${S.ph.busy?tx('Saving…'):tx('Use this photo')}</button><button class="btn" data-a="photoCancel"${S.ph.busy?' disabled':''}>${tx('Cancel')}</button></div></div>`:''}
@@ -3552,7 +3552,7 @@ async function netSignedIn(user){
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
 function netMerge(m,all){if(!m)return;const p=S.prof;
   if(m.flag!=null)p.flag=m.flag;
-  Object.assign(p,{xp:m.xp||0,elo:m.elo||1000,rank:m.rank||1000,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
+  Object.assign(p,{xp:m.xp||0,elo:m.elo||500,rank:m.rank||500,name:m.name,avatar:m.avatar,photo:m.photo||'',coins:m.coins,inv:m.inv,abil:m.abil,dDay:m.d_day,dLast:m.d_last||'',wDay:m.w_day||'',wN:m.w_n,games:m.games,wins:m.wins});
   p.cos={...p.cos,own:m.cos_own,board:m.equip.board||'walnut',skin:m.equip.skin||'classic',border:m.equip.border||'plain'};
   if(all&&m.settings)for(const k of['sound','vol','coords','hints','photos','gm','bot','bcol','deck','deckM','lang'])if(k in m.settings)p[k]=m.settings[k];
   if(all&&!gmOpen(p.gm))p.gm='normal';
@@ -3728,7 +3728,7 @@ function netPoll(){const q=S.q;if(!q||S.scr!=='search')return;
 function vSearch(){const q=S.q||{},sec=Math.floor((Date.now()-(q.t0||Date.now()))/1000);
   return `<div class="inner srch"><div class="panel center"><h2>${esc(gmName())}</h2><div class="spin" aria-hidden="true"></div>
 <p><b>${tx('Finding an opponent…')}</b> <span class="mute" id="srchT">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</span></p>
-<p class="mute">${S.prof[q.mode==='competitive'?'rank':'elo']||1000} ${q.mode==='competitive'?tx('rank'):'elo'} · ${esc(deck().name)}</p>
+<p class="mute">${ratingOf(q.mode)} ${rateN(q.mode)} · ${esc(deck().name)}</p>
 <button class="btn" data-a="netCancel">${tx('Cancel')}</button></div></div>`}
 
 function netOpen(m){
@@ -3948,8 +3948,7 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
     return `<li><span class="rs ${g.result}" title="${g.result==='win'?tx('Win'):g.result==='loss'?tx('Loss'):tx('Draw')}">${lt}</span>${who}${dl}</li>`};
   return `<div class="pvh">${avBox(d,me)}<div style="min-width:0"><h2><span class="nt">${esc(d.name)}</span>${flagH(d.flag)}</h2><small>${tx('Level {n}',{n:L.l})}${st?' · '+st:''}</small>${since?`<small>${tx('Playing since {d}',{d:esc(since)})}</small>`:''}</div></div>
 <div class="pvb">${btn}</div>${pv.msg?`<p class="msg">${esc(pv.msg)}</p>`:''}${pv.ok&&d.rel==='sent'?`<p class="okm">${tx('Friend request sent.')}</p>`:''}
-<div class="stats"><div><b>${d.elo}</b><small>${tx('Elo')}</small></div><div><b>${d.rank}</b><small>${tx('Rank')}</small></div><div><b>${L.l}</b><small>${tx('Level')}</small></div></div>
-<p class="mute" style="margin:-4px 0 12px;font-size:13px">${tx('Elo is for Normal and Mayhem. Rank is for Competitive.')}</p>
+${vRates(d.elo,d.rank)}
 <div class="stats"><div><b>${d.on_games}</b><small>${tx('Online games')}</small></div><div><b>${d.on_wins}</b><small>${tx('Online wins')}</small></div><div><b>${pct(d.on_wins,d.on_games)}</b><small>${tx('Win rate')}</small></div></div>
 <div class="stats"><div><b>${d.bot_games}</b><small>${tx('Bot games')}</small></div><div><b>${d.bot_wins}</b><small>${tx('Bot wins')}</small></div><div><b>${pct(d.bot_wins,d.bot_games)}</b><small>${tx('Win rate')}</small></div></div>
 <h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}${me?'':rpBtn(d.id,d.name,S.net&&S.net.opp.uid===d.id?S.net.id:null,'player')}`}
@@ -4001,6 +4000,12 @@ const start0=d=>{
 const im=(n,c='',alt='')=>`<img class="${c}" src="${artOf(n)}" alt="${alt}" draggable="false" decoding="sync">`;
 /* The stage pictures come in two sizes: art/st_x.webp for phones and art/st_x_l.webp for PC, where the stage is much bigger. */
 const stPic=k=>'st_'+k+(innerWidth>=900?'_l':'');
+/* The player's number for a game mode: rank in Competitive, elo in Normal and Mayhem. Only accounts have one, so it is empty
+   for someone who plays without signing in. */
+const rateN=gm=>gm==='competitive'?tx('rank'):tx('elo');
+const ratingOf=gm=>S.prof[gm==='competitive'?'rank':'elo']||'';
+/* Elo and rank side by side on a profile. The mode icons show which game modes each number is for. */
+const vRates=(elo,rank)=>`<div class="stats rates">${[[elo,'Elo',['normal','mayhem']],[rank,'Rank',['competitive']]].map(([v,n,ms])=>`<div><span class="rk2">${ms.map(k=>im(modeImg[k])).join('')}</span><b>${v}</b><strong>${tx(n)}</strong><small>${ms.map(k=>gmNameOf(k)).join(' + ')}</small></div>`).join('')}</div>`;
 const modeImg={normal:'i_k_normal',mayhem:'i_k_mayhem',competitive:'i_k_competitive'};
 const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#4a2200" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#fff" stroke="#0d3d12" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -4037,9 +4042,9 @@ function vHome(){const p=S.prof,d=deck(),bad=errs(d).length,open=gmOpen(p.gm),L=
 ${S.msg?`<p class="msg" role="alert">${esc(S.msg)}</p>`:''}
 <div class="fight"><button class="fs dk" data-a="cycleBoard" aria-label="${tx('Next board')}">${im('i_t_deck')}<b>${esc(d.name)}</b><small${bad?' class="hot"':''}>${bad?tx('Fix me'):cost(d)+'/'+rulesOf(d).b}</small></button>
 <button class="battle${open?'':' off'}" data-a="play"><b>${tx('Play')}</b></button>
-<button class="fs" data-a="sheet" data-v="amode" aria-label="${tx('Change mode')}">${im(modeImg[p.gm])}<b>${esc(gmName())}</b><small>${tx('Mode')}</small></button></div>
+<button class="fs" data-a="sheet" data-v="amode" aria-label="${tx('Change mode')}">${im(modeImg[p.gm])}<b>${esc(gmName())}</b><small>${ratingOf(p.gm)?ratingOf(p.gm)+' '+rateN(p.gm):tx('Mode')}</small></button></div>
 ${un.length?`<div class="slots"><h3 class="slh">${tx('Next unlocks')}</h3><span class="rail"></span>${un.map(slot).join('')}</div>`:''}</div>`};
-const vMode=()=>`<h2>${tx('Game mode')}</h2><div class="modes">${GMODES.map(([k,n])=>`<button class="md m-${k}${S.prof.gm===k?' on':''}" data-a="setMode" data-v="${k}"><span>${im(modeImg[k])}<span><b>${tx(n)}</b><small>${gmOpen(k)?tx(k==='mayhem'?'55 points, two overpowered pieces, the dragon':'42 points, one overpowered piece'):tx('Coming soon')}</small></span></span></button>`).join('')}</div>`;
+const vMode=()=>`<h2>${tx('Game mode')}</h2><div class="modes">${GMODES.map(([k,n])=>`<button class="md m-${k}${S.prof.gm===k?' on':''}" data-a="setMode" data-v="${k}"><span>${im(modeImg[k])}<span><b>${tx(n)}</b><small>${gmOpen(k)?tx(k==='mayhem'?'55 points, two overpowered pieces, the dragon':'42 points, one overpowered piece'):tx('Coming soon')}</small></span>${ratingOf(k)?`<span class="mrt"><b>${ratingOf(k)}</b><small>${rateN(k)}</small></span>`:''}</span></button>`).join('')}</div>`;
 
 /* ----- coin packs: flat piles made of the game's own duck coin ----- */
 const COIN_IN=COIN.replace(/^<svg[^>]*>|<\/svg>$/g,'');
@@ -4590,6 +4595,8 @@ img.cs{width:38px;height:38px;object-fit:contain}
 /* room for the opponent's row, so the own cards stay on the screen */
 @media(min-width:900px) and (max-height:864px){.bcol:has(.oab):has(.abcards){max-width:calc(100dvh - 393px)}}
 @media(min-width:900px){.bcol:has(.oab.many):has(.abcards){max-width:min(620px,calc(100dvh - 393px))}}
+.md .mrt{margin-left:auto;flex:none;min-width:62px;padding:7px 9px 6px;border-radius:12px;background:rgba(28,6,48,.55);text-align:center}.md .mrt b{font-size:23px;line-height:1;color:#ffe08a}.modal .md .mrt small{font-size:13px;line-height:1.1}
+.stats.rates{grid-template-columns:repeat(2,minmax(0,1fr))}.rates div{display:grid;justify-items:center;padding:8px 6px 10px}.rk2{display:flex;justify-content:center}.rk2 img{width:44px;height:44px}.rk2 img+img{margin-left:-12px}.modal .rates b{font-size:32px;line-height:1.05}.rates strong{font-size:15px;line-height:1.2}
 </style>
 <script>window.kbTheme&&kbTheme()</script>
 </body></html>
