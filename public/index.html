@@ -4040,6 +4040,8 @@ const start0=d=>{
    The screens of the menu (Play, Shop, Board, Bots, Friends), the VS screen, the result screen and the frame around every pop-up.
    Styles: the #arcade block at the end of the page. Pictures: art/ (st_* = the ten famous games on stage, i_* = icons). */
 const im=(n,c='',alt='')=>`<img class="${c}" src="art/${n}.webp" alt="${alt}" draggable="false" decoding="sync">`;
+/* The stage pictures come in two sizes: art/st_x.webp for phones and art/st_x_l.webp for PC, where the stage is much bigger. */
+const stPic=k=>'st_'+k+(innerWidth>=900?'_l':'');
 const modeImg={normal:'i_k_normal',mayhem:'i_k_mayhem',competitive:'i_k_competitive'};
 const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="#4a2200" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const plus='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#fff" stroke="#0d3d12" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -4070,7 +4072,7 @@ function vHome(){const p=S.prof,d=deck(),bad=errs(d).length,open=gmOpen(p.gm),L=
 <button class="tkt${canClaim()?' go':''}" data-a="sheet" data-v="daily">${im('i_gift')}<span><b>${tx('Daily reward')}</b><small>${canClaim()?tx('Claim!'):tx('Claimed today')}</small></span>${canClaim()?'':okI}</button></div>
 <div class="field">
 <div class="orbs l"><button class="ob" data-a="sheet" data-v="level">${im('i_trophy')}<span>${tx('Levels')}</span></button></div>
-<div class="isle"><button class="show" data-a="sheet" data-v="art" aria-label="${esc(tx(ARTS[S.art].plaque))}">${im('st_'+S.art,'arena',esc(tx(ARTS[S.art].cap)))}</button>${open?'':`<span class="soonr">${tx('Coming soon')}</span>`}
+<div class="isle"><button class="show" data-a="sheet" data-v="art" aria-label="${esc(tx(ARTS[S.art].plaque))}">${im(stPic(S.art),'arena',esc(tx(ARTS[S.art].cap)))}</button>${open?'':`<span class="soonr">${tx('Coming soon')}</span>`}
 <div class="plate"><button class="arr" data-a="artStep" data-v="-1" aria-label="${tx('Previous game')}">${chev}</button><button class="pn" data-a="sheet" data-v="art"><b>${esc(tx(ARTS[S.art].plaque))}</b></button><button class="arr nx" data-a="artStep" data-v="1" aria-label="${tx('Next game')}">${chev}</button></div></div>
 <div class="orbs r"><button class="ob" data-a="deckTab" data-go="1">${im('i_crown')}<span>${tx('My items')}</span></button></div></div>
 ${S.msg?`<p class="msg" role="alert">${esc(S.msg)}</p>`:''}
@@ -4162,7 +4164,7 @@ const settle0=settle;settle=()=>{const G=S.G;if(G&&G.over&&!G.paid){S.gx=0;S.gc=
 const vSheet0=vSheet;
 vSheet=()=>{const X=`<button class="xb" data-a="close" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`;
   if(S.sheet==='amode')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vMode()}</div></div>`;
-  if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${im('st_'+S.art,'arp')}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
+  if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${im(stPic(S.art),'arp')}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
   let h=vSheet0();if(S.sheet!=='inv')h=h.replace('data-stop>','data-stop>'+X);
   if(S.sheet==='daily')h=h.replace(/<div class="ribbon">(.*?)<\/div>/,'<h2>$1</h2>'+im('i_gift','giftb'));
   if(S.sheet==='lvlup')h=h.replace(/<div class="ribbon">(.*?)<\/div>/,'<h2>$1</h2>'+im('i_crown','giftb'));
@@ -4193,7 +4195,7 @@ document.addEventListener('touchstart',e=>{const t=e.target;sw=TABS.includes(S&&
 document.addEventListener('touchend',e=>{if(!sw)return;const c=e.changedTouches[0],dx=c.clientX-sw[0],dy=c.clientY-sw[1];sw=null;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;
   const i=TABS.indexOf(S.scr)+(dx<0?1:-1);if(TABS[i]){act('tab',{v:TABS[i]});render()}},{passive:true});
 /* Load the pictures before and after the one on screen, so the arrows change it at once. */
-function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])new Image().src='art/st_'+ART_KEYS[(i+d)%n]+'.webp'}
+function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])new Image().src='art/'+stPic(ART_KEYS[(i+d)%n])+'.webp'}
 
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
