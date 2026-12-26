@@ -2420,7 +2420,7 @@ const RAINBOW='border-color:transparent;background:linear-gradient(var(--lt),var
 function applyCos(){
   const c=S.prof.cos;if(!c.theme)c.theme='velvet';const bd=COS.find(x=>x.id===c.board)||COS[0],sk=COS.find(x=>x.id===c.skin&&x.k==='skin')||curSkin(),br=COS.find(x=>x.id===c.border)||COS.find(x=>x.id==='plain');
   let st=document.getElementById('cosStyle');if(!st){st=document.createElement('style');st.id='cosStyle';document.head.appendChild(st)}
-  st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+(br.c==='rainbow'?`.top .av{${RAINBOW}}`:`.top .av{border-color:${br.c}}`);if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
+  st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+`:is(.ban,.tray,.vsd.me) .av.av{${br.c==='rainbow'?RAINBOW:'border-color:'+br.c}}`;if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
 let APPLIED_SKIN=null;
 /* shop picture of a theme: its own stage on its own background */
 const thPic=c=>{const T=THEMES[c.id];return T?`<span class="thp" style="background:linear-gradient(${T.m[3]},${T.m[1]})"><img src="art/t/${c.id}/pv.webp" alt="" draggable="false"></span>`:`<span class="thp" style="background:linear-gradient(#8a35c4,#2a0b4c)"><img src="art/pv.webp" alt="" draggable="false"></span>`};
@@ -4387,7 +4387,7 @@ img.cs{width:38px;height:38px;object-fit:contain}
 /* player card: your own picture, name and wins */
 .ban,.ban *{box-sizing:border-box}
 .ban{height:84px;margin-left:12px;display:flex;align-items:center;gap:9px;padding:8px 9px;text-align:left;border-radius:14px;background:linear-gradient(#8d3fd0,#5a1c92);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #ffc425,0 5px 0 3px rgba(24,4,40,.45)}
-.ban .av{flex:none;width:60px;height:60px;border-radius:12px;border-width:3px;box-shadow:0 0 0 2.5px var(--ol)}.ban .av .pc{width:48px;height:48px}
+.ban .av{flex:none;width:60px;height:60px;border-radius:12px;border-width:4px;box-shadow:0 0 0 2.5px var(--ol)}.ban .av .pc{width:48px;height:48px}
 .ban .wn{display:grid;gap:4px;min-width:0;justify-items:start;align-content:center}.ban .wn b{font-size:17px;max-width:100%;min-width:0}.ban .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 2px 3px}
 /* shop: four square items per row everywhere */
 .sgrid{gap:12px 9px;align-items:stretch}.item,.item.deal{display:grid;grid-template-rows:auto 1fr auto;min-width:0}.item .sw8{aspect-ratio:1/1;width:100%;min-height:0;background:radial-gradient(circle at 50% 35%,#fff4dc,#e8c792)}
