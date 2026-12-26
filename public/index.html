@@ -1504,6 +1504,9 @@ const photoUrl=ph=>PHOTO_RE.test(ph||'')?SB_URL+'/storage/v1/object/public/avata
 /* What goes inside an avatar box: the player's photo, or their piece. Other players' photos can be hidden in Settings. */
 const avIn=(o,mine)=>{const t=AV.includes(o&&o.avatar)?o.avatar:'G',u=o&&(mine||S.prof.photos!==false)&&photoUrl(o.photo);
   return u?`<img src="${u}" alt="" decoding="async" data-av="${t}">`:pz(t,0)};
+/* The avatar box: the picture with the border its player uses. The server sends the border of other players along with their name. */
+const brStyle=id=>{const b=COS.find(x=>x.k==='border'&&x.id===id)||COS.find(x=>x.k==='border'&&x.id==='plain');return b.c==='rainbow'?RAINBOW:'border-color:'+b.c};
+const avBox=(o,mine)=>`<span class="av" style="${brStyle(mine?S.prof.cos.border:o&&o.border)}">${avIn(o,mine)}</span>`;
 document.addEventListener('error',e=>{const im=e.target;if(im&&im.tagName==='IMG'&&im.dataset&&im.dataset.av)im.outerHTML=pz(im.dataset.av,0)},true);
 /* Country flags players can pick. Israel's flag is left out on purpose (Lars's decision, Dec 2026; the server refuses it too). */
 const CCS='ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSYEYTZAZMZW'.match(/../g);
@@ -2092,9 +2095,7 @@ function duckSeen(name,seed){const D=ducksSeen();delete D[name];D[name]=seed;
 const fillLook=o=>({id:'fill',kind:'duck',seed:o.seed||ducksSeen()[o.name]||(o.name||'')+(o.at||'')});
 function botArt(b){
   if(b.kind==='net'&&b.bot==='fill')return botArt(fillLook(b));
-  if(b.kind==='net'){const u=S.prof.photos!==false&&photoUrl(b.photo);
-    if(u)return `<svg class="bart" viewBox="0 0 100 100"><defs><clipPath id="bc-net"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#4a1a24"/><image href="${u}" width="100" height="100" clip-path="url(#bc-net)" preserveAspectRatio="xMidYMid slice"/></svg>`;
-    return `<svg class="bart" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#4a1a24"/><use href="#p-${AV.includes(b.avatar)?b.avatar:'G'}" x="18" y="16" width="64" height="64" style="--pf:#fbf7f1;--ps:#2a1d17;--pd:#2a1d17"/></svg>`}
+  if(b.kind==='net')return avBox(b);
   const up=loadBotArt()[b.id];
   if(up)return `<svg class="bart" viewBox="0 0 100 100"><defs><clipPath id="bc-${b.id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><image href="${up}" width="100" height="100" clip-path="url(#bc-${b.id})" preserveAspectRatio="xMidYMid slice"/></svg>`;
   if(BOTPIC[b.id])return BOTPIC[b.id].replace(/@/g,'bp'+(++botPicN));
@@ -2418,9 +2419,9 @@ const cosOwn=id=>id==='velvet'||S.prof.cos.own.includes(id);
 const stickers=()=>STARTER_STK.concat(...COS.filter(c=>c.k==='emote'&&cosOwn(c.id)).map(c=>c.st));
 const RAINBOW='border-color:transparent;background:linear-gradient(var(--lt),var(--lt)) padding-box,conic-gradient(#ff5470,#f6bd3c,#4fd494,#3d9bff,#b06bff,#ff5470) border-box';
 function applyCos(){
-  const c=S.prof.cos;if(!c.theme)c.theme='velvet';const bd=COS.find(x=>x.id===c.board)||COS[0],sk=COS.find(x=>x.id===c.skin&&x.k==='skin')||curSkin(),br=COS.find(x=>x.id===c.border)||COS.find(x=>x.id==='plain');
+  const c=S.prof.cos;if(!c.theme)c.theme='velvet';const bd=COS.find(x=>x.id===c.board)||COS[0],sk=COS.find(x=>x.id===c.skin&&x.k==='skin')||curSkin();
   let st=document.getElementById('cosStyle');if(!st){st=document.createElement('style');st.id='cosStyle';document.head.appendChild(st)}
-  st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+(br.c==='rainbow'?`.top .av{${RAINBOW}}`:`.top .av{border-color:${br.c}}`);if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
+  st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`;if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
 let APPLIED_SKIN=null;
 /* shop picture of a theme: its own stage on its own background */
 const thPic=c=>{const T=THEMES[c.id];return T?`<span class="thp" style="background:linear-gradient(${T.m[3]},${T.m[1]})"><img src="art/t/${c.id}/pv.webp" alt="" draggable="false"></span>`:`<span class="thp" style="background:linear-gradient(#8a35c4,#2a0b4c)"><img src="art/pv.webp" alt="" draggable="false"></span>`};
@@ -2577,7 +2578,7 @@ function vGame(){
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
   else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?`<span class="av">${avIn(S.prof,1)}</span>`:''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
@@ -3786,19 +3787,19 @@ function chPoll(){const c=S.ch;if(!c||!c.id||S.scr!=='chw')return;
     S.ch=null;S.scr='friends';S.frOk=false;S.frMsg=r.declined?tx('{p} said no this time.',{p:c.to.name}):r.expired?tx("{p} didn't answer.",{p:c.to.name}):'';render()})
   .catch(()=>{if(S.ch===c)later('ch',3000,chPoll)})}
 function vChWait(){const c=S.ch;if(!c)return vFriends();
-  return `<div class="inner srch"><div class="panel center"><h2>${esc(gmNameOf(c.mode))}</h2><div class="bsh" style="justify-content:center"><span class="av">${avIn(c.to)}</span><b>${esc(c.to.name)}</b>${flagH(c.to.flag)}</div><div class="spin" aria-hidden="true"></div>
+  return `<div class="inner srch"><div class="panel center"><h2>${esc(gmNameOf(c.mode))}</h2><div class="bsh" style="justify-content:center">${avBox(c.to)}<b>${esc(c.to.name)}</b>${flagH(c.to.flag)}</div><div class="spin" aria-hidden="true"></div>
 <p><b>${tx('Waiting for {p} to accept…',{p:esc(c.to.name)})}</b> <span class="mute" id="chT">${Math.max(0,Math.ceil((c.end-Date.now())/1000))} s</span></p>
 <p class="mute">${esc(deckOf(c.mode==='mayhem'?'mayhem':'normal').name)}</p><button class="btn" data-a="chCancel">${tx('Cancel')}</button></div></div>`}
 function vChalSheet(){const p=frFind(S.chTo);if(!p)return'';const dk=deck(),bad=errs(dk).length;
-  return `<h2>${tx('Duel a friend')}</h2><div class="bsh"><span class="av">${avIn(p)}</span><div><b>${esc(p.name)}</b> ${flagH(p.flag)}<p class="mute" style="margin:0">${tx('Level {n}',{n:lvlOf(p.xp).l})}</p></div></div>
+  return `<h2>${tx('Duel a friend')}</h2><div class="bsh">${avBox(p)}<div><b>${esc(p.name)}</b> ${flagH(p.flag)}<p class="mute" style="margin:0">${tx('Level {n}',{n:lvlOf(p.xp).l})}</p></div></div>
 <div class="seg" role="group" aria-label="${tx('Mode')}">${GMODES.filter(([k])=>k!=='competitive').map(([k,n])=>`<button class="${frMode(S.prof.gm)===k?'on':''}" data-a="chMode" data-v="${k}" aria-pressed="${frMode(S.prof.gm)===k}">${tx(n)}</button>`).join('')}</div>
 <p class="mute" style="margin:4px 0">${tx('Your board: {b}',{b:esc(dk.name)})}${bad?` · <span class="hot">${tx('Fix this board first')}</span>`:''}</p><p class="mute" style="margin:4px 0">${tx('Friend duels give XP but no elo.')}</p>
 <button class="btn pri wide" data-a="chSend"${p.online&&!p.playing?'':' disabled'}>${p.playing?tx('{p} is playing',{p:esc(p.name)}):p.online?tx('Send challenge'):tx('{p} is offline',{p:esc(p.name)})}</button>`}
 function vInvSheet(){const c=S.inv;if(!c)return'';const dk=deckOf(c.mode==='mayhem'?'mayhem':'normal');
-  return `<div class="ribbon">${tx('Duel challenge!')}</div><div class="bsh" style="justify-content:center;margin-top:10px"><span class="av">${avIn(c.from)}</span><div><b>${esc(c.from.name)}</b> ${flagH(c.from.flag)}<p class="mute" style="margin:0">${esc(gmNameOf(c.mode))}</p></div></div>
+  return `<div class="ribbon">${tx('Duel challenge!')}</div><div class="bsh" style="justify-content:center;margin-top:10px">${avBox(c.from)}<div><b>${esc(c.from.name)}</b> ${flagH(c.from.flag)}<p class="mute" style="margin:0">${esc(gmNameOf(c.mode))}</p></div></div>
 <p class="mute" style="text-align:center;margin:6px 0">${tx('Your board: {b}',{b:esc(dk.name)})}</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="chYes" data-id="${c.id}">${tx('Accept')}</button><button class="btn" data-a="chNo" data-id="${c.id}">${tx('Decline')}</button></div>`}
 function frList(){const f=NET.fr;if(!f)return `<p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
-  const card=(p,btns,sub)=>`<div class="fri"><button class="frp" data-a="pview" data-id="${p.id}" aria-label="${tx('See {p}\'s profile',{p:esc(p.name)})}"><span class="av">${avIn(p)}</span><span class="frn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>${sub}</small></span></button><span class="frb">${btns}</span></div>`;
+  const card=(p,btns,sub)=>`<div class="fri"><button class="frp" data-a="pview" data-id="${p.id}" aria-label="${tx('See {p}\'s profile',{p:esc(p.name)})}">${avBox(p)}<span class="frn"><b><span class="nt">${esc(p.name)}</span>${flagH(p.flag)}</b><small>${sub}</small></span></button><span class="frb">${btns}</span></div>`;
   const lvl=p=>tx('Level {n}',{n:lvlOf(p.xp).l}),dis=S.frBusy?' disabled':'';
   const status=p=>p.playing?`<i class="ond play"></i>${tx('Playing')}`:p.online?`<i class="ond on"></i>${tx('Online')}`:`<i class="ond"></i>${tx('Offline')}`;
   let h='';
@@ -3831,12 +3832,12 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
   else if(d.rel==='sent')btn=`<button class="btn" disabled>${tx('Friend request sent')}</button>`;
   else btn=`<button class="btn pri" data-a="pvAdd"${pv.busy?' disabled':''}>${tx('Add friend')}</button>`;
   const row=g=>{const o=g.opp||{},bot=o.bot&&(o.bot==='fill'?fillLook({...o,at:g.at}):BOTS.find(b=>b.id===o.bot)),lt=g.result==='win'?tx('W'):g.result==='loss'?tx('L'):tx('D');
-    const art=bot?botArt(bot):`<span class="av">${avIn(o,o.id===NET.user.id)}</span>`,nm=`<b><span class="nt">${esc(o.name||'?')}</span>${o.bot?'':flagH(o.flag)}</b>`;
+    const art=bot?botArt(bot):avBox(o,o.id===NET.user.id),nm=`<b><span class="nt">${esc(o.name||'?')}</span>${o.bot?'':flagH(o.flag)}</b>`;
     const sub=`${esc(gmNameOf(g.mode))}${g.friendly?' · '+tx('Friend duel'):''}${g.mode==='competitive'&&g.score?` · ${g.score[0]}–${g.score[1]}`:''} · ${ago(g.at)}`;
     const who=o.id&&o.id!==d.id?`<button class="frp" data-a="pview" data-id="${o.id}" aria-label="${tx('See {p}\'s profile',{p:esc(o.name)})}">${art}<span class="frn">${nm}<small>${sub}</small></span></button>`:`<span class="frp">${art}<span class="frn">${nm}<small>${sub}</small></span></span>`;
     const dl=g.delta?`<span class="dl ${g.delta>0?'up':'dn'}">${g.delta>0?'+':''}${g.delta}</span>`:`<span class="dl mute">${g.friendly?'':'±0'}</span>`;
     return `<li><span class="rs ${g.result}" title="${g.result==='win'?tx('Win'):g.result==='loss'?tx('Loss'):tx('Draw')}">${lt}</span>${who}${dl}</li>`};
-  return `<div class="pvh"><span class="av">${avIn(d,me)}</span><div style="min-width:0"><h2><span class="nt">${esc(d.name)}</span>${flagH(d.flag)}</h2><small>${tx('Level {n}',{n:L.l})}${st?' · '+st:''}</small>${since?`<small>${tx('Playing since {d}',{d:esc(since)})}</small>`:''}</div></div>
+  return `<div class="pvh">${avBox(d,me)}<div style="min-width:0"><h2><span class="nt">${esc(d.name)}</span>${flagH(d.flag)}</h2><small>${tx('Level {n}',{n:L.l})}${st?' · '+st:''}</small>${since?`<small>${tx('Playing since {d}',{d:esc(since)})}</small>`:''}</div></div>
 <div class="pvb">${btn}</div>${pv.msg?`<p class="msg">${esc(pv.msg)}</p>`:''}${pv.ok&&d.rel==='sent'?`<p class="okm">${tx('Friend request sent.')}</p>`:''}
 <div class="stats"><div><b>${d.elo}</b><small>${tx('Elo')}</small></div><div><b>${d.rank}</b><small>${tx('Rank')}</small></div><div><b>${L.l}</b><small>${tx('Level')}</small></div></div>
 <p class="mute" style="margin:-4px 0 12px;font-size:13px">${tx('Elo is for Normal and Mayhem. Rank is for Competitive.')}</p>
@@ -3917,7 +3918,7 @@ const nextUn=()=>UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>lvlOf(S.prof.xp).l)
 function vHome(){const p=S.prof,d=deck(),bad=errs(d).length,open=gmOpen(p.gm),L=lvlOf(p.xp),un=nextUn().slice(0,4);
   const slot=(i,k)=>{const u=UNLOCKS[i];return `<button class="slot${k?'':' first'}" data-a="sheet" data-v="level"><span class="sp">${u.ab?`<i class="orb">${icon(u.ab)}</i>`:pz(u.t,0)}</span><b>${tx('Level {n}',{n:unlockAt(i)})}</b><em>${u.ab?abN(u.ab):pcN(u.t)}</em></button>`};
   return `<div class="ahome m-${p.gm}">
-<div class="hdr"><button class="ban" data-a="sheet" data-v="profile" aria-label="${tx('Profile')}"><span class="av">${avIn(p,1)}</span><span class="wn"><b><span class="nt">${esc(p.name)}</span></b><small>${tx(p.wins===1?'1 win':'{n} wins',{n:p.wins})} ${flagH(p.flag)}</small></span></button>
+<div class="hdr"><button class="ban" data-a="sheet" data-v="profile" aria-label="${tx('Profile')}">${avBox(p,1)}<span class="wn"><b><span class="nt">${esc(p.name)}</span></b><small>${tx(p.wins===1?'1 win':'{n} wins',{n:p.wins})} ${flagH(p.flag)}</small></span></button>
 <button class="tkt${canClaim()?' go':''}" data-a="sheet" data-v="daily">${im('i_gift')}<span><b>${tx('Daily reward')}</b><small>${canClaim()?tx('Claim!'):tx('Claimed today')}</small></span>${canClaim()?'':okI}</button></div>
 <div class="field">
 <div class="orbs l"><button class="ob" data-a="sheet" data-v="level">${im('i_trophy')}<span>${tx('Levels')}</span></button></div>
@@ -3977,8 +3978,8 @@ function vDeck(){const aes=S.deckTab==='aes',tabs=`<div class="tabs3">${[['norma
 ${board({rows:[6,7],cell,coords:false})}
 <div class="abrow">${st.abil.length?st.abil.map(k=>`<button class="mini3" data-a="abil" data-k="${k}"><i class="orb">${icon(k)}</i><b>${abN(k)}</b></button>`).join(''):`<span class="mute">${tx('No abilities yet. Pick them below.')}</span>`}</div>
 <p class="${S.msg||e.length?'msg':'okm'}">${S.msg?esc(S.msg):e.length?e.join(' '):tx('Ready to play.')}</p>
-<div class="tools"><button class="btn ${inUse?'':'pri'}" data-a="use"${inUse||e.length?' disabled':''}>${inUse?tx('Used in battle'):tx('Use in battle')}</button><button class="btn sq" data-a="rand" aria-label="${tx('Random')}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#12103f" stroke-width="2"/><g fill="#12103f"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="12" cy="12" r="2"/></g></svg></button><button class="btn sq" data-a="dup" aria-label="${tx('Duplicate')}"><svg viewBox="0 0 24 24"><g fill="#fff" stroke="#12103f" stroke-width="2"><rect x="3" y="3" width="12" height="14" rx="2.5"/><rect x="9" y="7" width="12" height="14" rx="2.5"/></g></svg></button><button class="btn sq red${S.del?' sure':''}" data-a="del" aria-label="${tx('Delete')}">${S.del?tx('Sure?'):'<svg viewBox="0 0 24 24"><path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8zM3.5 4h5l1-1.8h5l1 1.8h5v3h-17z" fill="#fff" stroke="#12103f" stroke-width="1.8" stroke-linejoin="round"/></svg>'}</button></div>
-<div class="tools2">${S.esel?`<button class="btn red" data-a="rm">${tx('Remove selected piece')}</button>`:''}<button class="btn" data-a="clear">${tx('Clear')}</button></div>${bdNote()}</div></div>
+<div class="tools"><button class="btn ${inUse?'':'pri'}" data-a="use"${inUse||e.length?' disabled':''}>${inUse?tx('Used in battle'):tx('Use in battle')}</button><button class="btn sq" data-a="rand" aria-label="${tx('Random')}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#12103f" stroke-width="2"/><g fill="#12103f"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="12" cy="12" r="2"/></g></svg></button><button class="btn sq" data-a="dup" aria-label="${tx('Duplicate')}"><svg viewBox="0 0 24 24"><g fill="#fff" stroke="#12103f" stroke-width="2"><rect x="3" y="3" width="12" height="14" rx="2.5"/><rect x="9" y="7" width="12" height="14" rx="2.5"/></g></svg></button>${S.esel?`<button class="btn tw red" data-a="rm" aria-label="${tx('Remove selected piece')}">${tx('Remove')}</button>`:`<button class="btn tw" data-a="clear">${tx('Clear')}</button>`}<button class="btn sq red${S.del?' sure':''}" data-a="del" aria-label="${tx('Delete')}">${S.del?tx('Sure?'):'<svg viewBox="0 0 24 24"><path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8zM3.5 4h5l1-1.8h5l1 1.8h5v3h-17z" fill="#fff" stroke="#12103f" stroke-width="1.8" stroke-linejoin="round"/></svg>'}</button></div>
+${bdNote()}</div></div>
 <div class="dlist"><h3 class="rbn"><span>${tx('Pieces')}</span></h3><div class="pcards">${ORDER.map(t=>{const n=st.pieces.filter(p=>p.t===t).length,o=owned(t),un=UNLOCKS.findIndex(x=>x.t===t);
     return `<div class="pbw"><button class="pcard ${rar(t)}${S.brush===t?' on':''}${o?'':' lock'}" data-a="brush" data-t="${t}" data-help="${t}">${PC[t].v?`<span class="drop">${PC[t].v}</span>`:''}${pz(t,0)}<b${pcN(t).length>8?' class="sm"':''}>${pcN(t)}</b>${t==='K'?`<small>${tx('Free')}</small>`:o?`<small class="${n>=o?'full':''}">${n}/${o}</small>`:`<small>${un>=0?tx('Level {n}',{n:unlockAt(un)}):''}</small>`}${o?'':lock}</button><button class="qh" data-a="help" data-t="${t}" aria-label="${tx('How the {p} moves',{p:pcL(t)})}">?</button></div>`}).join('')}</div>
 <h3 class="rbn"><span>${tx('Abilities')}</span></h3><div class="acards">${Object.keys(AB).map(k=>{const own=ownsAb(k),on=st.abil.includes(k);return `<button class="acr${on?' on':''}${own?'':' lock'}" ${own||on?`data-a="abil" data-k="${k}"`:`data-a="sheet" data-v="level"`}><span class="drop">${abCost(k)}</span><i class="orb">${icon(k)}</i><span><b>${abN(k)}</b><small>${own?abD(k):on?tx('Not owned. Tap to remove it from this board.'):tx('Unlocks at level {n}.',{n:nextUnlock(k)})}</small></span>${own?on?okI:'':lock}</button>`}).join('')}</div></div></div></div>`};
@@ -3998,7 +3999,7 @@ function vFriends(){const f=NET.fr,local=`<button class="btn wide frl2" data-a="
 
 /* ----- VS screen ----- */
 function vReveal(){const bot=vs(),N=S.net,side=p=>{const c=colOf(p),d=S.decks[p],me=p===0,o=curBot(),elo=()=>o.elo+' '+(N&&N.m&&N.m.ranked?tx('rank'):'elo');
-    const pic=bot?(me?`<span class="av">${avIn(S.prof,1)}</span>`:botArt(o)):`<span class="av">${pz(p?'Q':'K',c)}</span>`;
+    const pic=bot?(me?avBox(S.prof,1):botArt(o)):`<span class="av">${pz(p?'Q':'K',c)}</span>`;
     const sub=[bot?(me?tx('Level {n}',{n:lvlOf(S.prof.xp).l}):elo()+(o.isBot?' '+tx('(bot)'):'')):'',nmC(c),tx('{n} pts',{n:cost(d)})].filter(Boolean).join(' · ');
     return `<section class="vsd ${me?'me':'op'}"><div class="vp">${pic}<div><b><span class="nt">${esc(bot?(me?S.prof.name:o.name):pn(p))}</span></b><small>${sub}</small></div></div>${chips(d,c)}</section>`};
   return `<div class="avs2">${side(1)}<div class="vsx"><span>VS</span></div>${side(0)}<p class="vsm">${esc(N&&N.m?gmNameOf(N.m.mode):gmName())}${dn()>1?' · '+tx('Game {a} of {b}',{a:S.dg+1,b:dn()}):''}</p><div class="vsb"><button class="btn red" data-a="leave">${tx('Leave')}</button><button class="battle" data-a="startPlace"><b>${tx('Place pieces')}</b></button></div></div>`}
@@ -4218,7 +4219,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .tray2 .frame{padding:5px}.abrow{display:flex;gap:8px;min-height:44px;align-items:center;justify-content:center;margin:10px 0 6px;font-size:14px}.abrow .mute{color:#f3dcff}
 .mini3{border:0;background:rgba(28,6,48,.42);border-radius:22px;display:flex;align-items:center;gap:6px;padding:3px 12px 3px 4px;cursor:pointer;min-height:44px}.mini3 .orb{width:36px;height:36px}.mini3 b{font-size:15px}
 .tray2 .okm,.tray2 .msg{text-align:center;margin:0 0 8px;font-weight:700}.tray2 .okm{color:#d2ffd6}
-.tools{display:grid;grid-template-columns:1fr 50px 50px 50px;gap:10px}.btn.sq{padding:0 0 4px;display:grid;place-items:center}.btn.sq svg{width:27px;height:27px}.btn.sure{font-size:12px}.tray2 .wide{margin-top:12px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px auto minmax(44px,auto);gap:8px}.tools .btn{min-width:0;min-height:50px;padding:0 4px 4px;line-height:1.05}.tools .sq{aspect-ratio:auto}.tools .btn.sure{padding:0 8px 4px}.tools .btn:first-child{font-size:16px}.tools .tw{font-size:15px;padding:0 8px 4px}@media(max-width:385px){.tools{grid-template-columns:minmax(0,1fr) 40px 40px auto minmax(40px,auto);gap:7px}.tools .btn:first-child{font-size:14px;padding:0 2px 4px}.tools .tw{font-size:13px;padding:0 6px 4px}.tools .btn.sure{font-size:10.5px;padding:0 4px 4px}}@media(min-width:430px){.tools{grid-template-columns:minmax(0,1fr) 50px 50px auto minmax(50px,auto);gap:10px}.tools .btn:first-child{font-size:17px}.tools .tw{padding:0 14px 4px}}.btn.sq{padding:0 0 4px;display:grid;place-items:center}.btn.sq svg{width:27px;height:27px}.btn.sure{font-size:12px}.tray2 .wide{margin-top:12px}
 .pcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 9px;padding-top:4px}
 .pcard{position:relative;width:100%;border:0;cursor:pointer;border-radius:14px;padding:12px 2px 8px;display:grid;justify-items:center;color:#fff;background:linear-gradient(#69b4ff,#3b7fe6);box-shadow:inset 0 0 0 3px #b5dcff,inset 0 -24px 0 rgba(10,20,90,.34),0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .pcard.ep{background:linear-gradient(#c784ff,#8a3ee6);box-shadow:inset 0 0 0 3px #e7c4ff,inset 0 -24px 0 rgba(50,5,110,.36),0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4)}.pcard.op{background:linear-gradient(#ffd04a,#f08a12);box-shadow:inset 0 0 0 3px #fff0a8,inset 0 -24px 0 rgba(130,50,0,.38),0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4)}
@@ -4278,7 +4279,7 @@ body[data-scr=reveal] .wrap{padding:0!important;overflow:hidden auto}
 .modal>.panel .panel{background:#fff;color:#35105a;box-shadow:inset 0 0 0 2px #d3b2ee}.modal .stats div,.modal .road .ri{background:#fff;border:0;box-shadow:inset 0 0 0 2.5px #d3b2ee}.modal .stats b{font-family:var(--hf);font-weight:400;color:#6a1fa8}.modal .road .ri.got{box-shadow:inset 0 0 0 3px #ffb70f;background:#fff6d8}.modal .road .ri .sw8{background:none}
 .modal .xpbar,.lvl .xpbar{height:18px;border-radius:9px;background:#35105a;box-shadow:0 0 0 2.5px var(--ol)}.lvl .xpbar i{background:linear-gradient(#ff8fd0 50%,#f0509f 50%)}.modal .sw{background:#a596d6}.modal .sw[aria-pressed=true]{background:#38b83c}
 .modal .okm{color:#1c7a28}.modal .msg{color:#c21f45}.modal .flags button{background:#fff;border-color:#d3b2ee}.modal .pb,.modal .rpw button{background:#fff;border:0;box-shadow:inset 0 0 0 2.5px #d3b2ee}.modal .pb small{color:#35105a}.modal .bsh h2{color:#fff}
-.modal .xb+.bsh{margin:0 -16px 14px;padding:14px 60px 16px 16px;color:#fff;background:linear-gradient(#ff6d74,#d62a48);box-shadow:inset 0 4px 0 rgba(255,255,255,.35),inset 0 -5px 0 #a3142e,0 4px 0 var(--ol)}.modal .xb+.bsh .mute{color:#fff;font-weight:700}.modal .bsh .bart{border-radius:50%;box-shadow:0 0 0 3px #ffc425,0 0 0 6px var(--ol)}
+.bsh .av{width:60px;height:60px;border-width:4px}.bsh .av .pc{width:48px;height:48px}.modal .xb+.bsh{margin:0 -16px 14px;padding:14px 60px 16px 16px;color:#fff;background:linear-gradient(#ff6d74,#d62a48);box-shadow:inset 0 4px 0 rgba(255,255,255,.35),inset 0 -5px 0 #a3142e,0 4px 0 var(--ol)}.modal .xb+.bsh .mute{color:#fff;font-weight:700}.modal .bsh .bart{border-radius:50%;box-shadow:0 0 0 3px #ffc425,0 0 0 6px var(--ol)}
 .giftb{display:block;width:124px;margin:-4px auto 4px;animation:wob 1.8s infinite}
 .day{border:0;background:#fff;box-shadow:inset 0 0 0 2.5px #d3b2ee;border-radius:14px}.day.done{background:#c9f7cd;box-shadow:inset 0 0 0 2.5px #38b83c}.day.next{background:linear-gradient(#ffe98a,#ffc425);box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--ol),0 0 20px #ffb70f}.day b,.day span{font-family:var(--hf);font-weight:400}
 .popin>.panel{animation:popin .24s cubic-bezier(.3,1.6,.5,1)}@keyframes popin{from{transform:scale(.8);opacity:0}}
@@ -4387,7 +4388,7 @@ img.cs{width:38px;height:38px;object-fit:contain}
 /* player card: your own picture, name and wins */
 .ban,.ban *{box-sizing:border-box}
 .ban{height:84px;margin-left:12px;display:flex;align-items:center;gap:9px;padding:8px 9px;text-align:left;border-radius:14px;background:linear-gradient(#8d3fd0,#5a1c92);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #ffc425,0 5px 0 3px rgba(24,4,40,.45)}
-.ban .av{flex:none;width:60px;height:60px;border-radius:12px;border-width:3px;box-shadow:0 0 0 2.5px var(--ol)}.ban .av .pc{width:48px;height:48px}
+.ban .av{flex:none;width:60px;height:60px;border-radius:12px;border-width:4px;box-shadow:0 0 0 2.5px var(--ol)}.ban .av .pc{width:48px;height:48px}
 .ban .wn{display:grid;gap:4px;min-width:0;justify-items:start;align-content:center}.ban .wn b{font-size:17px;max-width:100%;min-width:0}.ban .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 2px 3px}
 /* shop: four square items per row everywhere */
 .sgrid{gap:12px 9px;align-items:stretch}.item,.item.deal{display:grid;grid-template-rows:auto 1fr auto;min-width:0}.item .sw8{aspect-ratio:1/1;width:100%;min-height:0;background:radial-gradient(circle at 50% 35%,#fff4dc,#e8c792)}
@@ -4413,7 +4414,7 @@ img.cs{width:38px;height:38px;object-fit:contain}
 @media(min-width:1000px){.cbarx{position:relative;top:0}.bgrid{padding-top:12px;gap:16px}.bcell .bart{width:108px;height:108px}.bcell{padding:11px 8px 11px}}
 /* level badge: a clean shield with a gold edge */
 .hexa{width:48px;height:48px}.hexa b{font-size:20px;margin-top:-1px}.hexa.n3 b{font-size:15px}.hexa.s b{font-size:13px}
-.tools2{display:flex;gap:12px;justify-content:center;margin-top:12px}.tools2:empty{display:none}.nums .bad{color:#ff9a92}
+.nums .bad{color:#ff9a92}
 .frl2{margin-top:16px}.vsm{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:6;margin:0;text-align:center;font:400 15px var(--hf);color:#ffe08a;-webkit-text-stroke:3px var(--ol);paint-order:stroke fill}
 .vp .nt{overflow:hidden;text-overflow:ellipsis}.vp>div{min-width:0}
 .rbox .elo{font-size:18px}
