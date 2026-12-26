@@ -253,6 +253,11 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .sq.ok::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(25,35,110,.38);z-index:2}
 .sq.cap::after,.sq.tgt::after{content:"";position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(25,35,110,.42);z-index:2}
 .sq.tgt::after{border-color:var(--sel);border-style:dashed}
+/* how an enemy piece moves (tap it): red square = the piece, dot = it can go there, ring = it can capture there, cross = a pawn only goes there to capture */
+.sq.psel{box-shadow:inset 0 0 0 4px #ff2b4a;background-image:linear-gradient(rgba(255,43,74,.38),rgba(255,43,74,.38))}
+.sq.pok::after{content:"";position:absolute;left:33%;top:33%;width:34%;height:34%;box-sizing:border-box;border-radius:50%;background:#ff2b4a;border:2px solid #fff;box-shadow:0 1px 2px rgba(40,0,10,.45);z-index:2}
+.sq.pcap::after{content:"";position:absolute;inset:3%;box-sizing:border-box;border-radius:50%;border:4px solid #ff2b4a;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;z-index:2}
+.sq.px::after{content:"";position:absolute;inset:27%;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23fff' stroke-width='9'/%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23ff2b4a' stroke-width='5.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .sq.chk{background-image:radial-gradient(circle,rgba(217,58,48,.95) 0,rgba(217,58,48,.55) 45%,transparent 72%)}
 .sq.off::before{content:"";position:absolute;inset:0;background:rgba(25,12,6,.45);z-index:0}
 .abc.na{opacity:.6}
@@ -269,6 +274,13 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .bpv::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:var(--bfx);background-size:100% 100%}
 .mini{padding:4px;border-radius:8px;box-shadow:none}.mini .board{border-radius:3px}.mini .sq{cursor:inherit}.mini .sq .pc{filter:none}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
+.ko{position:absolute;pointer-events:none;z-index:8}.koq{position:absolute;width:var(--u);height:var(--u)}.ko .pc{position:absolute;left:6%;top:5%;width:88%;height:88%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.32))}
+.kod,.kow{position:absolute;inset:0;border-radius:6px;opacity:0}.kod{background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--u)*.7),rgba(30,8,56,.8) calc(var(--u)*2.4))}.bad .kod{background:radial-gradient(circle at var(--x) var(--y),transparent calc(var(--u)*.7),rgba(64,4,22,.82) calc(var(--u)*2.4))}.kow{background:radial-gradient(circle at var(--x) var(--y),#fff calc(var(--u)*.6),rgba(255,255,255,.25) calc(var(--u)*3),rgba(255,255,255,.12))}
+.kor{opacity:0}.kor::before{content:"";position:absolute;inset:calc(var(--u)*-1.6);border-radius:50%;background:repeating-conic-gradient(rgba(255,214,60,.75) 0 15deg,transparent 15deg 30deg);-webkit-mask:radial-gradient(circle,#000 15%,transparent 68%);mask:radial-gradient(circle,#000 15%,transparent 68%)}.bad .kor::before{background:repeating-conic-gradient(rgba(255,77,92,.8) 0 15deg,transparent 15deg 30deg)}
+.koo::before{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid #ffe04a}.bad .koo::before{border-color:#ff7a80}
+.koc::before{content:"";position:absolute;left:42%;top:42%;width:17%;height:17%;border-radius:22%;background:#ffc425;box-shadow:0 0 0 1.5px #2a0b4c}.koc.lt::before{background:#fbf7f1}.koc.dk::before{background:#4a3c36}
+.kok img{position:absolute;left:14%;top:14%;width:72%;height:72%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(24,4,40,.45))}
+.kos::before{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;background:#fff6c4;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 .sq .fxr{position:absolute;inset:4%;border-radius:50%;border:3px solid var(--gold);box-shadow:0 0 10px var(--gold);pointer-events:none;z-index:3;opacity:0}
 .sq .fxc{position:absolute;left:6%;top:5%;width:88%;height:88%;z-index:1;pointer-events:none}.sq .fxc .pc{width:100%;height:100%;position:static}
 .sq .fxd{position:absolute;left:50%;top:50%;width:16%;height:16%;border-radius:50%;background:var(--gold);box-shadow:0 0 6px #fff;pointer-events:none;z-index:4;opacity:0}
@@ -316,6 +328,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 /* Game screen: the text above the board and the captured-piece rows keep the same height, so the board never moves.
    fitGame() makes the text smaller when it needs more room, and squeezes captured pieces into one row. */
 .stb{height:calc(2 * 1.4em + 4px);margin:0 0 10px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.4}
+.pkq{box-sizing:border-box;width:1.65em;height:1.65em;padding:0;margin:-.3em 0 -.3em .25em;border-radius:50%;border:2px solid var(--ol,#1c0630);background:#ffc425;color:#3a1206;font:700 .82em/1 Inter,sans-serif;vertical-align:middle;cursor:pointer}.pkt{cursor:pointer}
 .stb>p{margin:0;min-height:0}.stb>p+p{margin-top:2px}
 .tray .cp{flex-wrap:nowrap;overflow:hidden;height:30px;min-height:30px;align-items:center;min-width:0}
 .tray .cp .pc{flex:none}
@@ -2555,13 +2568,13 @@ function histScroll(){const l=[...document.querySelectorAll('.mvl')].find(x=>x.o
   const L=l.getBoundingClientRect(),B=o.getBoundingClientRect();
   if(B.left<L.left||B.right>L.right)l.scrollLeft+=B.left-L.left-(L.width-B.width)/2;
   if(B.top<L.top||B.bottom>L.bottom)l.scrollTop+=B.top-L.top-(L.height-B.height)/2}
-function histGo(v){const G=S.G;if(!G||!G.hist)return;const H=G.hist,n=H.length,cur=G.view==null?n-1:G.view;
+function histGo(v){const G=S.G;if(!G||!G.hist||koOn())return;const H=G.hist,n=H.length,cur=G.view==null?n-1:G.view;
   let i=v==='p'?cur-1:v==='n'?cur+1:v==='live'?n-1:+v;i=Math.max(0,Math.min(n-1,i||0));
   G.view=i>=n-1?null:i;G.sel=null;G.mv=[];S.ab=null;S.revT=null;
   const plan=i===cur+1&&fxPlan(H[cur],H[i]);S.fx=plan?{plan,at:Date.now()}:null}
 function vGame(){
   if(S.lastG!==S.G){S.prevG=S.dg&&S.lastG&&S.lastG.over?S.lastG:null;S.lastG=S.G}
-  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const was=histAdd(S.G),plan=was&&S.G.view==null&&fxPlan(was,S.G.e);if(plan)S.fx={plan,at:Date.now(),drag:Date.now()-lastDrag<600?lastDropSq:null}}
+  if(!S.G.hist){S.G.hist=[S.G.e];S.G.dg=S.dg}else{const was=histAdd(S.G),plan=was&&S.G.view==null&&!koOn()&&fxPlan(was,S.G.e);if(plan)S.fx={plan,at:Date.now(),drag:Date.now()-lastDrag<600?lastDropSq:null}}
   const G=S.G,e=G.e,bot=vs(),me=e.turn,hum=human(me),flip=S.flip,fzs=new Set([...CCE.frozenIds(e,0),...CCE.frozenIds(e,1)]),chk=!G.over&&CCE.isInCheck(e,me);
   const tg=new Set(),show=S.prof.hints||S.ab,mv=new Map(),K8=q=>q.r*8+q.c;
   if(show)for(const m of G.mv)mv.set(m.to.r*8+m.to.c,m);
@@ -2573,11 +2586,13 @@ function vGame(){
   if(hum&&S.ab==='revive'&&S.revT)for(const q of CCE.reviveOptions(e).squares)tg.add(K8(q));
   if(hum&&S.ab==='trap')for(const q of CCE.trapSquares(e))tg.add(K8(q));
   const trapAt=myTrap(),H=G.hist,vi=G.view!=null&&G.view<H.length-1?G.view:null;
+  const pk=vi==null?peekOf(G):null;
   const vcell=(r,c)=>{const a=H[vi-1],b=H[vi],x=a&&a.board[r][c],y=b.board[r][c];return{p:y,k:a&&(x?x.id:-9)!==(y?y.id:-9)?' last':''}};
   const cell=vi!=null?vcell:(r,c)=>{const p=e.board[r][c],m=mv.get(r*8+c);let k='';
     if(G.last&&G.last.some(x=>x[0]===r&&x[1]===c))k+=' last';
     if(G.sel&&G.sel[0]===r&&G.sel[1]===c)k+=' sel';
     if(m)k+=p||m.kind==='enPassant'?' cap':' ok';
+    if(pk)k+=pk.r===r&&pk.c===c?' psel':pk.mv.get(r*8+c)||'';
     if(tg.has(r*8+c))k+=' tgt';
     if(chk&&p&&p.t==='K'&&p.s===me)k+=' chk';
     if(p&&fzs.has(p.id))k+=' fz';
@@ -2589,17 +2604,23 @@ function vGame(){
   const ev=e.event,evTxt=!ev?'':ev.t==='bomb'?tx('Boom! The bomb took the {p} with it.',{p:pcL(ev.lost)}):tx('A {p} stepped on a trap. It is frozen for 2 turns.',{p:pcL(ev.piece)});
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
+  else if(pk)st=`<span class="pkt" data-a="help" data-t="${pk.p.t==='U'?'duck':pk.p.t}"><b>${pcN(pk.p.t)}:</b> ${tx(PEEK[pk.p.t]||HELP[pk.p.t])} <button class="pkq" data-a="help" data-t="${pk.p.t==='U'?'duck':pk.p.t}" aria-label="${tx('How the {p} moves',{p:pcL(pk.p.t)})}">?</button></span>`;
   else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  /* The abilities the opponent brought, as small pictures in their bar: used ones turn grey, a tap explains the ability.
+     Every ability keeps its place all game so the board never moves. With two players on one device both bars show theirs. */
+  const oab=s=>{const all=e.armies[s].abilities||[],left=[...e.abilities[s]];if(bot&&s!==botSide()||!all.length)return'';const n=left.length;
+    return `<span class="oab${all.length>5?' many':''}"><span class="oal"><span>${tx('Abilities')}: </span>${n?tx('{n} left',{n}):tx('All used')}</span>${all.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);
+      return `<button class="oa${used?' used':''}" data-a="help" data-t="${k}" aria-label="${abN(k)}${used?' '+tx('(used)'):''}">${abPic(k)}</button>`}).join('')}</span>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span>${oab(s)}<span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
     return `<div class="abcards${start.length>5?' many':''}">${start.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);const on=S.ab===k&&own;
       const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}" data-help="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}">${abPic(k)}${abNm(k)}</button>`}).join('')}</div>`};
   const top=flip?0:1;
-  return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
-${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
-${duelBox()}</div>
+  return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${!pk&&(G.note||evTxt)?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
+${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over&&!koOn()?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
+${koOn()?'':duelBox()}</div>
 <div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
 ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
@@ -2608,6 +2629,16 @@ ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3
 const HELP={L:'Up to 3 squares straight forward, moving or capturing. One square sideways or back, moving only (no capture). Worth 2, so it can stand on the front row.',
   X:'One square in any direction, but it never captures. When an enemy piece captures it, the bomb explodes and that piece is destroyed too. A king can capture it safely.',
   A:'Moves like a bishop or like a knight. Overpowered piece.',C:'Moves like a rook or like a knight. Overpowered piece.',D:'Moves like a queen or like a knight. Overpowered piece, Mayhem only.',K:'One square in any direction. Castling: if the king and a rook on its back row have not moved and nothing stands between them, the king moves two squares toward the rook and the rook lands on the square it crossed. Not while in check, and not if an enemy piece could reach a square the king crosses or lands on.',Q:'Any distance in a straight line or diagonal.',R:'Any distance in a straight line.',B:'Any distance diagonally.',N:'Jumps 2 squares one way and 1 the other, over pieces.',G:'Jumps 3 squares one way and 1 the other, over pieces.',S:'One square forward or diagonally forward, moving or capturing. Promotes on the last row to a piece type your board started with, or a queen if it had none.',P:'One square forward, two from its starting row. Captures one square diagonally forward, and en passant. Promotes on the last row to a piece type your board started with, or a queen if it had none.'};
+/* Tap an enemy piece during a game: its moves show in red on the board and a short text above it. Pieces without a line
+   here use their HELP text. */
+const PEEK={K:'One square in any direction.',S:'One square forward or diagonally forward, moving or capturing.',P:'One square forward, two from its starting row. Captures diagonally.',
+  L:'Up to 3 squares forward. One square sideways or back, but not to capture.',X:'One square in any direction, no captures. It destroys the piece that captures it.',U:'Nobody can move or capture it. Only jumping pieces can go past it.'};
+/* The squares to mark for G.peek, or null. It belongs to one position: after any move it is gone. */
+function peekOf(G){const k=G.peek,e=G.e,p=k&&k.e===e&&!S.ab&&!G.over&&!G.pick&&e.board[k.r][k.c];if(!p)return null;
+  const mv=new Map();for(const t of CCE.basicTargets(e.board,k))mv.set(t.r*8+t.c,e.board[t.r][t.c]?' pcap':' pok');
+  /* a pawn also captures on empty diagonals once something stands there: marked with a cross */
+  if(p.t==='P')for(const d of[-1,1]){const r=k.r+(p.s?1:-1),c=k.c+d;if(r>=0&&r<8&&c>=0&&c<8&&!e.board[r][c])mv.set(r*8+c,' px')}
+  return{p,r:k.r,c:k.c,mv}}
 function vHelp(t){
   const b=R8.map(()=>Array(8).fill(null)),r0=t==='P'?6:4,c0=3;b[r0][c0]={t,s:0};
   const mv=new Set(gen(b,r0,c0).map(m=>m[0]*8+m[1])),cap=new Set();
@@ -2667,15 +2698,15 @@ function settle(){const G=S.G;if(!G||!G.over||G.paid)return;G.paid=true;
   const mat=[0,0],time=[0,0];for(const s of[0,1]){mat[pl(s)]=CCE.capturedValue(G.e,s);time[pl(s)]=Math.max(0,G.clk[s])}
   S.duel[S.dg]={w:G.over.w<0?-1:pl(G.over.w),mat,time};
   if(S.prof.mode!=='bot')return;
-  if(NET.user){const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===dn()-1&&duelResult().w===0;netGameEnd(S.dg,won,S.dg===dn()-1?dw:null,isTB()?2300:300);return}
+  if(NET.user){const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===dn()-1&&duelResult().w===0;netGameEnd(S.dg,won,S.dg===dn()-1?dw:null,koLeft()+(isTB()?2300:300));return}
   if(NET.on)return;
   const p=S.prof,t=today();if(p.wDay!==t){p.wDay=t;p.wN=0}
   const won=G.over.w>=0&&pl(G.over.w)===0,dw=S.dg===dn()-1&&duelResult().w===0;
   p.games++;if(won)p.wins++;
-  if(dw&&p.wN<WIN_CAP){p.wN++;p.coins+=WIN_COINS;setTimeout(()=>popCoins(WIN_COINS),isTB()?2300:300)}
+  if(dw&&p.wN<WIN_CAP){p.wN++;p.coins+=WIN_COINS;setTimeout(()=>popCoins(WIN_COINS),koLeft()+(isTB()?2300:300))}
   if(p.xDay!==t){p.xDay=t;p.xN=0}
   const gx=Math.max(0,Math.min(gameXp(won?XP.botWin:XP.botGame,dn())+(dw?XP.botDuel:0),XP.botDay-p.xN)),from=p.xp||0;
-  p.xN+=gx;p.xp=from+gx;xpShow(gx,from,isTB()?2300:300);saveProf()}
+  p.xN+=gx;p.xp=from+gx;xpShow(gx,from,koLeft()+(isTB()?2300:300));saveProf()}
 function render(){
   if(S.scr==='game')settle();
   if(S.thTry&&S.scr!=='shop'){S.thTry=null;applyTheme()}
@@ -2689,7 +2720,7 @@ function render(){
   $('#sheet').dataset.k=shN;$('#sheet').innerHTML=shN?vSheet():'';
   if(shY){const np=$('#sheet .modal>.panel');if(np)np.scrollTop=shY}
   if(S.scr==='place')updTimer();
-  if(S.scr==='game'){fitGame();fxAfterRender();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
+  if(S.scr==='game'){fitGame();fxAfterRender();koRun();histScroll()}else if(S.scr==='ana')fxAfterRender();else S.fx=null}
 /* Game screen: keep the board in the same place. The text box above the board has a fixed height: long text (check,
    ability help, notes) gets smaller to fit (never below 10px). Captured pieces stay in one row: when there are many, they
    overlap more and get smaller (never below 16px, after that they only overlap more). */
@@ -2762,7 +2793,8 @@ function syncOver(flaggedSide){
     case'timeout':txt=yo(l,'You ran out of time.','{p} ran out of time.')+' '+(bot?yo(w,'You win.','{p} wins.'):tx('{p} wins this game.',{p:who(w)}));break;
     case'timeoutInsufficientMaterial':txt=isYou(l)?tx('You ran out of time, but {p} has only a king left: draw.',{p:lc(who(l^1))}):isYou(l^1)?tx('{p} ran out of time, but you have only a king left: draw.',{p:who(l)}):tx('{p} ran out of time, but {q} has only a king left: draw.',{p:who(l),q:who(l^1)});break;
     case'resignation':txt=bot?(human(l)?tx('You resigned this game. {p} wins it.',{p:curBot().name}):tx('{p} resigned.',{p:curBot().name})):tx('{p} resigned this game. {q} wins it.',{p:who(l),q:who(w)});break}
-  G.over={w,txt};if(bot)botSay(w<0?'draw':w===botSide()?'win':'lose');sfx(w<0?'draw':(!bot||human(w))?'win':'lose')}
+  G.over={w,txt};const end=()=>{if(bot)botSay(w<0?'draw':w===botSide()?'win':'lose');sfx(w<0?'draw':(!bot||human(w))?'win':'lose')};
+  if(!koStart(G,bot&&!human(w),end))end()}
 function commit(n){
   const G=S.G,old=G.e,now=Date.now();
   if(n.turn!==old.turn||n.passed||n.result){G.clk[old.turn]-=now-G.at;G.at=now}
@@ -2805,7 +2837,12 @@ function useAb(m,byBot){
 function tapPlay(r,c,start){
   const G=S.G,e=G.e,me=e.turn,p=e.board[r][c],fz=p&&CCE.isFrozen(e,p)?p.id:-1;
   if(G.view!=null){if(!start)G.view=null;return}
-  if(G.over||G.pick||!human(me))return;
+  if(G.over||G.pick)return;
+  /* tap an enemy piece (or a duck): show how it moves, also while the opponent thinks. Tap it again, or anything else, to hide it. */
+  const had=peekOf(G);G.peek=null;
+  if(!start&&!S.ab&&p&&p.s!==(vs()?colOf(0):me)&&!(human(me)&&G.sel&&G.mv.some(m=>m.to.r===r&&m.to.c===c))){
+    G.sel=null;G.mv=[];if(!had||had.r!==r||had.c!==c)G.peek={e,r,c};return}
+  if(!human(me))return;
   if(S.ab==='freeze'){if(p&&p.s!==me&&p.s!==2&&p.t!=='K'){sfx('sticker');if(S.net)netSend({t:'freeze',sq:{r,c}});commit(CCE.applyFreeze(e,{r,c}));G.note=tx('{c} froze a {x}. Now make your move.',{c:nmC(me),x:pcL(p.t)})}else S.msg=tx('Tap an enemy piece other than the king.');return}
   if(S.ab==='trap'){if(start)return;if(!CCE.trapSquares(e).some(q=>q.r===r&&q.c===c)){S.msg=tx('Tap an empty square on your half of the board.');return}
     sfx('sticker');if(S.net){netSend({t:'trap',sq:{r,c}});S.net.trap={game:S.net.m.game,sq:{r,c}}}commit(CCE.applyTrap(e,{r,c}));G.note=yo(me,'You hid a trap. Now make your move.','{p} hid a trap. Now make your move.');return}
@@ -2836,8 +2873,8 @@ function tapPlay(r,c,start){
 /* Sounds, made in the browser (no audio files). A piece hitting the board is a very short burst of noise shaped
    like wood (filtered to the middle and low tones) plus a quick low "thump" for weight. No long ringing tones and
    no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
-const SND_LEN={checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
-const SND_PEAK={checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
+const SND_LEN={ko:.5,checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
+const SND_PEAK={ko:.8,checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
 const SND_OPT={move:'d',start:'b'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
@@ -2867,6 +2904,7 @@ function sndMake(k,sr,vr){
     case'move':hit(0,1);break;
     case'moveOpp':hit(0,.95,.88);break;
     case'capture':knock(0,.8);hit(.012,1.1,.95,1);break;
+    case'ko':thump(0,75,.05,1.2);knock(0,.9,.8);hit(.01,1.1,.8,1);[.07,.12,.19,.27].forEach((t,i)=>knock(t,.35-i*.06,1.2+i*.12));break;
     case'castle':hit(0,.9,1.04);hit(.1,1,.94);break;
     case'checkX':bell(0,1397,.3,.15);bell(0,2093,.1,.1);break;
     case'promoteX':note(.04,1047,.35,.2);note(.11,1319,.35,.2);note(.18,1568,.4,.35);break;
@@ -2912,6 +2950,7 @@ function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return fal
     case'move':woodHit(M,0,r,v,h);return true;
     case'moveOpp':woodHit(M,0,r*.9,v*.9,h);return true;
     case'capture':woodHit('heavy',0,r*.95,v*1.1,h*.8);woodHit('light',0,r*1.25,v*.5,h);return true;
+    case'ko':woodHit('heavy',0,.8,1.2);woodHit('heavy',.015,r*.8,v*.85,h*.5);[.08,.13,.2,.29,.36].forEach((t,i)=>woodHit('light',t,r*(1.05+i*.1),v*(.6-i*.09),h));return true;
     case'castle':woodHit(M,0,r,v,h);woodHit(M,.1,r*.93,v,h);return true;
     case'check':woodHit('medium',0,r,v*1.1,h);extra('checkX');return true;
     case'promote':woodHit(M,0,r,v,h);extra('promoteX');return true;
@@ -2973,6 +3012,64 @@ function runFx(f,t=0){
     fxAnim(pc,[{transform:'scale(0)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.6},{transform:'none'}],{duration:160*k,easing:'ease-out'},t);fxRing(sq,t,60*k,k)}}
 /* Called after each draw of the game screen: starts a new animation, or carries on one that a redraw interrupted. */
 function fxAfterRender(){const f=S.fx;if(!f)return;const t=Date.now()-f.at;if(t>=FX_ALL*(f.sp||1)){S.fx=null;return}runFx(f,t)}
+/* ===== King capture scene =====
+   The last move of a game that ends with a captured king: the board goes dark around the king, the attacker jumps on it,
+   the king breaks into pieces, and its crown flies up and lands on the attacker. Only then the result screen opens.
+   G.ko keeps the scene (at = start, hit/crown/end = ms after the start), so a redraw in the middle carries on where it was.
+   A tap skips the rest. With "reduce motion" on, the board just stays in view for a moment. */
+const koOn=()=>!!(S.G&&S.G.ko&&!S.G.ko.done),koLeft=()=>koOn()?Math.max(0,S.G.ko.at+S.G.ko.end-Date.now()):0;
+const koCalm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate}catch(e){return false}};
+/* Starts the scene. Returns false when the king wasn't captured on this screen (for example a finished match that was just opened). */
+function koStart(G,bad,sound){
+  const m=G.e.lastMove,was=G.hist&&G.hist[G.hist.length-1];if(G.e.result.reason!=='kingCaptured'||!m||!was||was===G.e||S.scr!=='game')return false;
+  const king=was.board[m.to.r][m.to.c],by=G.e.board[m.to.r][m.to.c];if(!king||king.t!=='K'||!by)return false;
+  const drag=Date.now()-lastDrag<600&&!!lastDropSq&&lastDropSq[0]===m.from.r&&lastDropSq[1]===m.from.c&&by.s===was.turn&&human(by.s),hit=drag?240:460,calm=koCalm();
+  const k=G.ko={at:Date.now(),from:m.from,to:m.to,king,by,bad,drag,calm,hit,crown:hit+840,end:calm?1100:hit+1550};
+  G.view=null;S.fx=null;
+  const live=()=>S.G===G&&S.scr==='game';let said=false;const say=()=>{if(!said&&live()){said=true;sound()}};
+  const T=[setTimeout(()=>{if(live())sfx('ko')},calm?0:hit),setTimeout(say,calm?400:k.crown),setTimeout(()=>k.stop(),k.end)];
+  k.stop=()=>{if(k.done)return;k.done=true;T.forEach(clearTimeout);say();if(live())render()};
+  return true}
+document.addEventListener('click',e=>{if(!koOn()||S.scr!=='game')return;e.stopPropagation();e.preventDefault();if(Date.now()-S.G.ko.at>S.G.ko.hit+150)S.G.ko.stop()},true);
+/* The king's six broken parts: outlines in % of its square, meeting in the middle. */
+const KO_CUT=['30% 0,100% 0,100% 18%,72% 42%,48% 50%,44% 26%','100% 18%,100% 78%,70% 60%,48% 50%,72% 42%','100% 78%,100% 100%,58% 100%,56% 76%,48% 50%,70% 60%',
+  '58% 100%,0 100%,0 88%,26% 64%,48% 50%,56% 76%','0 88%,0 30%,24% 44%,48% 50%,26% 64%','0 30%,0 0,30% 0,44% 26%,48% 50%,24% 44%'];
+const KO_FLY=[[1.1,-1.5,150],[1.9,-.5,210],[1.2,.5,120],[-1,.6,-130],[-1.9,-.4,-220],[-1.2,-1.4,-160]];
+/* Draws the scene over the board, at the moment it has reached. Called after each draw of the game screen. */
+function koRun(){
+  if(!koOn()||S.G.ko.calm)return;const k=S.G.ko,t=Math.max(1,Date.now()-k.at),bd=$('[data-board]'),a=fxSq(k.from.r,k.from.c),b=fxSq(k.to.r,k.to.c);if(!bd||!a||!b)return;
+  const fr=bd.parentElement;fr.style.position='relative';fr.style.zIndex=20;
+  const u=b.offsetWidth,x=b.offsetLeft,y=b.offsetTop,dx=a.offsetLeft-x,dy=a.offsetTop-y,H=k.hit,px=(X,Y)=>`translate(${X*u}px,${Y*u}px)`;
+  const real=b.querySelector('.pc');if(real)real.style.visibility='hidden';
+  const o=document.createElement('div');o.className='ko'+(k.bad?' bad':'');o.style.cssText=`left:${bd.offsetLeft}px;top:${bd.offsetTop}px;width:${bd.offsetWidth}px;height:${bd.offsetHeight}px;--x:${x+u/2}px;--y:${y+u/2}px;--u:${u}px`;
+  const add=(c,h='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;o.appendChild(d);return d},at=(c,h)=>{const d=add('koq '+c,h);d.style.left=x+'px';d.style.top=y+'px';return d};
+  const go=(el,kf,duration,delay=0,easing='linear',fill='both')=>fxAnim(el,kf,{duration,delay,easing,fill},t);
+  go(add('kod'),[{opacity:0},{opacity:1}],Math.min(260,H));
+  const rays=at('kor');go(rays,[{opacity:0,transform:'scale(.2) rotate(0deg)'},{opacity:1,transform:'scale(1) rotate(14deg)',offset:.18},{opacity:1,transform:'scale(1) rotate(60deg)'}],k.end-H,H);
+  /* the king trembles, then breaks */
+  const K=pz('K',k.king.s),whole=at('',K);
+  go(whole,[0,-3,3,-4,4,-5,5,0].map(v=>({transform:`translateX(${v}%)`})),H);go(whole,[{opacity:1},{opacity:0}],1,H);
+  KO_CUT.forEach((cut,i)=>{const[fx,fy,r]=KO_FLY[i],s=at('',K);s.style.clipPath=`polygon(${cut})`;
+    go(s,[{opacity:0},{opacity:1}],1,H);
+    go(s,[{transform:'none'},{transform:px(fx*.05,fy*.05),offset:.12,easing:'cubic-bezier(.1,.7,.4,1)'},{transform:`${px(fx*.75,fy)} rotate(${r*.6}deg) scale(1.35)`,opacity:1,offset:.5,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:`${px(fx*1.1,fy+2.2)} rotate(${r*1.3}deg) scale(1.1)`,opacity:0}],880,H)});
+  for(let i=0;i<12;i++){const c=at('koc'+(i%3?k.king.s?' dk':' lt':'')),an=i*Math.PI/6+.3,R=1.3+(i*7%5)*.22;
+    go(c,[{transform:'scale(1)',opacity:1},{transform:`${px(Math.cos(an)*R,Math.sin(an)*R)} rotate(${i*50}deg) scale(.2)`,opacity:0}],520+(i%4)*60,H,'cubic-bezier(.1,.7,.5,1)');if(t<H)c.style.visibility='hidden'}
+  /* the attacker jumps from its square (or drops from the finger) */
+  const by=at('kob',pz(k.by.t,k.by.s)),X=dx/u,Y=dy/u;
+  go(by,k.drag?[{transform:px(0,-.55)+' scale(1.6)',easing:'ease-in'},{transform:px(0,-.7)+' scale(1.7)',offset:.5,easing:'cubic-bezier(.7,0,1,.6)'},{transform:'none'}]
+    :[{transform:px(X,Y)},{transform:px(X,Y+.06)+' scale(1.12,.86)',offset:.24,easing:'cubic-bezier(.2,.6,.5,1)'},{transform:px(X*.42,Y*.42-.7)+' scale(1.75)',offset:.66,easing:'cubic-bezier(.6,0,1,.7)'},{transform:'none'}],H);
+  const sq=by.firstChild;go(sq,[{transform:'none'},{transform:'scale(1.35,.66)',offset:.18},{transform:'scale(.88,1.16)',offset:.5},{transform:'scale(1.05,.95)',offset:.75},{transform:'none'}],380,H);
+  for(const[d,z]of[[0,2.6],[110,3.8]])go(at('koo'),[{transform:'scale(.3)',opacity:0},{transform:'scale(.5)',opacity:1,offset:.08},{transform:`scale(${z})`,opacity:0}],430,H+d,'ease-out');
+  go(add('kow'),[{opacity:0},{opacity:.8,offset:.12},{opacity:0}],240,H-20);
+  /* the crown flies up, turns, and lands on the attacker */
+  const cr=at('kok',im('i_crown')),C=k.crown-H;
+  go(cr,[{transform:px(0,0)+' scale(.6)',opacity:0,easing:'cubic-bezier(.1,.6,.4,1)'},{transform:px(0,-.6)+' scale(.95)',opacity:1,offset:.1,easing:'cubic-bezier(.1,.6,.4,1)'},{transform:px(0,-1.75)+' scale(1.55)',opacity:1,offset:.52,easing:'cubic-bezier(.6,0,.9,.5)'},{transform:px(0,-.5)+' scale(1.2)',opacity:1}],C,H);
+  go(cr.firstChild,[{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],C,H,'cubic-bezier(.3,.2,.5,1)');
+  go(cr.firstChild,[{transform:'none'},{transform:'scale(1.25,.72)',offset:.25},{transform:'translateY(-14%) scale(.94,1.1)',offset:.55},{transform:'none'}],300,k.crown,'linear','none');
+  for(let i=0;i<8;i++){const s=at('kos'),an=i*Math.PI/4+.4;go(s,[{transform:px(0,-.46)+' scale(0)',opacity:0},{transform:px(Math.cos(an)*.5,Math.sin(an)*.5-.46)+' scale(1)',opacity:1,offset:.35},{transform:px(Math.cos(an)*.95,Math.sin(an)*.95-.46)+' scale(0) rotate(90deg)',opacity:0}],460,k.crown,'ease-out')}
+  fr.appendChild(o);
+  go(fr,[[0,0],[-7,5],[7,-4],[-5,-4],[4,3],[-2,1],[0,0]].map(([p,q])=>({transform:`translate(${p}px,${q}px)`})),360,H,'linear','none')}
+
 /* Analysis plays the same animation 1.5 times faster (Lars). */
 const ANA_SP=1/1.5;function anaFx(a,b){const plan=a&&b&&fxPlan(a,b);S.fx=plan?{plan,at:Date.now(),sp:ANA_SP}:null}
 
@@ -3213,7 +3310,7 @@ function act(a,d){
     case'coverGo':startPlace(1);break;
     case'ready':ready();break;
     case'resetPl':S.pl[S.pside]=fromArmy(S.pside);S.psel=null;break;
-    case'ab':S.ab=S.ab===d.k?null:d.k;S.revT=null;S.G.sel=null;S.G.mv=[];break;
+    case'ab':S.G.peek=null;S.ab=S.ab===d.k?null:d.k;S.revT=null;S.G.sel=null;S.G.mv=[];break;
     case'revT':S.revT=d.t;break;
     case'promo':{const G=S.G;if(G.pick&&G.pick[+d.i])play(G.pick[+d.i]);break}
     case'flip':S.flip=!S.flip;break;
@@ -3671,7 +3768,7 @@ function netApply(m){const N=S.net;if(!N||m.id!==N.id)return;const old=N.m;if(ol
     if(m.ready[me]){S.scr='wait';render();return}
     if(S.scr!=='place'&&S.scr!=='reveal'){S.scr='reveal'}
     render();return}
-  if(m.status==='done'&&m.outcome&&m.outcome.xp&&!N.xpShown){N.xpShown=true;const from=S.prof.xp||0,n=m.outcome.xp[me];rpc('me').then(x=>{netMerge(x);xpShow(n,from,1500)}).catch(()=>{})}
+  if(m.status==='done'&&m.outcome&&m.outcome.xp&&!N.xpShown){N.xpShown=true;const from=S.prof.xp||0,n=m.outcome.xp[me];rpc('me').then(x=>{netMerge(x);xpShow(n,from,koLeft()+1500)}).catch(()=>{})}
   if(m.status==='done'){N.done=true;if(!S.G){S.dg=m.game;setArmies();netGame(m)}render()}}
 
 function netGame(m){const e=m.state;
@@ -4458,6 +4555,19 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .abc[disabled]:not(.used){opacity:1}.abc.na{opacity:1;filter:saturate(.35) brightness(.72)}
 .abc.used{opacity:.5;filter:grayscale(1) brightness(.7);transform:translateY(4px)}
 .abcards.many{flex-wrap:wrap}.abcards.many .abc{flex:0 0 calc(20% - 8px);max-width:82px}
+/* the opponent's abilities: their own row in the bar; next to the clock on PC when the bar is wide enough */
+.tray:has(.oab){flex-wrap:wrap;row-gap:6px}.tray:has(.oab) .tw{flex:1 1 0}
+.oab{order:9;flex:0 0 100%;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:42px;padding:5px 9px;border-radius:11px;background:rgba(28,6,48,.38)}
+.oa{position:relative;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#35105a;box-shadow:0 0 0 2px #ffc425,0 0 0 4px var(--ol)}
+.oa>*{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}.oa img{width:100%;height:100%;object-fit:cover}
+.oa.used{opacity:.6;box-shadow:0 0 0 2px #8d7f98,0 0 0 4px var(--ol)}.oa.used>*{filter:grayscale(1) brightness(.6)}
+.oal{margin-right:auto;font:400 14px/1 var(--hf);color:#fff;-webkit-text-stroke:3px var(--ol);paint-order:stroke fill;white-space:nowrap}
+/* less text when there is less room: "4 left" instead of "Abilities: 4 left" */
+.oal:has(~.oa:nth-of-type(5)) span{display:none}@media(max-width:389px){.oal:has(~.oa:nth-of-type(4)) span{display:none}}@media(max-width:350px){.oal:has(~.oa:nth-of-type(5)){display:none}}
+.oab.many{gap:5px;padding:5px 3px;justify-content:center}.oab.many .oa{width:24px;height:24px;border-radius:7px;box-shadow:0 0 0 1.5px #ffc425,0 0 0 2.5px var(--ol)}.oab.many .oa.used{box-shadow:0 0 0 1.5px #8d7f98,0 0 0 2.5px var(--ol)}.oab.many .oal{display:none}
+@media(min-width:900px){.tray{container-type:inline-size}
+@container(min-width:500px){.oab:not(.many){order:0;flex:none;min-height:0;gap:8px;padding:0 5px;background:none}.oab:not(.many) .oa{width:34px;height:34px}.oal span,.oal:has(~.oa:nth-of-type(5)){display:none}}
+@container(max-width:300px){.oal:has(~.oa:nth-of-type(4)){display:none}}}
 /* board building */
 .acards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 14px;padding-top:4px}
 .acards .pbw{display:grid}.abk{width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -4477,6 +4587,9 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .sp img,.slot .sp img{width:92%;height:92%;object-fit:contain}.modal .road .ri .sw8 img{width:100%;height:100%;object-fit:contain;transform:scale(1.12)}
 .chip img{width:22px;height:22px;margin:-3px 3px -3px -2px;object-fit:contain}.cab img{width:20px;height:20px;margin:-3px 4px -3px 0;vertical-align:middle}
 @media(min-width:900px){.bcol:has(.abcards){max-width:min(620px,calc(100dvh - 345px))}}
+/* room for the opponent's row, so the own cards stay on the screen */
+@media(min-width:900px) and (max-height:864px){.bcol:has(.oab):has(.abcards){max-width:calc(100dvh - 393px)}}
+@media(min-width:900px){.bcol:has(.oab.many):has(.abcards){max-width:min(620px,calc(100dvh - 393px))}}
 </style>
 <script>window.kbTheme&&kbTheme()</script>
 </body></html>
