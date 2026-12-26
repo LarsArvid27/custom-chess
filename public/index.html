@@ -2590,7 +2590,12 @@ function vGame(){
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
   else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
-  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
+  /* The abilities the opponent brought, as small pictures in their bar: used ones turn grey, a tap explains the ability.
+     Every ability keeps its place all game so the board never moves. With two players on one device both bars show theirs. */
+  const oab=s=>{const all=e.armies[s].abilities||[],left=[...e.abilities[s]];if(bot&&s!==botSide()||!all.length)return'';const n=left.length;
+    return `<span class="oab${all.length>5?' many':''}"><span class="oal"><span>${tx('Abilities')}: </span>${n?tx('{n} left',{n}):tx('All used')}</span>${all.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);
+      return `<button class="oa${used?' used':''}" data-a="help" data-t="${k}" aria-label="${abN(k)}${used?' '+tx('(used)'):''}">${abPic(k)}</button>`}).join('')}</span>`};
+  const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span>${oab(s)}<span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
@@ -4458,6 +4463,19 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .abc[disabled]:not(.used){opacity:1}.abc.na{opacity:1;filter:saturate(.35) brightness(.72)}
 .abc.used{opacity:.5;filter:grayscale(1) brightness(.7);transform:translateY(4px)}
 .abcards.many{flex-wrap:wrap}.abcards.many .abc{flex:0 0 calc(20% - 8px);max-width:82px}
+/* the opponent's abilities: their own row in the bar; next to the clock on PC when the bar is wide enough */
+.tray:has(.oab){flex-wrap:wrap;row-gap:6px}.tray:has(.oab) .tw{flex:1 1 0}
+.oab{order:9;flex:0 0 100%;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:42px;padding:5px 9px;border-radius:11px;background:rgba(28,6,48,.38)}
+.oa{position:relative;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#35105a;box-shadow:0 0 0 2px #ffc425,0 0 0 4px var(--ol)}
+.oa>*{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}.oa img{width:100%;height:100%;object-fit:cover}
+.oa.used{opacity:.6;box-shadow:0 0 0 2px #8d7f98,0 0 0 4px var(--ol)}.oa.used>*{filter:grayscale(1) brightness(.6)}
+.oal{margin-right:auto;font:400 14px/1 var(--hf);color:#fff;-webkit-text-stroke:3px var(--ol);paint-order:stroke fill;white-space:nowrap}
+/* less text when there is less room: "4 left" instead of "Abilities: 4 left" */
+.oal:has(~.oa:nth-of-type(5)) span{display:none}@media(max-width:389px){.oal:has(~.oa:nth-of-type(4)) span{display:none}}@media(max-width:350px){.oal:has(~.oa:nth-of-type(5)){display:none}}
+.oab.many{gap:5px;padding:5px 3px;justify-content:center}.oab.many .oa{width:24px;height:24px;border-radius:7px;box-shadow:0 0 0 1.5px #ffc425,0 0 0 2.5px var(--ol)}.oab.many .oa.used{box-shadow:0 0 0 1.5px #8d7f98,0 0 0 2.5px var(--ol)}.oab.many .oal{display:none}
+@media(min-width:900px){.tray{container-type:inline-size}
+@container(min-width:500px){.oab:not(.many){order:0;flex:none;min-height:0;gap:8px;padding:0 5px;background:none}.oab:not(.many) .oa{width:34px;height:34px}.oal span,.oal:has(~.oa:nth-of-type(5)){display:none}}
+@container(max-width:300px){.oal:has(~.oa:nth-of-type(4)){display:none}}}
 /* board building */
 .acards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 14px;padding-top:4px}
 .acards .pbw{display:grid}.abk{width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -4477,6 +4495,9 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .sp img,.slot .sp img{width:92%;height:92%;object-fit:contain}.modal .road .ri .sw8 img{width:100%;height:100%;object-fit:contain;transform:scale(1.12)}
 .chip img{width:22px;height:22px;margin:-3px 3px -3px -2px;object-fit:contain}.cab img{width:20px;height:20px;margin:-3px 4px -3px 0;vertical-align:middle}
 @media(min-width:900px){.bcol:has(.abcards){max-width:min(620px,calc(100dvh - 345px))}}
+/* room for the opponent's row, so the own cards stay on the screen */
+@media(min-width:900px) and (max-height:864px){.bcol:has(.oab):has(.abcards){max-width:calc(100dvh - 393px)}}
+@media(min-width:900px){.bcol:has(.oab.many):has(.abcards){max-width:min(620px,calc(100dvh - 393px))}}
 </style>
 <script>window.kbTheme&&kbTheme()</script>
 </body></html>
