@@ -2266,9 +2266,8 @@ COS.splice(COS.findIndex(c=>c.k==='skin'),0,
  {id:'lava',k:'board',n:'Lava',p:800,lt:'#e9d3bd',dk:'#5a1c12',dkx:'radial-gradient(circle at 50% 58%,rgba(255,150,40,.5),rgba(255,80,20,.22) 45%,transparent 72%)',fx:BFX.lava},
  {id:'treasure',k:'board',n:'Treasure',p:900,lt:'#fff2c4',dk:'#d6a334',dkx:'linear-gradient(135deg,rgba(255,255,255,.25),transparent 45%,rgba(120,70,0,.18))',fx:BFX.treasure});
 const bdVars=b=>`--lt:${b.lt};--dk:${b.dk};--ltx:${b.ltx||'none'};--dkx:${b.dkx||'none'};--bfx:${b.fx||'none'}`;
-/* Game themes: the look of the whole game, sold in the shop. 'velvet' (Royal Velvet) is free and the default: its CSS is the
-   #lookBase block at the end of the page. Any other theme turns #lookBase off and adds its own CSS (THEMES[id].css) at the end of the page.
-   pv = the shop picture: [background, card style, button style]. Prices are guesses; the server's cosmetics table has the real ones. */
+/* Game themes: the look of the whole game, sold in the shop. 'velvet' (Royal Velvet) is free and the default: the #arcade style sheet as it is.
+   Prices are guesses; the server's cosmetics table has the real ones. */
 COS.push({id:'velvet',k:'theme',n:'Royal Velvet',p:0},
  {id:'tavern',k:'theme',n:'Tavern Wood',p:1000},
  {id:'neon',k:'theme',n:'Neon Arcade',p:1000},
@@ -2278,275 +2277,112 @@ COS.push({id:'velvet',k:'theme',n:'Royal Velvet',p:0},
  {id:'candy',k:'theme',n:'Candy Pop',p:1000},
  {id:'pixel',k:'theme',n:'Retro Pixel',p:1000},
  {id:'palace',k:'theme',n:'Marble Palace',p:1000});
-const THEMES={velvet:{pv:["radial-gradient(120% 75% at 50% 20%,#5a2a9e,#22093f 80%)", "background:#4b2085;border-color:#e0a92a", "background:linear-gradient(#ffe36b,#f0960b);border-color:#12041f;color:#fff"]},
- tavern:{font:'Cinzel:wght@700;900',pv:["linear-gradient(90deg,#6b3f1e,#7d4b25)", "background:#f1e0bb;border-color:#5a3518", "background:#b8322a;border-color:#3d0d0d;color:#ffe9c4"],css:`/* Wood & Parchment: medieval tavern */
-:root{--ink:#3a2412;--mute:#7a5a3a;--card:#f1e0bb;--card2:#e6cf9f;--line:#5a3518;--hf:"Cinzel",Georgia,serif}
-html,body{background:#3b2212}
-body{color:#f6e7c8;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 64px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 3px,transparent 3px 11px),linear-gradient(90deg,#6b3f1e,#7d4b25 30%,#5f3619 60%,#744523);background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:900;color:#ffe2a0;text-shadow:0 2px 0 #2a1508,0 0 12px rgba(0,0,0,.4);letter-spacing:.02em}
-.top{background:linear-gradient(#2a170a,#3b2212);border-bottom:4px solid #1d0f05;box-shadow:0 3px 0 #a0743f}
-.pn b{font-family:var(--hf);font-weight:900;color:#ffe2a0}.pn small{color:#e2c290}
-.av{border-radius:50%;border:4px solid #c9a35a}
-.coins{background:#1d0f05;border:2px solid #c9a35a;color:#ffe2a0;font-family:var(--hf)}
-.ibtn{background:radial-gradient(circle at 40% 35%,#9a6a3c,#5a3518);border:3px solid #c9a35a;border-radius:50%;color:#ffe2a0}
-.nav{background:linear-gradient(#3b2212,#24130a);border-top:4px solid #1d0f05;box-shadow:inset 0 3px 0 #a0743f}
-.nb{color:#e2c290;font-family:var(--hf);font-weight:700;border-right:2px solid #1d0f05}
-.nb.on{background:radial-gradient(80% 90% at 50% 100%,rgba(255,190,90,.45),transparent 70%);color:#ffe2a0}
-.art{border:8px solid #5a3518;border-radius:8px;outline:3px solid #c9a35a;box-shadow:0 12px 30px rgba(0,0,0,.6)}
-.modettl{font-family:var(--hf);font-weight:900;color:#ffe2a0;-webkit-text-stroke:3px #2a1508}
-p.cap{color:#f1dcb3;font-style:italic}
-.big{border-radius:10px;border:3px solid #3d0d0d;background:radial-gradient(circle at 50% 30%,#d8453a,#9e1f1a 70%);color:#ffe9c4;box-shadow:inset 0 0 0 3px #e7b55a,0 6px 0 #3d0d0d,0 10px 18px rgba(0,0,0,.5)}
-.big b{font:900 clamp(30px,7vw,42px)/1 var(--hf);letter-spacing:.06em;text-shadow:0 3px 0 #3d0d0d}.big small{font-family:var(--hf);font-weight:700;color:#ffd7a0}
-.tile,.btn,.seg button{background:linear-gradient(#8a5a2e,#6b4220);border:3px solid #2a1508;border-radius:10px;color:#ffe2a0;box-shadow:inset 0 0 0 2px #b98a4e,0 4px 0 #2a1508;font-family:var(--hf);font-weight:700}
-.tile small{color:#f1d29a}.tile b{font-family:var(--hf);font-weight:900;color:#fff2d0}
-.seg{border:0;gap:6px;background:none;overflow:visible}
-.seg button.on,.btn.pri{background:radial-gradient(circle at 50% 30%,#d8453a,#9e1f1a 75%);color:#ffe9c4;border-color:#3d0d0d;box-shadow:inset 0 0 0 2px #e7b55a,0 4px 0 #3d0d0d}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:#f1e0bb radial-gradient(120% 120% at 50% 0,#f8ecd0,#e6cf9f);color:#3a2412;border:3px solid #5a3518;border-radius:6px;box-shadow:0 5px 0 #2a1508,inset 0 0 18px rgba(120,70,20,.35)}
-.mute,.lead{color:#f1d29a}.panel .mute,.panel .lead,.bn small,.bt,.item small{color:#7a5a3a}.pb{background:#f1e0bb;color:#3a2412;border:2px solid #5a3518}.pb .own{color:#7a5a3a}
-.bn b,.item b{font-family:var(--hf);font-weight:900;color:#4a1d0c}
-.pbtn{background:#5a3518;color:#ffe2a0;border:2px solid #2a1508;font-family:var(--hf)}
-.pbtn.ok{background:linear-gradient(#4f8a3a,#2f5f22);color:#fff;border:2px solid #1a3510;border-bottom:2px solid #1a3510}
-.frame{background:linear-gradient(145deg,#5a3518,#3b2212);border:3px solid #c9a35a}
-.dbtn{border-color:#5a3518}`},
- neon:{font:'Orbitron:wght@700;900',pv:["radial-gradient(100% 70% at 50% 100%,#3a0a6b,#05041a 70%)", "background:#0d0b26;border-color:#6a4cff;box-shadow:0 0 6px #6a4cff", "background:#1a1830;border-color:#ffe14d;color:#ffe14d;box-shadow:0 0 6px #ffe14d"],css:`/* Neon Arcade */
-:root{--ink:#e8f7ff;--mute:#8fb3d9;--card:#0d0b26;--card2:#14113a;--line:#2a2470;--gold:#ffe14d;--hf:"Orbitron",Rubik,sans-serif}
-html,body{background:#05041a}
-body{background:linear-gradient(rgba(5,4,26,.0),rgba(5,4,26,.0)),repeating-linear-gradient(0deg,rgba(0,240,255,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,rgba(255,0,200,.06) 0 1px,transparent 1px 40px),radial-gradient(100% 70% at 50% 100%,#3a0a6b,#05041a 70%);background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 6px #00eaff,0 0 18px #00eaff}
-.top{background:rgba(5,4,26,.85);border-bottom:2px solid #ff2bd6;box-shadow:0 0 16px rgba(255,43,214,.6)}
-.pn b{font-family:var(--hf);font-weight:700;color:#fff;text-shadow:0 0 8px #00eaff}.pn small{color:#ff8bf0}
-.av{border:2px solid #00eaff;box-shadow:0 0 10px #00eaff;border-radius:10px}
-.coins{background:#05041a;border:2px solid #ffe14d;box-shadow:0 0 10px rgba(255,225,77,.6);font-family:var(--hf);color:#ffe14d}
-.ibtn{background:#05041a;border:2px solid #00eaff;box-shadow:0 0 10px #00eaff;color:#00eaff}
-.nav{background:rgba(5,4,26,.92);border-top:2px solid #00eaff;box-shadow:0 0 16px rgba(0,234,255,.5)}
-.nb{color:#6f86b8;font-family:var(--hf);font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-right:0}
-.nb.on{background:none;color:#ff2bd6;text-shadow:0 0 8px #ff2bd6}.nb.on svg{filter:drop-shadow(0 0 6px #ff2bd6)}
-.art{border:2px solid #ff2bd6;border-radius:16px;box-shadow:0 0 0 1px #ff2bd6,0 0 26px rgba(255,43,214,.7)}
-.modettl{font-family:var(--hf);font-weight:900;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 8px #00eaff,0 0 22px #00eaff,0 0 40px #00eaff}
-p.cap{color:#8fb3d9}
-.big{background:rgba(255,225,77,.08);border:3px solid #ffe14d;border-radius:14px;color:#ffe14d;box-shadow:0 0 18px rgba(255,225,77,.7),inset 0 0 18px rgba(255,225,77,.35)}
-.big b{font:900 clamp(30px,7vw,42px)/1 var(--hf);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 10px #ffe14d}.big small{color:#fff6b0;font-family:var(--hf);font-size:11px;letter-spacing:.06em}
-.big:active,.tile:active{border-bottom-width:3px}
-.tile,.btn,.seg button{background:rgba(0,234,255,.06);border:2px solid #00eaff;border-radius:12px;color:#c8fbff;box-shadow:0 0 10px rgba(0,234,255,.5),inset 0 0 10px rgba(0,234,255,.2);font-family:var(--hf);font-size:13px;letter-spacing:.05em}
-.tile small{color:#7fdcff}.tile b{font-family:var(--hf);color:#fff;text-shadow:0 0 6px #00eaff}
-.seg{border:0;gap:6px;background:none;overflow:visible}
-.seg button.on,.btn.pri{background:rgba(255,43,214,.15);border-color:#ff2bd6;color:#fff;box-shadow:0 0 12px #ff2bd6,inset 0 0 10px rgba(255,43,214,.35)}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:rgba(13,11,38,.85);border:2px solid #6a4cff;border-radius:14px;box-shadow:0 0 12px rgba(106,76,255,.55),inset 0 0 14px rgba(106,76,255,.2)}
-.bot.on{border-color:#ffe14d;box-shadow:0 0 16px #ffe14d}
-.bn b,.item b{font-family:var(--hf);font-weight:700;font-size:13px;letter-spacing:.04em}
-.pbtn{background:#05041a;border:1px solid #6a4cff;color:#c8c0ff}
-.pbtn.ok{background:rgba(57,255,150,.12);border:2px solid #39ff96;color:#b7ffd8;box-shadow:0 0 10px #39ff96;border-bottom:2px solid #39ff96}
-.frame{background:#05041a;border:2px solid #00eaff;box-shadow:0 0 16px rgba(0,234,255,.6)}
-.dbtn{background:#05041a;border:2px solid #ffe14d;box-shadow:0 0 12px #ffe14d;color:#ffe14d}`},
- comic:{font:'Archivo+Black',pv:["#ffe9a8", "background:#fff;border-color:#111;box-shadow:3px 3px 0 #111", "background:#ff5fa2;border-color:#111;color:#fff;box-shadow:3px 3px 0 #111"],css:`/* Comic Pop: bold flat colours, black ink outlines, hard offset shadows, light background */
-:root{--ink:#111;--mute:#444;--card:#fff;--card2:#fff;--line:#111;--gold:#ffd23f;--hf:"Archivo Black",Rubik,sans-serif;color-scheme:light}
-html,body{background:#fff4d6}
-body{color:#111;background:radial-gradient(#e9b949 1.4px,transparent 1.6px) 0 0/18px 18px,#ffe9a8;background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:400;color:#111;text-transform:uppercase;letter-spacing:-.01em}
-h2{display:inline-block;background:#ff5fa2;color:#fff;padding:2px 12px;border:3px solid #111;box-shadow:4px 4px 0 #111;transform:rotate(-1.5deg)}
-.top{background:#7b5cff;border-bottom:4px solid #111}
-.pn b{font-family:var(--hf);font-weight:400;color:#fff}.pn small{color:#fff;font-weight:700}
-.pn .xpb{background:#111;border:2px solid #111}
-.av{border:3px solid #111;box-shadow:3px 3px 0 #111;border-radius:10px}
-.coins{background:#fff;color:#111;border:3px solid #111;box-shadow:3px 3px 0 #111;font-family:var(--hf);font-weight:400}
-.coins .plus{border:2px solid #111;background:#3ddc84}
-.ibtn{background:#ffd23f;border:3px solid #111;box-shadow:3px 3px 0 #111;border-radius:10px;color:#111}
-.nav{background:#fff;border-top:4px solid #111}
-.nb{color:#111;font-family:var(--hf);font-weight:400;font-size:12px;border-right:3px solid #111}
-.nb.on{background:#ffd23f;color:#111}.nb.on svg{transform:rotate(-8deg) scale(1.15)}
-.art{border:4px solid #111;border-radius:6px;box-shadow:8px 8px 0 #111}
-.modettl{font-family:var(--hf);font-weight:400;color:#ffd23f;-webkit-text-stroke:3px #111;text-shadow:4px 4px 0 #111}
-p.cap{color:#333;font-weight:600}
-.big{background:#ff5fa2;border:4px solid #111;border-radius:8px;color:#fff;box-shadow:6px 6px 0 #111}
-.big b{font:400 clamp(32px,8vw,46px)/1 var(--hf);text-transform:uppercase;-webkit-text-stroke:2px #111;text-shadow:3px 3px 0 #111}.big small{color:#fff;font-weight:700}
-.big:active,.tile:active{transform:translate(4px,4px);box-shadow:2px 2px 0 #111;border-bottom-width:4px}
-.tile,.btn,.seg button{background:#3ddcff;border:3px solid #111;border-radius:8px;color:#111;box-shadow:4px 4px 0 #111;font-weight:800}
-.tile small{color:#111}.tile b{font-family:var(--hf);font-weight:400;color:#111}
-.seg{border:0;gap:8px;background:none;overflow:visible;padding:0 4px 4px 0}
-.seg button.on,.btn.pri{background:#ffd23f;color:#111;border-color:#111}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:#fff;color:#111;border:3px solid #111;border-radius:8px;box-shadow:5px 5px 0 #111}
-.bot:nth-child(3n+1){background:#c8f7dc}.bot:nth-child(3n+2){background:#ffe0ef}.bot:nth-child(3n){background:#dcecff}
-.bot.on{box-shadow:5px 5px 0 #ff5fa2;border-color:#111}
-.bn b,.item b{font-family:var(--hf);font-weight:400}
-.mute,.lead,.bn small,.bt,.item small{color:#444}
-.pbtn{background:#eee;border:2px solid #111;color:#111}
-.pbtn.ok{background:#3ddc84;border:2px solid #111;color:#111;border-bottom:2px solid #111;box-shadow:2px 2px 0 #111}
-.frame{background:#7b5cff;border:4px solid #111;box-shadow:6px 6px 0 #111;border-radius:6px}
-.dbtn{border:3px solid #111;box-shadow:3px 3px 0 #111}
-.okm{color:#0a8a3a}
-.pb{background:#fff;color:#111;border:2px solid #111;box-shadow:3px 3px 0 #111}.own{color:#444}`},
- frost:{font:'Poppins:wght@600;700;800',pv:["radial-gradient(60% 50% at 15% 10%,#ff7ab6,transparent 70%),radial-gradient(60% 50% at 90% 40%,#6f7bff,transparent 70%),#1a1140", "background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)", "background:linear-gradient(135deg,#ffcf5a,#ff8a3d);border-color:transparent;color:#fff"],css:`/* Frosted Glass: sleek modern app look */
-:root{--ink:#fff;--mute:rgba(255,255,255,.7);--card:rgba(255,255,255,.1);--card2:rgba(255,255,255,.14);--line:rgba(255,255,255,.18);--hf:"Poppins",Inter,sans-serif}
-html,body{background:#120c2e}
-body{background:radial-gradient(60% 45% at 15% 10%,#ff7ab6 0,transparent 70%),radial-gradient(55% 45% at 90% 30%,#6f7bff 0,transparent 70%),radial-gradient(70% 50% at 40% 100%,#7a3cff 0,transparent 70%),#1a1140;background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:800;color:#fff;letter-spacing:-.02em}
-.top{background:rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.18)}
-.pn b{font-family:var(--hf);font-weight:700}.pn small{color:rgba(255,255,255,.7)}
-.av{border:2px solid rgba(255,255,255,.7);border-radius:50%}
-.coins{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);font-family:var(--hf);font-weight:700}
-.ibtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:50%}
-.nav{margin:0 12px 10px;border-radius:24px;background:rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.nb{border-right:0;color:rgba(255,255,255,.65);font-family:var(--hf);font-weight:600;font-size:12px}
-.nb.on{background:none;color:#fff}.nb.on svg{transform:none;background:rgba(255,255,255,.22);border-radius:12px;padding:3px;box-sizing:content-box}
-.art{border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3)}
-.modettl{font-family:var(--hf);font-weight:800;color:#fff;-webkit-text-stroke:0;text-shadow:0 4px 20px rgba(0,0,0,.6);letter-spacing:.08em}
-p.cap{color:rgba(255,255,255,.75)}
-.big{background:linear-gradient(135deg,#ffcf5a,#ff8a3d);border:0;border-radius:24px;color:#fff;box-shadow:0 12px 30px rgba(255,138,61,.5)}
-.big b{font:800 clamp(30px,7vw,42px)/1 var(--hf);letter-spacing:-.01em}.big small{color:rgba(255,255,255,.9);font-family:var(--hf)}
-.big:active,.tile:active{transform:scale(.97);border-bottom-width:0}
-.tile,.btn,.seg button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-family:var(--hf);font-weight:600}
-.tile small{color:rgba(255,255,255,.7)}.tile b{font-family:var(--hf);font-weight:700}
-.seg{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
-.seg button{border:0;border-radius:999px;background:none}
-.seg button.on,.btn.pri{background:#fff;color:#2a1660}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.bot.on{border-color:#fff;box-shadow:0 0 0 2px #fff}
-.bn b,.item b{font-family:var(--hf);font-weight:700}
-.pbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px}
-.pbtn.ok{background:#fff;color:#2a1660;border:0;border-bottom:0}
-.frame{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:20px}
-.dbtn{border:2px solid #fff}`},
- ocean:{font:'Fredoka:wght@600;700',pv:["linear-gradient(#0a7a96,#032a3a)", "background:#0e6a82;border-color:#05303d", "background:#ff6a4d;border-color:#05303d;color:#fff"],css:`/* Deep Ocean: underwater, bubbles, coral buttons */
-:root{--ink:#eafcff;--mute:#9fd8e0;--card:#0b4a5e;--card2:#0e5a70;--line:#05303d;--gold:#ffb347;--hf:"Fredoka",Rubik,sans-serif}
-html,body{background:#032a3a}
-body{background:radial-gradient(circle at 12% 30%,rgba(255,255,255,.18) 0 6px,transparent 7px),radial-gradient(circle at 18% 36%,rgba(255,255,255,.14) 0 3px,transparent 4px),radial-gradient(circle at 85% 55%,rgba(255,255,255,.16) 0 9px,transparent 10px),radial-gradient(circle at 80% 62%,rgba(255,255,255,.12) 0 4px,transparent 5px),radial-gradient(120% 60% at 50% -10%,#3fd2e0 0,transparent 60%),linear-gradient(#0a7a96,#064e66 45%,#032a3a);background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:700;color:#fff;text-shadow:0 3px 0 #05303d}
-.top{background:linear-gradient(#0a5d75,#074a5e);border-bottom:3px solid #05303d}
-.pn b{font-family:var(--hf);font-weight:700}.pn small{color:#9fe8ef}
-.av{border-radius:50%;border:3px solid #ff7a59}
-.coins{background:#05303d;border:2px solid #2fb5c9;font-family:var(--hf);font-weight:700}
-.ibtn{background:linear-gradient(#2fc3d6,#1590a8);border:3px solid #05303d;border-radius:50%}
-.nav{background:linear-gradient(#074a5e,#043646);border-top:3px solid #05303d}
-.nb{color:#9fe8ef;font-family:var(--hf);font-weight:600;border-right:0}
-.nb.on{background:radial-gradient(70% 80% at 50% 60%,rgba(63,210,224,.35),transparent 70%);color:#fff}
-.art{border-radius:30px;border:4px solid #05303d;box-shadow:0 0 0 4px #2fb5c9,0 14px 30px rgba(0,0,0,.45)}
-.modettl{font-family:var(--hf);font-weight:700;color:#fff;-webkit-text-stroke:4px #05303d}
-p.cap{color:#bdeaf0}
-.big{background:linear-gradient(#ff9a7a,#ff6a4d 55%,#e8493a);border:3px solid #05303d;border-radius:999px;color:#fff;box-shadow:inset 0 -6px 0 rgba(120,20,10,.35),inset 0 4px 0 rgba(255,255,255,.4),0 6px 0 #05303d}
-.big b{font:700 clamp(32px,8vw,44px)/1 var(--hf);text-shadow:0 3px 0 #9e2a1d}.big small{color:#fff;font-family:var(--hf)}
-.big:active,.tile:active{transform:translateY(4px);box-shadow:0 1px 0 #05303d;border-bottom-width:3px}
-.tile,.btn,.seg button{background:linear-gradient(#2fc3d6,#1590a8);border:3px solid #05303d;border-radius:22px;color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 4px 0 #05303d;font-family:var(--hf);font-weight:700}
-.tile small{color:#dffaff}.tile b{font-family:var(--hf);font-weight:700}
-.seg{border:0;gap:6px;background:none;overflow:visible}
-.seg button.on,.btn.pri{background:linear-gradient(#ff9a7a,#ff6a4d 55%,#e8493a);color:#fff}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:linear-gradient(#0e6a82,#0a4d62);border:3px solid #05303d;border-radius:24px;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 5px 0 #05303d}
-.bot.on{box-shadow:0 0 0 3px #ffb347,0 5px 0 #05303d}
-.bn b,.item b{font-family:var(--hf);font-weight:700}
-.pbtn{background:#05303d;border:2px solid #05303d;color:#bdeaf0;font-family:var(--hf);border-radius:999px}
-.pbtn.ok{background:linear-gradient(#ffd56a,#ffb347);color:#4a2400;border:2px solid #05303d;border-bottom:2px solid #05303d}
-.frame{background:linear-gradient(#0e6a82,#0a4d62);border:3px solid #05303d}
-.dbtn{border:3px solid #05303d}`},
- candy:{font:'Fredoka:wght@600;700',pv:["linear-gradient(160deg,#ffd6ea,#d9f7ec)", "background:#fff;border-color:#ffd0e6", "background:#ff5fa8;border-color:#ff5fa8;color:#fff"],css:`/* Candy Pop: pastel pink and mint, round and bubbly, light background */
-:root{--ink:#5a2b4a;--mute:#9a6a88;--card:#fff;--card2:#fff0f7;--line:#f4b8d6;--gold:#ff7ab6;--hf:"Fredoka",Rubik,sans-serif;color-scheme:light}
-html,body{background:#ffe3f0}
-body{color:#5a2b4a;background:radial-gradient(circle at 20% 20%,#fff 0 2px,transparent 3px) 0 0/34px 34px,linear-gradient(160deg,#ffd6ea,#ffe9d6 50%,#d9f7ec);background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:700;color:#ff4f9a;text-shadow:0 3px 0 #fff,0 4px 0 #f4b8d6}
-.top{background:#fff;border-bottom:4px solid #f4b8d6;border-radius:0 0 26px 26px}
-.pn b{font-family:var(--hf);font-weight:700;color:#5a2b4a}.pn small{color:#9a6a88}
-.pn .xpb{background:#ffe0ef}
-.av{border-radius:50%;border:4px solid #ff9ccb}
-.coins{background:#fff0f7;border:3px solid #ffc4df;color:#5a2b4a;font-family:var(--hf);font-weight:700}
-.ibtn{background:#c9f5e4;border:3px solid #8fe0c2;border-radius:50%;color:#2c7a60}
-.nav{background:#fff;border-top:4px solid #f4b8d6;border-radius:26px 26px 0 0}
-.nb{color:#b58aa6;font-family:var(--hf);font-weight:700;border-right:0}
-.nb.on{background:none;color:#ff4f9a}.nb.on svg{background:#ffe0ef;border-radius:50%;padding:4px;box-sizing:content-box}
-.art{border-radius:30px;border:6px solid #fff;box-shadow:0 10px 0 #f4b8d6,0 18px 30px rgba(255,79,154,.25)}
-.modettl{font-family:var(--hf);font-weight:700;color:#fff;-webkit-text-stroke:4px #ff4f9a}
-p.cap{color:#7a4a68}
-.big{background:linear-gradient(#ff9ccb,#ff5fa8);border:0;border-radius:999px;color:#fff;box-shadow:inset 0 -6px 0 rgba(180,20,90,.25),inset 0 5px 0 rgba(255,255,255,.5),0 8px 0 #e0438a}
-.big b{font:700 clamp(32px,8vw,44px)/1 var(--hf)}.big small{color:#fff;font-family:var(--hf)}
-.big:active,.tile:active{transform:translateY(5px);box-shadow:0 2px 0 #e0438a;border-bottom-width:0}
-.tile,.btn,.seg button{background:linear-gradient(#bff3df,#8fe0c2);border:0;border-radius:24px;color:#215e49;box-shadow:inset 0 4px 0 rgba(255,255,255,.55),0 6px 0 #5cc4a0;font-family:var(--hf);font-weight:700}
-.tile small{color:#2c7a60}.tile b{font-family:var(--hf);font-weight:700;color:#215e49}
-.seg{border:0;gap:8px;background:none;overflow:visible;padding-bottom:6px}
-.seg button.on,.btn.pri{background:linear-gradient(#ff9ccb,#ff5fa8);color:#fff;box-shadow:inset 0 4px 0 rgba(255,255,255,.45),0 6px 0 #e0438a}
-.panel,.card,.item,.acard,.bot,.netban,.tray{background:#fff;color:#5a2b4a;border:3px solid #ffd0e6;border-radius:26px;box-shadow:0 6px 0 #f4b8d6}
-.bot.on{border-color:#ff5fa8;box-shadow:0 6px 0 #e0438a}
-.bn b,.item b{font-family:var(--hf);font-weight:700;color:#5a2b4a}
-.mute,.lead,.bn small,.bt,.item small,.own{color:#9a6a88}
-.pb{background:#fff;color:#5a2b4a;border:3px solid #ffd0e6;border-radius:18px}
-.pbtn{background:#fff0f7;border:2px solid #ffd0e6;color:#9a6a88;font-family:var(--hf);border-radius:999px}
-.pbtn.ok{background:linear-gradient(#ff9ccb,#ff5fa8);color:#fff;border:0;border-bottom:0;box-shadow:0 3px 0 #e0438a}
-.frame{background:#fff;border:3px solid #ffd0e6;box-shadow:0 6px 0 #f4b8d6}
-.okm{color:#1f9a6e}`},
- pixel:{font:'Press+Start+2P',pv:["linear-gradient(#2a1a6a,#0a0a24)", "background:#20204a;border-color:#000;border-radius:0", "background:#ff3b3b;border-color:#000;color:#fff;border-radius:0;font-family:monospace"],css:`/* Retro Pixel: 8-bit arcade, square pixel borders, pixel font */
-:root{--ink:#f4f4e8;--mute:#a8b0c8;--card:#20204a;--card2:#2a2a5c;--line:#000;--gold:#ffd300;--hf:"Press Start 2P",monospace}
-html,body{background:#14143a}
-body{background:linear-gradient(rgba(0,0,0,.12) 50%,transparent 50%) 0 0/100% 4px,linear-gradient(#2a1a6a,#14143a 60%,#0a0a24);background-attachment:fixed;image-rendering:pixelated}
-h2,h3{font-family:var(--hf);font-weight:400;font-size:20px;line-height:1.4;color:#ffd300;text-shadow:3px 3px 0 #c8102e;letter-spacing:0}
-h3{font-size:13px}
-.top{background:#0a0a24;border-bottom:4px solid #000;box-shadow:0 4px 0 #3a3a7a}
-.pn b{font-family:var(--hf);font-weight:400;font-size:12px;color:#fff}.pn small{font-family:var(--hf);font-size:9px;color:#7fff7f}
-.pn .xpb{border-radius:0;background:#000}.pn .xpb i{background:#7fff7f}
-.av,.coins,.ibtn,.coins .plus{border-radius:0}
-.av{border:4px solid #fff;box-shadow:4px 4px 0 #000}
-.coins{background:#000;border:3px solid #ffd300;font-family:var(--hf);font-size:12px;font-weight:400;color:#ffd300}
-.coins .plus{background:#2ecc40;border:2px solid #000}
-.ibtn{background:#3a3a9a;border:3px solid #000;box-shadow:inset -4px -4px 0 #1d1d5a,inset 4px 4px 0 #6a6ad8}
-.nav{background:#0a0a24;border-top:4px solid #000;box-shadow:0 -4px 0 #3a3a7a}
-.nb{color:#8a8ab8;font-family:var(--hf);font-size:8px;font-weight:400;border-right:2px solid #000}
-.nb.on{background:#3a3a9a;color:#ffd300;box-shadow:inset -4px -4px 0 #1d1d5a,inset 4px 4px 0 #6a6ad8}.nb.on svg{transform:none}
-.art{border-radius:0;border:6px solid #fff;box-shadow:0 0 0 4px #000,8px 8px 0 4px #000}
-.modettl{font-family:var(--hf);font-weight:400;font-size:clamp(22px,6vw,32px);color:#ffd300;-webkit-text-stroke:0;text-shadow:4px 4px 0 #c8102e,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
-p.cap{color:#c8c8e8}
-.big{background:#ff3b3b;border:4px solid #000;border-radius:0;color:#fff;box-shadow:inset -6px -6px 0 #a8101a,inset 6px 6px 0 #ff8a8a,6px 6px 0 #000}
-.big b{font:400 clamp(20px,5vw,28px)/1.2 var(--hf);text-shadow:3px 3px 0 #000}.big small{font-family:var(--hf);font-size:8px;line-height:1.5}
-.big:active,.tile:active{transform:translate(4px,4px);box-shadow:2px 2px 0 #000;border-bottom-width:4px}
-.tile,.btn,.seg button{background:#3a3a9a;border:4px solid #000;border-radius:0;color:#fff;box-shadow:inset -4px -4px 0 #1d1d5a,inset 4px 4px 0 #6a6ad8,4px 4px 0 #000;font-family:var(--hf);font-size:10px;font-weight:400;line-height:1.5}
-.tile small{color:#c8c8ff;font-size:8px}.tile b{font-family:var(--hf);font-weight:400;font-size:10px}
-.seg{border:0;gap:8px;background:none;overflow:visible;border-radius:0;padding:0 4px 4px 0}
-.seg button.on,.btn.pri{background:#2ecc40;color:#000;box-shadow:inset -4px -4px 0 #178a24,inset 4px 4px 0 #8aff96,4px 4px 0 #000}
-.panel,.card,.item,.acard,.bot,.netban,.tray,.pb{background:#20204a;border:4px solid #000;border-radius:0;box-shadow:inset 0 0 0 3px #4a4a9a,4px 4px 0 #000}
-.bot.on{box-shadow:inset 0 0 0 3px #ffd300,4px 4px 0 #000}
-.bn b,.item b{font-family:var(--hf);font-weight:400;font-size:9px;line-height:1.5}
-.pbtn{background:#000;border:2px solid #4a4a9a;color:#c8c8e8;font-family:var(--hf);font-size:9px;border-radius:0}
-.pbtn.ok{background:#2ecc40;color:#000;border:2px solid #000;border-bottom:2px solid #000}
-.sw8,.item .sw8,.frame,.board,.qh,.abc,.dbtn{border-radius:0}
-.frame{background:#000;border:4px solid #fff}
-.dbtn{border:3px solid #000}`},
- palace:{font:'Playfair+Display:wght@700;800;900',pv:["radial-gradient(120% 90% at 50% 0,#fffdf8,#e9e2d2)", "background:#fffdf8;border-color:#c9a85a", "background:linear-gradient(135deg,#e8c874,#a8843a);border-color:#8a6a2a;color:#fff"],css:`/* Marble Palace: white marble, gold trim, elegant serif, light background */
-:root{--ink:#2b2418;--mute:#7a6b52;--card:#fbf8f1;--card2:#f1ebdd;--line:#c9a85a;--gold:#c9a85a;--hf:"Playfair Display",Georgia,serif;color-scheme:light}
-html,body{background:#efe9dc}
-body{color:#2b2418;background:linear-gradient(115deg,transparent 40%,rgba(160,150,130,.18) 41%,transparent 43%),linear-gradient(35deg,transparent 60%,rgba(160,150,130,.14) 61%,transparent 62.5%),linear-gradient(160deg,transparent 20%,rgba(160,150,130,.12) 21%,transparent 22%),radial-gradient(120% 90% at 50% 0,#fffdf8,#e9e2d2);background-attachment:fixed}
-h2,h3{font-family:var(--hf);font-weight:800;color:#2b2418;letter-spacing:.01em}
-h2::after{content:"";display:block;width:64px;height:3px;margin-top:6px;background:linear-gradient(90deg,#c9a85a,#f3dc9a,#c9a85a)}
-.top{background:#fffdf8;border-bottom:2px solid #c9a85a;box-shadow:0 2px 12px rgba(90,70,30,.12)}
-.pn b{font-family:var(--hf);font-weight:800;color:#2b2418}.pn small{color:#7a6b52}
-.pn .xpb{background:#e9e2d2}
-.av{border:3px solid #c9a85a;border-radius:50%}
-.coins{background:#fffdf8;border:2px solid #c9a85a;color:#2b2418;font-family:var(--hf);font-weight:800}
-.ibtn{background:#fffdf8;border:2px solid #c9a85a;border-radius:50%;color:#8a6a2a}
-.nav{background:#fffdf8;border-top:2px solid #c9a85a}
-.nb{color:#9a8a6a;font-family:var(--hf);font-weight:700;border-right:0}
-.nb.on{background:none;color:#8a6a2a}.nb.on span{border-bottom:2px solid #c9a85a}
-.art{border-radius:6px;border:3px solid #c9a85a;box-shadow:0 0 0 6px #fffdf8,0 0 0 8px #c9a85a,0 20px 40px rgba(90,70,30,.25)}
-.modettl{font-family:var(--hf);font-weight:900;color:#fff8e2;-webkit-text-stroke:2px #6a4e16;text-shadow:0 3px 8px rgba(0,0,0,.4)}
-p.cap{color:#5a4d36;font-style:italic}
-.big{background:linear-gradient(135deg,#e8c874,#c9a85a 45%,#a8843a);border:2px solid #8a6a2a;border-radius:6px;color:#fffdf8;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px rgba(138,106,42,.35)}
-.big b{font:800 clamp(30px,7vw,42px)/1 var(--hf);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 2px 0 #8a6a2a}.big small{color:#fffdf8;font-family:var(--hf);font-style:italic}
-.big:active,.tile:active{transform:translateY(2px);border-bottom-width:2px}
-.tile,.btn,.seg button{background:#fffdf8;border:2px solid #c9a85a;border-radius:6px;color:#2b2418;box-shadow:0 4px 12px rgba(90,70,30,.12);font-family:var(--hf);font-weight:700}
-.tile small{color:#7a6b52}.tile b{font-family:var(--hf);font-weight:800;color:#2b2418}
-.seg{border:2px solid #c9a85a;border-radius:6px;background:#fffdf8}
-.seg button{border:0;border-radius:0;box-shadow:none}
-.seg button.on,.btn.pri{background:linear-gradient(135deg,#e8c874,#c9a85a 45%,#a8843a);color:#fffdf8;border-color:#8a6a2a}
-.panel,.card,.item,.acard,.bot,.netban,.tray,.pb{background:#fffdf8;color:#2b2418;border:1px solid #c9a85a;border-radius:6px;box-shadow:inset 0 0 0 4px #fffdf8,inset 0 0 0 5px rgba(201,168,90,.5),0 6px 18px rgba(90,70,30,.12)}
-.bot.on{border-color:#8a6a2a;box-shadow:inset 0 0 0 4px #fffdf8,inset 0 0 0 6px #c9a85a,0 6px 18px rgba(90,70,30,.2)}
-.bn b,.item b{font-family:var(--hf);font-weight:800;color:#2b2418}
-.mute,.lead,.bn small,.bt,.item small,.own{color:#7a6b52}
-.pbtn{background:#f1ebdd;border:1px solid #c9a85a;color:#7a6b52;font-family:var(--hf);border-radius:4px}
-.pbtn.ok{background:linear-gradient(135deg,#e8c874,#a8843a);color:#fff;border:1px solid #8a6a2a;border-bottom:1px solid #8a6a2a}
-.frame{background:linear-gradient(145deg,#fffdf8,#e9e2d2);border:2px solid #c9a85a}
-.okm{color:#2f7a3a}`}};
-const COSK={board:'Boards',skin:'Piece skins',border:'Avatar borders',emote:'Sticker packs'};
-/* The game themes were made for the old screens. They are hidden until they are redrawn for the arcade look (Lars, 26 Dec 2026).
-   Players keep the themes they own and the one they picked: only this line and the missing theme group in COSK hide them. */
-const curTheme=()=>'velvet';
+/* ===== SHOP THEMES IN THE ARCADE LOOK (26 Dec 2026) =====
+   The 8 themes keep their old ids, so everybody who bought one still owns it. A theme has three parts:
+   1. THEMES[id]: its colours. recol() repaints the whole arcade style sheet with them, so new screens get the theme by themselves.
+   2. THEMES[id].css: its material and shapes (wood, glass, pixels ...), added after the arcade style sheet.
+   3. art/t/<id>/: its own 3D stages for the ten famous games and its own menu icons (made with Blender, see how-made). */
+const THEMES={
+/* m: main colours from dark to light (replaces purple); a: accent dark, middle, light (replaces gold); p: paper of the pop-ups;
+   c: chessboard strip; ol: outline; may/comp: background in Mayhem and Competitive; bg: shop picture */
+tavern:{m:['#1c0d05','#3a1e0e','#6b3d1d','#a8692f','#f0d9ae'],a:['#8a5410','#e0a02c','#ffdf8f'],p:['#f8ecd0','#e6cc98'],c:['#efd3a0','#5b2f14'],ol:'#1f0f06',at:'#3a1c08',may:['#a8402a','#641f14','#2a0c08'],comp:['#5c7a3c','#34481f','#15200c'],
+ font:'Grenze:wght@800',hf:"'Grenze',Georgia,serif",css:`
+body{background:radial-gradient(70% 42% at 50% 34%,rgba(255,190,90,.42),transparent 75%),repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 3px,rgba(255,220,160,.07) 3px 5px,transparent 5px 74px),repeating-linear-gradient(1.2deg,rgba(0,0,0,.09) 0 2px,transparent 2px 9px,rgba(255,220,160,.035) 9px 11px,transparent 11px 17px),linear-gradient(var(--b1),var(--b2) 45%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:9px;background-image:repeating-linear-gradient(1.5deg,rgba(0,0,0,.13) 0 1.5px,transparent 1.5px 8px,rgba(255,225,170,.06) 8px 10px,transparent 10px 15px),linear-gradient(#a8692f,#6b3d1d);box-shadow:inset 0 0 0 3px #c98f4c,inset 0 0 0 5px rgba(40,18,6,.55),0 0 0 2.5px var(--ol),0 5px 0 2px rgba(20,8,2,.5)}
+.battle{border-radius:12px;background:radial-gradient(circle at 50% 25%,#e2523c,#a3241c 78%);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 4px #e8b04a,inset 0 0 0 6px rgba(60,10,6,.6),inset 0 -12px 0 rgba(80,8,8,.55),0 6px 0 3px rgba(20,8,2,.55)}
+.btn,.pbtn,.plate,.rbn span,.tkt,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight,.fs,.gtag,.inp{border-radius:8px}
+@media(max-width:999px){.nav{background-image:repeating-conic-gradient(#efd3a0 0 25%,#5b2f14 0 50%),repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 60px),linear-gradient(#5b3216,#2a1409);background-size:14px 14px,auto,auto}}`},
+neon:{m:['#080520','#150d48','#2c1c86','#6a3bff','#cdd6ff'],a:['#0a7fae','#19d3ff','#b8f6ff'],p:['#231a63','#140d42'],c:['#ff2fb0','#120c3c'],ol:'#070318',at:'#04203a',may:['#7a0f5e','#3a0a4c','#0c0420'],comp:['#0d6a7a','#0a2f5c','#060a28'],dark:1,
+ font:'Russo+One',hf:"'Russo One',sans-serif",css:`
+body{background:linear-gradient(transparent 58%,rgba(5,2,24,.0) 58%),radial-gradient(90% 40% at 50% 56%,rgba(255,47,176,.5),transparent 72%),repeating-linear-gradient(90deg,rgba(25,211,255,.17) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,rgba(255,47,176,.17) 0 2px,transparent 2px 46px),linear-gradient(var(--b3),var(--b2) 52%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:12px;background:linear-gradient(rgba(52,34,150,.94),rgba(18,11,66,.96));box-shadow:inset 0 0 0 2px #ff4fc8,inset 0 0 16px rgba(255,47,176,.45),0 0 0 2px var(--ol),0 0 14px rgba(255,47,176,.55)}
+.battle{border-radius:14px;background:linear-gradient(#ff6ad2,#e0128f 60%,#b30a78);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #ffd0f0,inset 0 -9px 0 rgba(80,0,70,.5),0 0 26px 4px rgba(255,47,176,.85)}
+.fight .battle{animation:nglow 2.2s ease-in-out infinite}@keyframes nglow{50%{filter:brightness(1.15)}}
+.tkt,.plate,.rbn span,.btn.pri,.tabs3 .on,.cols .on{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #d8fbff,0 0 16px rgba(25,211,255,.75)}
+.fight,.lbar,.coinp,.tabs3,.cols{box-shadow:0 0 0 2px rgba(25,211,255,.6),0 0 12px rgba(25,211,255,.35)}.fight{background:rgba(8,5,32,.72)}
+.nav{border-top-color:#ff4fc8;box-shadow:0 0 18px rgba(255,47,176,.8)}h2,h3{text-shadow:0 0 14px #ff2fb0,0 3px 0 var(--ol)}
+.battle b,.wn b,.tb span,.tkt b,.slot b,.item>b,.binfo b,.fs b{letter-spacing:0}.tkt b{font-size:14.5px}.tb.on span{font-size:14px}.tabs3 button{font-size:13px}.rbox .row .btn{font-size:14px;padding-inline:11px}`},
+comic:{m:['#0a1a4a','#123a9c','#1d62d8','#3f9bff','#dcefff'],a:['#d99a00','#ffd91f','#fff29a'],p:['#ffffff','#fff3c4'],c:['#ffffff','#17130f'],ol:'#17130f',at:'#17130f',may:['#ff5a3c','#d6202e','#7a0d22'],comp:['#25c2a0','#128a8a','#0b4a5c'],
+ font:'Bangers',hf:"'Bangers',sans-serif",css:`
+body{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 24%,transparent 26%) 0 0/16px 16px,radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 24%,transparent 26%) 8px 8px/16px 16px,repeating-conic-gradient(from 0deg at 50% 36%,rgba(255,255,255,.13) 0 9deg,transparent 9deg 18deg),linear-gradient(var(--b1),var(--b2) 60%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:7px;background:radial-gradient(circle,rgba(10,20,90,.2) 0 27%,transparent 30%) 0 0/9px 9px,#3f9bff;box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #fff,5px 6px 0 2px var(--ol)}
+.item:nth-child(4n+2),.bcell:nth-child(3n+2),.acr:nth-child(2n),.pbw:nth-child(4n+2) .pcard:not(.op){background-color:#ff4a5c}.item:nth-child(4n+3),.bcell:nth-child(3n){background-color:#e8741a}.item:nth-child(4n){background-color:#14996c}.bcell.boss{background-color:#e0263c}
+.battle{border-radius:9px;transform:skewX(-5deg);background:radial-gradient(circle,rgba(120,0,0,.25) 0 27%,transparent 30%) 0 0/11px 11px,linear-gradient(#ff4a52,#ea1f36);box-shadow:0 0 0 4px var(--ol),inset 0 0 0 4px #fff,6px 7px 0 3px var(--ol)}.battle:active{transform:skewX(-5deg) translate(4px,5px);box-shadow:0 0 0 4px var(--ol),inset 0 0 0 4px #fff,1px 1px 0 3px var(--ol)}.battle b{letter-spacing:.05em}
+.btn,.pbtn,.tkt,.plate,.rbn span,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight,.gtag,.fs{border-radius:6px}.rbn span{transform:rotate(-2.5deg);box-shadow:0 0 0 3px var(--ol),4px 5px 0 2px var(--ol);background:#ffd91f}.tkt,.plate{background:#ffd91f;box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #fff,4px 6px 0 2px var(--ol)}
+.fight{background:rgba(10,26,74,.62);box-shadow:0 0 0 3px var(--ol)}.wn b,.item>b,.binfo b,.btn,.pbtn,.slot b,.tb span,.tkt b,.fs b{letter-spacing:.04em}`},
+frost:{m:['#0b2350','#1b4a8c','#3b86cc','#7cc4f2','#f0faff'],a:['#4a90c8','#bfe8ff','#ffffff'],p:['#ffffff','#dcf0ff'],c:['#ffffff','#5b9fd6'],ol:'#0e2a5a',at:'#0e3a6c',may:['#a87ae0','#5a4cb4','#1e1c5c'],comp:['#5ad0c8','#2a86a0','#0f3a5c'],
+ font:'Fredoka:wght@700',hf:"'Fredoka',sans-serif",css:`
+body{background:radial-gradient(circle,#fff 0 1.6px,transparent 2.2px) 12px 30px/92px 118px,radial-gradient(circle,rgba(255,255,255,.8) 0 2.6px,transparent 3.4px) 60px 84px/148px 172px,radial-gradient(circle,rgba(255,255,255,.55) 0 4px,transparent 6px) 20px 60px/226px 262px,linear-gradient(118deg,transparent 40%,rgba(255,255,255,.2) 41% 47%,transparent 48% 52%,rgba(255,255,255,.12) 53% 55%,transparent 56%),linear-gradient(var(--b2),var(--b1) 58%,#bfe4fa);background-attachment:fixed}
+:is(.CARD){border-radius:18px;background:linear-gradient(155deg,rgba(255,255,255,.62) 0,rgba(180,225,250,.42) 30%,rgba(60,130,205,.62) 31%,rgba(40,100,180,.72));box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.92),inset 0 -7px 12px rgba(255,255,255,.28),0 0 0 2px var(--ol),0 5px 0 2px rgba(14,42,90,.35)}
+.battle{border-radius:22px;background:linear-gradient(170deg,rgba(255,255,255,.95) 0 34%,rgba(255,255,255,0) 35%),linear-gradient(#8fdcff,#2f9dee 60%,#1b78cf);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 4px #fff,inset 0 -11px 0 rgba(10,70,150,.4),0 6px 0 3px rgba(14,42,90,.4)}
+.tkt,.plate,.btn.pri,.rbn span,.tabs3 .on,.cols .on{background:linear-gradient(#fff,#bfe8ff 60%,#92d0f5)}.tkt b,.btn.pri{color:#fff}.btn,.pbtn,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight{border-radius:16px}.rbn span,.plate{border-radius:23px}.tb.on span,.wn small,.slot em,.fs small,.binfo em,.shead p b{color:#e2f6ff}`},
+ocean:{m:['#03192c','#063b57','#0a6a86','#1fa8b4','#d2fbf4'],a:['#c0452f','#ff8a68','#ffd3bd'],p:['#fff8ea','#f4e0b4'],c:['#fff0dc','#0c7a92'],ol:'#04202f',at:'#4a1508',may:['#a84a6c','#5a2a68','#160f38'],comp:['#3f7fe0','#1f489c','#0a1a4c'],
+ font:'Boogaloo',hf:"'Boogaloo',sans-serif",css:`
+body{background:conic-gradient(from 158deg at 22% -6%,transparent 0 5deg,rgba(200,255,250,.2) 8deg 14deg,transparent 17deg 22deg,rgba(200,255,250,.13) 25deg 30deg,transparent 34deg),conic-gradient(from 176deg at 76% -6%,transparent 0 3deg,rgba(200,255,250,.17) 6deg 13deg,transparent 17deg),radial-gradient(circle at 36% 32%,rgba(255,255,255,.65) 0 2px,transparent 3px 8px,rgba(210,255,250,.4) 9px 10.5px,transparent 11.5px) 0 0/170px 210px,radial-gradient(circle at 60% 70%,transparent 0 4px,rgba(210,255,250,.4) 5px 6px,transparent 7px) 0 0/130px 156px,linear-gradient(#22b6c4,var(--b1) 25%,var(--b2) 60%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:24px;background:radial-gradient(60% 24% at 34% 9%,rgba(255,255,255,.42),transparent),linear-gradient(#23a9b6,#0a6a86 70%,#085672);box-shadow:inset 0 0 0 3px #86ecdf,0 0 0 2.5px var(--ol),0 5px 0 2px rgba(2,20,36,.42)}
+.battle{border-radius:40px;background:radial-gradient(60% 30% at 34% 16%,rgba(255,255,255,.7),transparent),linear-gradient(#ff9a78,#f4644c 60%,#e04a3a);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 4px #ffd3bd,inset 0 -11px 0 rgba(130,24,20,.38),0 6px 0 3px rgba(2,20,36,.5)}
+.btn,.pbtn,.jump button,.gtag,.plate,.rbn span,.tabs3,.tabs3 button,.cols,.cols button{border-radius:24px}.fight{border-radius:44px;padding:9px 12px}.fs{border-radius:28px}.tkt{border-radius:22px}.tkt b,.slot b,.item>b,.binfo b,.wn b{letter-spacing:.02em}
+.nav{border-top-color:#86ecdf;box-shadow:0 -3px 0 #04202f}.tb.on span,.wn small,.slot em,.fs small,.binfo em{color:#ffe2b0}.battle b{font-size:clamp(34px,10vw,46px)}`},
+candy:{m:['#4a0f3c','#8a1f68','#d8479a','#ff86c2','#fff0f8'],a:['#d98a00','#ffcf3f','#fff0a8'],p:['#fffaf4','#ffe2f0'],c:['#ffffff','#ff5fa8'],ol:'#5a1244',at:'#6a2a00',may:['#a05cf0','#7a34c8','#421a86'],comp:['#3fd0c0','#1f9aa8','#125a78'],
+ font:'Chewy',hf:"'Chewy',sans-serif",css:`
+body{background:radial-gradient(circle,rgba(255,255,255,.38) 0 5px,transparent 6px) 0 0/62px 62px,radial-gradient(circle,rgba(255,240,170,.42) 0 3.5px,transparent 4.5px) 31px 31px/62px 62px,repeating-linear-gradient(115deg,rgba(255,255,255,.13) 0 34px,transparent 34px 68px),linear-gradient(var(--b1),var(--b2) 62%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:22px;background:radial-gradient(56% 18% at 32% 8%,rgba(255,255,255,.75),transparent),linear-gradient(#f47cba,#cc3a8d);box-shadow:inset 0 0 0 3.5px #fff,0 0 0 2.5px var(--ol),0 5px 0 2px rgba(90,18,68,.4)}
+.battle{border-radius:32px;border:7px solid transparent;background:radial-gradient(54% 26% at 32% 14%,rgba(255,255,255,.85),transparent) padding-box,linear-gradient(#58e2d0,#22b6a4 70%,#17988c) padding-box,repeating-linear-gradient(115deg,#fff 0 12px,#ff4f86 12px 24px) border-box;box-shadow:0 0 0 3px var(--ol),inset 0 0 0 2.5px var(--ol),0 6px 0 3px rgba(90,18,68,.45)}
+.btn,.pbtn,.jump button,.gtag,.plate,.rbn span,.tabs3,.tabs3 button,.cols,.cols button,.inp{border-radius:22px}.fight{border-radius:34px;background:rgba(138,31,104,.55)}.fs{border-radius:22px}.tkt{border-radius:24px}.battle b{font-size:clamp(32px,9.5vw,44px)}
+@media(max-width:999px){.nav{background-image:repeating-linear-gradient(115deg,#fff 0 9px,#ff4f86 9px 18px),linear-gradient(#b02f80,#7a1c5c);background-size:auto 14px,auto;background-repeat:repeat-x,no-repeat;border-top-color:var(--ol);box-shadow:none}}`},
+pixel:{m:['#0d1230','#1d2a5c','#2f4a9c','#4f7fe0','#e6f0ff'],a:['#b86a00','#ffc21f','#ffec8a'],p:['#fff8d8','#f0dfa8'],c:['#ffffff','#2a2a4a'],ol:'#10122a',at:'#3a1c00',may:['#a83a3a','#6a1f3a','#260c24'],comp:['#2f9a8a','#1c5f6c','#0c2a3c'],
+ font:'Jersey+10',hf:"'Jersey 10',monospace",css:`
+body{background:linear-gradient(#fff,#fff) 14% 13%/36px 12px,linear-gradient(#fff,#fff) 12.5% 14.2%/72px 12px,linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) 88% 24%/36px 12px,linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) 90.5% 25.2%/84px 12px,repeating-linear-gradient(90deg,rgba(0,0,0,.09) 0 12px,transparent 12px 24px) 0 100%/100% 34% no-repeat,linear-gradient(#5fd04a 0 12px,#3fa83a 12px 24px,#8a5a34 24px 36px,#6f4527 36px) 0 100%/100% 34% no-repeat,linear-gradient(var(--b2) 0 18%,var(--b1) 18% 42%,#8fd0ff 42%);background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-x,no-repeat,no-repeat;background-attachment:fixed}
+*,*::before,*::after{border-radius:0!important}.bart,.orb,.av,.sp{border-radius:0!important}
+:is(.CARD),.btn,.pbtn,.tkt,.plate,.battle,.rbn span,.jump button,.fight,.tabs3,.cols,.gtag,.md,.clk,.mvb,.xb,.code2,.ban,.tb::before,.ob::before,.sp,.slot.first .sp{border:0;box-shadow:0 -4px 0 var(--ol),0 4px 0 var(--ol),-4px 0 0 var(--ol),4px 0 0 var(--ol),inset 0 4px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.28)}
+:is(.CARD){background:#4a78d8}.item:nth-child(4n+2),.bcell:nth-child(3n+2),.acr:nth-child(2n){background:#3fa84a}.item:nth-child(4n+3),.bcell:nth-child(3n){background:#c0542f}.item:nth-child(4n){background:#8a4fc8}.bcell.boss{background:#c02f3f}
+.battle{background:#e03a2f}.battle:active{transform:translateY(4px)}.tkt,.plate,.rbn span,.btn.pri,.tabs3 .on,.cols .on{background:#ffc21f}.fight{background:#1d2a5c}.battle,.fight .battle{animation:none}
+.sgrid{gap:18px 15px}.bgrid{gap:18px 16px}.arena,.arp,.tb img,.fs img,.ob img,.tkt img,.shead img,.free img,.prot img,.tabs3 img,.rcr,.giftb{image-rendering:pixelated}.ob::before,.tb::before{background:#4f7fe0}.tb.on::before{background:#ffc21f}
+.tkt::before,.tkt::after{display:none}.sp{background:#2f4a9c}.battle b,.fs b,.wn b,.binfo b,.item>b{letter-spacing:.02em}@media(max-width:999px){.item>b,.pcard b,.binfo b,.wn b,.tkt b,.slot b,.tb span,.plate b{font-size:19px}.wn small,.slot em,.fs b,.fs small,.tkt small,.coinp b,.lbar b,.pcard small{font-size:17px}.binfo em{font-size:20px}.pbtn{font-size:20px!important}.clk{font-size:24px}.day{box-shadow:inset 0 0 0 3px var(--ol)}.coinp b{font-size:21px}.battle b{font-size:48px}.btn,.pbtn,.rbn span,.jump button{font-size:20px}}@media(min-width:1000px){.item>b,.binfo b,.slot b,.binfo em,.pcard b{font-size:23px}.wn b,.tkt b,.plate b,.slh{font-size:29px}.tb span{font-size:21px}.tkt small,.wn small,.slot em,.fs b{font-size:21px}.fs small,.pcard small{font-size:18px}.battle b{font-size:62px}.btn,.pbtn,.rbn span{font-size:22px!important}.clk{font-size:26px}}.day{box-shadow:inset 0 0 0 3px var(--ol)}`},
+palace:{m:['#0b2420','#164840','#2a6e62','#5aa898','#f6f1e6'],a:['#8a5f10','#dfac3a','#fff0bf'],p:['#fffdf8','#ece4d4'],c:['#fbf7ef','#1d4a42'],ol:'#10201c',at:'#33230a',may:['#a03a50','#6a1a30','#2a0a16'],comp:['#4a6cb0','#26407c','#0d1a3a'],
+ font:'Yeseva+One',hf:"'Yeseva One',Georgia,serif",css:`
+body{background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgba(0,0,0,.13) 26px 30px,transparent 30px 58px,rgba(0,0,0,.13) 58px 62px),radial-gradient(76% 46% at 50% 32%,rgba(255,232,170,.4),transparent 75%),linear-gradient(var(--b1),var(--b2) 55%,var(--b3));background-attachment:fixed}
+:is(.CARD){border-radius:6px;color:#24342f;background:linear-gradient(118deg,transparent 0 22%,rgba(120,112,96,.24) 22.6% 23.1%,transparent 24% 47%,rgba(120,112,96,.15) 47.4% 48%,transparent 49% 71%,rgba(120,112,96,.22) 71.6% 72%,transparent 73%),linear-gradient(153deg,transparent 58%,rgba(120,112,96,.18) 58.5% 59%,transparent 60%),linear-gradient(#fffdf8,#ded5c4);box-shadow:inset 0 0 0 2px #fffdf8,inset 0 0 0 5px #dfac3a,0 0 0 2px var(--ol),0 5px 0 2px rgba(8,28,24,.45)}
+.battle{border-radius:8px;background:linear-gradient(#b8344c,#8c1c34 60%,#6e1226);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #ffe39a,inset 0 0 0 6px #b98422,inset 0 -12px 0 rgba(50,4,16,.4),0 6px 0 3px rgba(8,28,24,.5)}
+.btn,.pbtn,.plate,.rbn span,.tkt,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight,.fs,.gtag{border-radius:5px}
+:is(.item,.acr:not(.on),.fri,.bcell:not(.boss),.ban) :is(b,.nt,em){color:#24443c;-webkit-text-stroke:0;text-shadow:none}.acr small,.frn small,.bcell .binfo small,.ban .wn small{color:#5a5346}.acr.on :is(b,small){color:#fff}.item .pbtn{color:#fff}.tray2 .pts,.tray2 .pts b,.tray2 .mute,.tray2 .okm{color:#24443c;-webkit-text-stroke:0;text-shadow:none}.bcell:not(.boss) em{color:#8a5f10!important}
+.item>b,.binfo b{font-size:13px}.tkt b{font-size:15px}.tb span{font-size:11.5px}.tb.on span{font-size:13.5px}.tabs3 button{font-size:13px}.boss b{color:#fff!important}.bcol :not(.stb)+.tray .tn,.bcol .board~.tray .tn{color:#24443c;-webkit-text-stroke:0}.rbox .row .btn{font-size:14px;padding-inline:11px}`}
+};
+/* the cards of all screens */
+const ACARD='.item,.item.deal,.bcell:not(.boss),.acr:not(.on),.fri,.tray2,.ban,.bcol .tray';
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lerpC=(L,pos,v)=>{let i=0;while(i<pos.length-2&&v>pos[i+1])i++;const t=Math.max(0,Math.min(1,(v-pos[i])/(pos[i+1]-pos[i]))),a=hx(L[i]),b=hx(L[i+1]);return a.map((x,k)=>Math.round(x+(b[k]-x)*t))};
+/* one arcade colour -> the same colour in theme T: purple becomes the main colour, gold the accent; red, green, blue and grey stay */
+function thCol(r,g,b,T){const mx=Math.max(r,g,b)/255,mn=Math.min(r,g,b)/255,l=(mx+mn)/2,d=mx-mn;if(d<.04)return null;
+  const s=d/(1-Math.abs(2*l-1)),R=r/255,G=g/255,B=b/255,h=60*(mx===R?((G-B)/d+6)%6:mx===G?(B-R)/d+2:(R-G)/d+4);
+  if(r===0x1c&&g===0x0a&&b===0x33)return hx(T.ol);
+  if(h>=228&&h<=312&&(l<.92||s>.5))return lerpC(T.m,[.07,.2,.4,.62,.9],l);
+  if(h>=14&&h<=56&&s>.25){if(r===0x6d&&g===0x3a)return hx(T.c[1]);if(l<.2)return hx(T.at);if(l>.86)return r===255&&g===0xf3&&b===0xd6?hx(T.c[0]):hx(l>.94?T.p[0]:T.p[1]);if(s>.7)return lerpC(T.a,[.38,.56,.82],l)}
+  return null}
+const h2=v=>v.toString(16).padStart(2,'0');
+const recol=(css,T,id)=>css.replace(/(#|%23)([0-9a-f]{6})\b|rgba\((\d+),(\d+),(\d+),/gi,(m,p,h,r,g,b)=>{const c=h?thCol(...hx('#'+h),T):thCol(+r,+g,+b,T);return c?h?p+c.map(h2).join(''):`rgba(${c.join(',')},`:m}).replace(/url\(art\//g,`url(art/t/${id}/`);
+/* what the theme changes in the drawn icons (level shield, padlock, arrows) and in the page background */
+const thBase=T=>`:root{--hf:${T.hf}}html{background:${T.m[1]}}body{--b1:${T.m[3]};--b2:${T.m[2]};--b3:${T.m[1]}}
+body[data-gm=mayhem]:is([data-scr=home],[data-scr=game],[data-scr=place]){--b1:${T.may[0]};--b2:${T.may[1]};--b3:${T.may[2]}}body[data-gm=competitive][data-scr=home]{--b1:${T.comp[0]};--b2:${T.comp[1]};--b3:${T.comp[2]}}
+.hexa path:nth-of-type(1){fill:${T.a[1]};stroke:${T.ol}}.hexa path:nth-of-type(2){fill:${T.m[2]}}.hexa path:nth-of-type(3){fill:${T.m[3]}}.hexa path:nth-of-type(4){fill:${T.m[3]};opacity:.7}
+.lk rect{fill:${T.a[1]};stroke:${T.ol}}.arr path{stroke:${T.at}}`+(T.dark?`.modal>.panel{color:#e8ecff}.modal>.panel .mute,.modal>.panel small{color:#b9c0f5}.modal>.panel .panel,.modal .stats div,.modal .road .ri,.day,.modal .flags button,.modal .pb,.modal .rpw button{background:#2c2280;color:#fff}.modal .road .ri.got,.day.done{background:#134f6e}.modal .stats b,.modal .pb small,.modal a{color:#7fe9ff}.modal .okm{color:#7dff8a}.modal .msg{color:#ff9db0}.day.next{color:#04203a}`:'');
+const COSK={theme:'Game themes',board:'Boards',skin:'Piece skins',border:'Avatar borders',emote:'Sticker packs'};
+const curTheme=()=>{const t=S.thTry||S.prof&&S.prof.cos&&S.prof.cos.theme;return THEMES[t]&&(t===S.thTry||cosOwn(t))?t:'velvet'};
 const FONTS_ON={};
-function applyTheme(){const id=curTheme(),T=THEMES[id],base=document.getElementById('lookBase');let st=document.getElementById('themeStyle');
-  if(T.font&&!FONTS_ON[T.font]){FONTS_ON[T.font]=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+T.font+'&display=swap';document.head.appendChild(l)}
-  if(!st){st=document.createElement('style');st.id='themeStyle';document.body.appendChild(st)}
-  if(base)base.disabled=id!=='velvet';st.textContent=T.css||'';document.documentElement.dataset.theme=id}
+/* pictures: every theme has its own folder; the free look uses art/ */
+let ART_DIR='art/';
+const artOf=n=>ART_DIR+n+'.webp';
+let AR0=null;
+function applyTheme(){const e=document.getElementById('arcade'),t=curTheme(),id=THEMES[t]?t:'velvet',T=THEMES[id];if(!e)return;
+  if(AR0===null)AR0=e.textContent;if(e.dataset.th===id)return;e.dataset.th=id;
+  const old=ART_DIR;ART_DIR=T?`art/t/${id}/`:'art/';
+  if(T&&!FONTS_ON[T.font]){FONTS_ON[T.font]=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+T.font+'&display=swap';document.head.appendChild(l)}
+  e.textContent=T?recol(AR0,T,id):AR0;
+  let st=document.getElementById('themeStyle');if(!st){st=document.createElement('style');st.id='themeStyle'}e.after(st);
+  st.textContent=T?thBase(T)+T.css.replaceAll('.CARD',ACARD):'';document.documentElement.dataset.theme=id;
+  if(old!==ART_DIR){document.querySelectorAll('img[src^="art/"]:not(.thp img,.thbig img)').forEach(i=>{i.src=ART_DIR+i.getAttribute('src').split('/').pop()})}}
+/* the end of the page calls this, right after the arcade style sheet has arrived */
+window.kbTheme=()=>{if(S)applyTheme()};
 /* Piece art: the RhosGFX set (CC0, public domain, rhosgfx.itch.io). Giraffe, Soldier, Bomb (X), Archbishop (A), Chancellor (C), Lancer (L), Dragon (D) and Duck (U) drawn for Kingbreak in the same style.
    Colour slots: ~0 outline, ~1 body, ~2 shade, ~3 base, ~4 detail. Each skin in COS gives these colours for White (w) and Black (b).
    Holiday skins (deco) add costume art: COSTUME[deco][piece] = [white behind, white front, black behind, black front]. */
@@ -2574,8 +2410,10 @@ function applyCos(){
   let st=document.getElementById('cosStyle');if(!st){st=document.createElement('style');st.id='cosStyle';document.head.appendChild(st)}
   st.textContent=`:root{${bdVars(bd)}}.pc{--pf:${sk.w[1]};--ps:${sk.w[0]};--pd:${sk.w[0]}}.pc.b{--pf:${sk.b[1]};--ps:${sk.b[0]};--pd:${sk.w[1]}}`+(br.c==='rainbow'?`.top .av{${RAINBOW}}`:`.top .av{border-color:${br.c}}`);if(APPLIED_SKIN!==sk.id)applyArt();applyTheme()}
 let APPLIED_SKIN=null;
+/* shop picture of a theme: its own stage on its own background */
+const thPic=c=>{const T=THEMES[c.id];return T?`<span class="thp" style="background:linear-gradient(${T.m[3]},${T.m[1]})"><img src="art/t/${c.id}/pv.webp" alt="" draggable="false"></span>`:`<span class="thp" style="background:linear-gradient(#8a35c4,#2a0b4c)"><img src="art/pv.webp" alt="" draggable="false"></span>`};
 function cosPreview(c){
-  if(c.k==='theme'){const v=THEMES[c.id].pv;return `<div class="sw8"><span class="thpv" style="background:${v[0]}"><i style="${v[1]}"></i><i style="${v[1]}"></i><b style="${v[2]}">${tx('Play')}</b></span></div>`}
+  if(c.k==='theme')return `<div class="sw8">${thPic(c)}</div>`;
   if(c.k==='board'){let q='';for(let r=0;r<8;r++)for(let f=0;f<8;f++)q+=(r+f)%2?'<i class="d"></i>':'<i></i>';return `<span class="bsw bpv" style="${bdVars(c)}">${q}</span>`}
   if(c.k==='skin')return `<div class="sw8">${[0,1].map(i=>`<svg class="pc" viewBox="0 0 72 72">${skinSvg(c,i,i?'P':'K')}</svg>`).join('')}</div>`;
   if(c.k==='border')return `<div class="sw8"><span class="av" style="${c.c==='rainbow'?RAINBOW:'border-color:'+c.c}">${avIn(S.prof,1)}</span></div>`;
@@ -2604,7 +2442,7 @@ const CLOCK_IC='<svg class="rclk" viewBox="0 0 24 24" aria-hidden="true"><circle
 /* Shop cards and group panels, shared by the shop and the Aesthetics tab in Board. mine=1: only things you own, so no theme trying. */
 const shopItem=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
 function cosCard(c,mine){const k=c.k,pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
-  if(k==='theme'&&!mine)return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thTry" data-v="${c.id}" aria-label="${tx('Try this theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
+  if(k==='theme')return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thPrev" data-v="${c.id}" aria-label="${tx('See the theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
   return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:shopItem(pic,esc(tx(c.n)),cosBtn(c))}
 function emptyArt(kind){
   if(kind==='tour')return `<svg viewBox="0 0 260 150"><g fill="none" stroke="#62303b" stroke-width="4"><path d="M20 20h40v30H20M20 100h40v30H20M60 35h30v80H60M90 75h30"/><path d="M240 20h-40v30h40M240 100h-40v30h40M200 35h-30v80h30M170 75h-30"/></g><path d="M110 50h40v12a20 20 0 0 1-40 0z" fill="#f6bd3c" stroke="#a8620d" stroke-width="3"/><path d="M110 54h-10a10 10 0 0 0 10 14M150 54h10a10 10 0 0 1-10 14" stroke="#f6bd3c" stroke-width="4" fill="none"/><rect x="122" y="82" width="16" height="10" fill="#c97a12"/><rect x="112" y="92" width="36" height="9" rx="2" fill="#f6bd3c"/></svg>`;
@@ -4038,7 +3876,7 @@ const start0=d=>{
 /* ===== Arcade look (26 Dec 2026, Lars) =====
    The screens of the menu (Play, Shop, Board, Bots, Friends), the VS screen, the result screen and the frame around every pop-up.
    Styles: the #arcade block at the end of the page. Pictures: art/ (st_* = the ten famous games on stage, i_* = icons). */
-const im=(n,c='',alt='')=>`<img class="${c}" src="art/${n}.webp" alt="${alt}" draggable="false" decoding="sync">`;
+const im=(n,c='',alt='')=>`<img class="${c}" src="${artOf(n)}" alt="${alt}" draggable="false" decoding="sync">`;
 /* The stage pictures come in two sizes: art/st_x.webp for phones and art/st_x_l.webp for PC, where the stage is much bigger. */
 const stPic=k=>'st_'+k+(innerWidth>=900?'_l':'');
 const modeImg={normal:'i_k_normal',mayhem:'i_k_mayhem',competitive:'i_k_competitive'};
@@ -4165,10 +4003,14 @@ const xpShow0=xpShow,popCoins0=popCoins;
 xpShow=(n,f,d)=>{S.gx=n;xpShow0(n,f,d+600)};popCoins=n=>{S.gc=n;popCoins0(n);if(S.scr==='game')render()};
 const settle0=settle;settle=()=>{const G=S.G;if(G&&G.over&&!G.paid){S.gx=0;S.gc=0}settle0()};
 
+/* pop-up with a big picture of the theme: try it in the shop or buy it */
+const vThPrev=()=>{const c=COS.find(x=>x.id===S.thId&&x.k==='theme');if(!c)return '';const T=THEMES[c.id],on=S.thTry===c.id,use=S.prof.cos.theme===c.id&&cosOwn(c.id);
+  return `<h2>${esc(tx(c.n))}</h2><div class="thbig" style="background:${T?`linear-gradient(${T.m[3]},${T.m[1]})`:'linear-gradient(#8a35c4,#2a0b4c)'}"><img src="art/${T?`t/${c.id}/`:''}${stPic(S.art)}.webp" alt=""></div><p class="thtx">${tx('New stages, icons, buttons and background for the whole game.')}</p>${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}<div class="thbt">${use||cosOwn(c.id)||S.scr!=='shop'?'':`<button class="btn" data-a="thTry" data-v="${c.id}">${on?tx('Stop trying'):tx('Try it here')}</button>`}${cosBtn(c)}</div>`};
 /* ----- pop-ups: coloured title bar and a red close button ----- */
 const vSheet0=vSheet;
 vSheet=()=>{const X=`<button class="xb" data-a="close" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`;
   if(S.sheet==='amode')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vMode()}</div></div>`;
+  if(S.sheet==='theme')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vThPrev()}</div></div>`;
   if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${im(stPic(S.art),'arp')}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
   let h=vSheet0();if(S.sheet!=='inv')h=h.replace('data-stop>','data-stop>'+X);
   if(S.sheet==='daily')h=h.replace(/<div class="ribbon">(.*?)<\/div>/,'<h2>$1</h2>'+im('i_gift','giftb'));
@@ -4180,6 +4022,8 @@ const act0=act;
 act=(a,d)=>{const p=S.prof,from=S.scr;
   if(a==='artStep'){const n=ART_KEYS.length;S.art=ART_KEYS[(ART_KEYS.indexOf(S.art)+(+d.v)+n)%n];S.flipA=1;nearArt();return}
   if(a==='setMode'){p.gm=d.v;saveProf();syncRules();S.bm=null;S.sheet=null;return}
+  if(a==='thPrev'){S.thId=d.v;S.msg='';S.sheet='theme';return}
+  if(a==='thTry')S.sheet=null;
   if(a==='seeB'){S.G.seen=1;return}
   if(a==='jump'){S.jump=d.v;return}
   if(a==='deckTab'&&d.go){S.scr='deck';if(!S.bm){S.bm=gmB();S.eid=deck().id}}
@@ -4200,7 +4044,7 @@ document.addEventListener('touchstart',e=>{const t=e.target;sw=TABS.includes(S&&
 document.addEventListener('touchend',e=>{if(!sw)return;const c=e.changedTouches[0],dx=c.clientX-sw[0],dy=c.clientY-sw[1];sw=null;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;
   const i=TABS.indexOf(S.scr)+(dx<0?1:-1);if(TABS[i]){act('tab',{v:TABS[i]});render()}},{passive:true});
 /* Load the pictures before and after the one on screen, so the arrows change it at once. */
-function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])new Image().src='art/'+stPic(ART_KEYS[(i+d)%n])+'.webp'}
+function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])new Image().src=artOf(stPic(ART_KEYS[(i+d)%n]))}
 
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
@@ -4550,5 +4394,13 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .addf .btn{flex:none;min-width:84px}
 .tabs3 .im{flex:none}@media(max-width:480px){.cbarx{gap:8px}.cbarx .tabs3 button{gap:4px;padding-inline:4px;font-size:14px}.cbarx .tabs3 img{width:24px;height:24px;flex:none}.cbarx .cols button{width:36px}}
 .day .dpile,.day img.cs{width:52px;height:52px;overflow:visible}
+/* ===== SHOP THEMES: shop pictures and the theme pop-up ===== */
+.thp{position:absolute;inset:0;border-radius:9px;overflow:hidden;display:block}.thp img{position:absolute;left:50%;top:50%;width:94%;transform:translate(-50%,-50%)}
+.item button.sw8{position:relative}.item .sw8:has(.thp){position:relative;overflow:hidden;background:none}
+.thbig{border-radius:16px;box-shadow:0 0 0 3px var(--ol);padding:10px 10px 6px;display:grid;justify-items:center}.thbig img{width:min(100%,310px)}
+.thtx{text-align:center;font-weight:600;margin:14px 0}.thbt{display:flex;justify-content:center;gap:14px;align-items:stretch;flex-wrap:wrap}.thbt .pbtn{min-width:130px;padding:8px 16px}.thbt .pbtn .coin{width:22px;height:22px}
+/* long names on the match screen use two lines: some theme letters are wider */
+.vp .nt{white-space:normal;overflow:visible;display:block}
 </style>
+<script>window.kbTheme&&kbTheme()</script>
 </body></html>
