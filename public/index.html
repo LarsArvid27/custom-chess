@@ -4043,7 +4043,7 @@ ${S.msg?`<p class="msg" role="alert">${esc(S.msg)}</p>`:''}
 <div class="fight"><button class="fs dk" data-a="cycleBoard" aria-label="${tx('Next board')}">${im('i_t_deck')}<b>${esc(d.name)}</b><small${bad?' class="hot"':''}>${bad?tx('Fix me'):cost(d)+'/'+rulesOf(d).b}</small></button>
 <button class="battle${open?'':' off'}" data-a="play"><b>${tx('Play')}</b></button>
 <button class="fs" data-a="sheet" data-v="amode" aria-label="${tx('Change mode')}">${im(modeImg[p.gm])}<b>${esc(gmName())}</b><small>${ratingOf(p.gm)?ratingOf(p.gm)+' '+rateN(p.gm):tx('Mode')}</small></button></div>
-${un.length?`<div class="slots"><h3 class="slh">${tx('Next unlocks')}</h3><span class="rail"></span>${un.map(slot).join('')}</div>`:''}</div>`};
+${un.length?`<div class="slots" style="--n:${un.length}"><h3 class="slh">${tx('Next unlocks')}</h3>${un.length>1?'<span class="rail"></span>':''}${un.map(slot).join('')}</div>`:''}</div>`};
 const vMode=()=>`<h2>${tx('Game mode')}</h2><div class="modes">${GMODES.map(([k,n])=>`<button class="md m-${k}${S.prof.gm===k?' on':''}" data-a="setMode" data-v="${k}"><span>${im(modeImg[k])}<span><b>${tx(n)}</b><small>${gmOpen(k)?tx(k==='mayhem'?'55 points, two overpowered pieces, the dragon':'42 points, one overpowered piece'):tx('Coming soon')}</small></span>${ratingOf(k)?`<span class="mrt"><b>${ratingOf(k)}</b><small>${rateN(k)}</small></span>`:''}</span></button>`).join('')}</div>`;
 
 /* ----- coin packs: flat piles made of the game's own duck coin ----- */
@@ -4468,7 +4468,7 @@ body:has(.resm) .pop,body:has(.resm) .stk{display:none}
 /* mode button */
 .fight{grid-template-columns:88px 1fr 88px}.fs>img:only-of-type:nth-last-child(2),.fs img{width:48px;height:48px}.fs b{max-width:84px}
 /* next unlocks: a line of medals instead of cards */
-.slots{position:relative;gap:4px;padding:8px 8px 4px}.rail{position:absolute;left:12%;right:12%;top:36px;height:9px;border-radius:5px;background:repeating-linear-gradient(90deg,#ffc425 0 12px,#c47a08 12px 15px);box-shadow:0 0 0 2.5px var(--ol)}
+.slots{position:relative;gap:4px;padding:8px 8px 4px}.rail{position:absolute;left:12%;right:calc(8px + (100% - 28px)/8 + (4 - var(--n,4))*((100% - 28px)/4 + 4px));top:36px;height:9px;border-radius:5px;background:repeating-linear-gradient(90deg,#ffc425 0 12px,#c47a08 12px 15px);box-shadow:0 0 0 2.5px var(--ol)}
 .slot,.slot.first{position:relative;height:auto;background:none;box-shadow:none;padding:0;display:grid;grid-template-rows:auto auto auto;gap:1px}
 .sp{width:62px;height:62px;border-radius:50%;background:linear-gradient(#7a2fb8,#4d1880);box-shadow:0 0 0 3px #c9a2e6,0 0 0 5.5px var(--ol);margin:3px 0 8px}.slot.first .sp{background:linear-gradient(#ffd23a,#f08a12);box-shadow:0 0 0 3px #fff3d6,0 0 0 5.5px var(--ol)}
 .slot .pc{width:44px;height:44px;filter:none}.slot b{font-size:14px}.slot em{font-size:13px;color:#ffe08a}
