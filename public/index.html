@@ -3982,7 +3982,7 @@ function vDeck(){const aes=S.deckTab==='aes',tabs=`<div class="tabs3">${[['norma
     if(!S.esel&&!p&&rk===1&&PC[S.brush].v>2)k+=' off';
     if(sp&&!sel&&!(rk===1&&PC[sp.t].v>2)&&!(p&&S.esel[0]===1&&PC[p.t].v>2))k+=p?' tgt':' ok';
     return{p:p&&{t:p.t,s:0},k}};
-  const rar=t=>PC[t].op?'op':PC[t].v>=3?'ep':t==='K'?'op':'co';
+  const rar=t=>PC[t].op||t==='K'?'op':PC[t].v>=3?'ep':'cmn'; /* not 'co': that class is the small board letters, which ignore taps */
   return `<div class="inner adeck">${tabs}<div class="dcols"><div class="dmain">
 <div class="nums">${L.map((x,i)=>`<button class="${x.id===st.id?'on':''}${x.id===ib.id?' use':''}${errs(x).length?' bad':''}" data-a="edit" data-id="${esc(x.id)}" aria-label="${esc(x.name)}">${i+1}</button>`).join('')}<button class="add" data-a="new" aria-label="${tx('New')}">+</button></div>
 <div class="tray2"><div class="tt"><input id="sname" value="${esc(st.name)}" maxlength="30" autocomplete="off" aria-label="${tx('Board name')}"><span class="pts${e.length?' bad':''}"><b>${u}</b>/${R}</span></div>
