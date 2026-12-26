@@ -537,8 +537,6 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .abcards{display:flex;justify-content:center;gap:8px;margin:12px 0 6px}
 /* Ability cards in a game. Colours come from the theme variables, so every shop theme gets matching cards. */
 .abc{flex:0 1 74px;min-width:0;height:98px;border-radius:14px;border:2px solid var(--gold);background:linear-gradient(var(--card2),var(--card));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35),0 6px 12px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s;padding:6px 3px;font:inherit}
-.abc .aci{width:42px;height:42px;border-radius:50%;background:var(--gold);color:var(--bg2);display:grid;place-items:center;flex:none}
-.abc .aci svg{width:24px;height:24px;margin:0}
 .abc b{font-family:var(--hf);font-size:13px;letter-spacing:.01em;line-height:1.05;max-width:100%;hyphens:manual}.abc b.sm{font-size:10.5px;letter-spacing:-.01em}
 .abc.on{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 10px 18px rgba(0,0,0,.45)}
 .abc[disabled]{cursor:default}
@@ -1385,8 +1383,6 @@ p.cap{color:var(--g-mute2)}
 /* Ability cards in a game: purple cards with a gold rim and a gold coin for the icon, like the Play-screen tiles */
 .abcards{gap:8px}
 .abc{border:3px solid var(--g-ol);border-radius:16px;background:linear-gradient(#7a45cc 0,#5a2a9e 55%,#43197a 100%);box-shadow:0 0 0 2px #e0a92a,inset 0 3px 0 rgba(255,255,255,.22),inset 0 -5px 0 rgba(0,0,0,.25),0 5px 0 var(--g-ol);color:#fff;gap:6px;padding:7px 3px 8px}
-.abc .aci{width:44px;height:44px;border:3px solid var(--g-ol);background:radial-gradient(circle at 35% 30%,#fff2a8 0,#ffd23f 38%,#f0a30f 75%,#c97a12 100%);box-shadow:inset 0 -3px 0 rgba(150,70,0,.45),inset 0 2px 0 rgba(255,255,255,.6),0 2px 0 var(--g-ol);color:#2a0d4d}
-.abc .aci svg{width:23px;height:23px;stroke-width:2.6}
 .abc b{font:400 14px/1.05 var(--hf);color:#fff;-webkit-text-stroke:3px var(--g-ol);paint-order:stroke fill;text-shadow:0 2px 0 var(--g-ol)}.abc b.sm{font-size:11.5px;-webkit-text-stroke-width:2.5px}
 .abc:active:not([disabled]){transform:translateY(3px);box-shadow:0 0 0 2px #e0a92a,inset 0 -2px 0 rgba(0,0,0,.25),0 2px 0 var(--g-ol)}
 .abc.on,.abc.on:active{transform:translateY(-8px);background:var(--g-tabon);box-shadow:0 0 0 3px #ffd866,0 0 18px var(--g-glow),inset 0 3px 0 rgba(255,255,255,.3),0 6px 0 var(--g-ol)}
@@ -1440,6 +1436,11 @@ const AB={leap:{n:'Leap',c:2,d:'Move one non-knight piece like a knight, to an e
   revive:{n:'Revive',c:3,d:'Bring back one of your captured pieces worth 3 or less, onto an empty square of your back row. This is your move.'},
   trap:{n:'Trap',c:2,d:'Hide a trap on an empty square of your half. The first enemy piece (not the king) that stops there is frozen for 2 turns. Free: you still move.'}};
 const abCost=k=>AB[k]?AB[k].c:2;
+/* Ability cards: a few words for the card (the full rule is AB[k].d) and the two background colours of the picture.
+   The pictures are art/i_ab_<key>.webp, and art/t/<theme>/i_ab_<key>.webp for each shop theme. */
+const ABC={leap:['Jump like a knight','#4fd98a','#0e7a4c'],swap:['Switch two of your pieces','#ffb3d4','#c2407c'],freeze:['Stop an enemy piece','#6fb4ff','#143f9c'],
+  duck:['Block a square','#7ff0e0','#0d8a8c'],sprint:['A pawn runs 2 squares','#ffa06a','#d2401c'],push:['Push an enemy back','#ffe07a','#e58a12'],
+  bodyguard:['Your king trades places','#ff8f9c','#a81c38'],revive:['Bring back a piece','#a9b4ff','#3d46c4'],trap:['Hide a trap for enemies','#b6dc6e','#477a1e']};
 let BUDGET=42,OPMAX=1;const PLACE_MS=60000,NM=['White','Black'],FILES='abcdefgh',KEY='customChess.setups.v1',PKEY='customChess.profile.v1';
 const CLOCK=300000,WIN_COINS=10,WIN_CAP=3,DAILY=[20,30,40,50,60,80,100,200];
 /* Levels: playing earns XP, and each new level unlocks pieces or an ability for free.
@@ -1702,7 +1703,7 @@ function board({rows,cols=R8,cell,cls='',coords=S.prof.coords}){
     const x=cell(r,c)||{},src=S.dragSrc&&S.dragSrc[0]===r&&S.dragSrc[1]===c;
     h+=`<div class="sq${(r+c)%2?' d':''}${x.k||''}${src?' src':''}" data-r="${r}" data-c="${c}">${coords&&c===cols[0]?`<span class="co rk">${8-r}</span>`:''}${coords&&r===rows[rows.length-1]?`<span class="co fl">${FILES[c]}</span>`:''}${x.p?pz(x.p.t,x.p.s):''}${x.x||''}</div>`}
   return `<div class="frame ${cls}"><div class="board"${cls.includes('mini')?'':' data-board'}>${h}</div></div>`}
-function chips(st,s){const n={};st.pieces.forEach(p=>n[p.t]=(n[p.t]||0)+1);return `<div class="army">${ORDER.filter(t=>n[t]).map(t=>`<span class="chip" title="${pcN(t)}">${pz(t,s)}×${n[t]}</span>`).join('')}${st.abil.map(k=>`<span class="chip">${icon(k)}${abN(k)}</span>`).join('')}</div>`}
+function chips(st,s){const n={};st.pieces.forEach(p=>n[p.t]=(n[p.t]||0)+1);return `<div class="army">${ORDER.filter(t=>n[t]).map(t=>`<span class="chip" title="${pcN(t)}">${pz(t,s)}×${n[t]}</span>`).join('')}${st.abil.map(k=>`<span class="chip">${abImg(k)}${abN(k)}</span>`).join('')}</div>`}
 const RULE_LI=['Each army costs up to {b} points plus a free king. Pawn 1, Soldier and Lancer 2, Knight, Bishop, Giraffe and Bomb 3, Rook 5, Archbishop 8, Queen and Chancellor 9, Dragon 12.',
 'At most one overpowered piece (queen, archbishop, chancellor or dragon) per army, two in Mayhem. The dragon is for Mayhem only. Abilities cost 1 to 3 points and can be used once.',
 COMP_OPEN?'A duel is one game. In Competitive it is two games with colours swapped.':'A duel is one game. Competitive (two games with colours swapped) is coming soon.',
@@ -2319,7 +2320,7 @@ comic:{m:['#0a1a4a','#123a9c','#1d62d8','#3f9bff','#dcefff'],a:['#d99a00','#ffd9
  font:'Bangers',hf:"'Bangers',sans-serif",css:`
 body{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 24%,transparent 26%) 0 0/16px 16px,radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 24%,transparent 26%) 8px 8px/16px 16px,repeating-conic-gradient(from 0deg at 50% 36%,rgba(255,255,255,.13) 0 9deg,transparent 9deg 18deg),linear-gradient(var(--b1),var(--b2) 60%,var(--b3));background-attachment:fixed}
 :is(.CARD){border-radius:7px;background:radial-gradient(circle,rgba(10,20,90,.2) 0 27%,transparent 30%) 0 0/9px 9px,#3f9bff;box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #fff,5px 6px 0 2px var(--ol)}
-.item:nth-child(4n+2),.bcell:nth-child(3n+2),.acr:nth-child(2n),.pbw:nth-child(4n+2) .pcard:not(.op){background-color:#ff4a5c}.item:nth-child(4n+3),.bcell:nth-child(3n){background-color:#e8741a}.item:nth-child(4n){background-color:#14996c}.bcell.boss{background-color:#e0263c}
+.item:nth-child(4n+2),.bcell:nth-child(3n+2),.pbw:nth-child(4n+2) .pcard:not(.op){background-color:#ff4a5c}.item:nth-child(4n+3),.bcell:nth-child(3n){background-color:#e8741a}.item:nth-child(4n){background-color:#14996c}.bcell.boss{background-color:#e0263c}
 .battle{border-radius:9px;transform:skewX(-5deg);background:radial-gradient(circle,rgba(120,0,0,.25) 0 27%,transparent 30%) 0 0/11px 11px,linear-gradient(#ff4a52,#ea1f36);box-shadow:0 0 0 4px var(--ol),inset 0 0 0 4px #fff,6px 7px 0 3px var(--ol)}.battle:active{transform:skewX(-5deg) translate(4px,5px);box-shadow:0 0 0 4px var(--ol),inset 0 0 0 4px #fff,1px 1px 0 3px var(--ol)}.battle b{letter-spacing:.05em}
 .btn,.pbtn,.tkt,.plate,.rbn span,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight,.gtag,.fs{border-radius:6px}.rbn span{transform:rotate(-2.5deg);box-shadow:0 0 0 3px var(--ol),4px 5px 0 2px var(--ol);background:#ffd91f}.tkt,.plate{background:#ffd91f;box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #fff,4px 6px 0 2px var(--ol)}
 .fight{background:rgba(10,26,74,.62);box-shadow:0 0 0 3px var(--ol)}.wn b,.item>b,.binfo b,.btn,.pbtn,.slot b,.tb span,.tkt b,.fs b{letter-spacing:.04em}`},
@@ -2346,9 +2347,9 @@ body{background:radial-gradient(circle,rgba(255,255,255,.38) 0 5px,transparent 6
 pixel:{m:['#0d1230','#1d2a5c','#2f4a9c','#4f7fe0','#e6f0ff'],a:['#b86a00','#ffc21f','#ffec8a'],p:['#fff8d8','#f0dfa8'],c:['#ffffff','#2a2a4a'],ol:'#10122a',at:'#3a1c00',may:['#a83a3a','#6a1f3a','#260c24'],comp:['#2f9a8a','#1c5f6c','#0c2a3c'],
  font:'Jersey+10',hf:"'Jersey 10',monospace",css:`
 body{background:linear-gradient(#fff,#fff) 14% 13%/36px 12px,linear-gradient(#fff,#fff) 12.5% 14.2%/72px 12px,linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) 88% 24%/36px 12px,linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) 90.5% 25.2%/84px 12px,repeating-linear-gradient(90deg,rgba(0,0,0,.09) 0 12px,transparent 12px 24px) 0 100%/100% 34% no-repeat,linear-gradient(#5fd04a 0 12px,#3fa83a 12px 24px,#8a5a34 24px 36px,#6f4527 36px) 0 100%/100% 34% no-repeat,linear-gradient(var(--b2) 0 18%,var(--b1) 18% 42%,#8fd0ff 42%);background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-x,no-repeat,no-repeat;background-attachment:fixed}
-*,*::before,*::after{border-radius:0!important}.bart,.orb,.av,.sp{border-radius:0!important}
+*,*::before,*::after{border-radius:0!important}.bart,.av,.sp{border-radius:0!important}
 :is(.CARD),.btn,.pbtn,.tkt,.plate,.battle,.rbn span,.jump button,.fight,.tabs3,.cols,.gtag,.md,.clk,.mvb,.xb,.code2,.ban,.tb::before,.ob::before,.sp,.slot.first .sp{border:0;box-shadow:0 -4px 0 var(--ol),0 4px 0 var(--ol),-4px 0 0 var(--ol),4px 0 0 var(--ol),inset 0 4px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.28)}
-:is(.CARD){background:#4a78d8}.item:nth-child(4n+2),.bcell:nth-child(3n+2),.acr:nth-child(2n){background:#3fa84a}.item:nth-child(4n+3),.bcell:nth-child(3n){background:#c0542f}.item:nth-child(4n){background:#8a4fc8}.bcell.boss{background:#c02f3f}
+:is(.CARD){background:#4a78d8}.item:nth-child(4n+2),.bcell:nth-child(3n+2){background:#3fa84a}.item:nth-child(4n+3),.bcell:nth-child(3n){background:#c0542f}.item:nth-child(4n){background:#8a4fc8}.bcell.boss{background:#c02f3f}
 .battle{background:#e03a2f}.battle:active{transform:translateY(4px)}.tkt,.plate,.rbn span,.btn.pri,.tabs3 .on,.cols .on{background:#ffc21f}.fight{background:#1d2a5c}.battle,.fight .battle{animation:none}
 .sgrid{gap:18px 15px}.bgrid{gap:18px 16px}.arena,.tb img,.fs img,.ob img,.tkt img,.shead img,.free img,.prot img,.tabs3 img,.rcr,.giftb{image-rendering:pixelated}.ob::before,.tb::before{background:#4f7fe0}.tb.on::before{background:#ffc21f}
 .tkt::before,.tkt::after{display:none}.sp{background:#2f4a9c}.battle b,.fs b,.wn b,.binfo b,.item>b{letter-spacing:.02em}@media(max-width:999px){.item>b,.pcard b,.binfo b,.wn b,.tkt b,.slot b,.tb span,.plate b{font-size:19px}.wn small,.slot em,.fs b,.fs small,.tkt small,.coinp b,.lbar b,.pcard small{font-size:17px}.binfo em{font-size:20px}.pbtn{font-size:20px!important}.clk{font-size:24px}.day{box-shadow:inset 0 0 0 3px var(--ol)}.coinp b{font-size:21px}.battle b{font-size:48px}.btn,.pbtn,.rbn span,.jump button{font-size:20px}}@media(min-width:1000px){.item>b,.binfo b,.slot b,.binfo em,.pcard b{font-size:23px}.wn b,.tkt b,.plate b,.slh{font-size:29px}.tb span{font-size:21px}.tkt small,.wn small,.slot em,.fs b{font-size:21px}.fs small,.pcard small{font-size:18px}.battle b{font-size:62px}.btn,.pbtn,.rbn span{font-size:22px!important}.clk{font-size:26px}}.day{box-shadow:inset 0 0 0 3px var(--ol)}`},
@@ -2358,11 +2359,11 @@ body{background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,rgb
 :is(.CARD){border-radius:6px;color:#24342f;background:linear-gradient(118deg,transparent 0 22%,rgba(120,112,96,.24) 22.6% 23.1%,transparent 24% 47%,rgba(120,112,96,.15) 47.4% 48%,transparent 49% 71%,rgba(120,112,96,.22) 71.6% 72%,transparent 73%),linear-gradient(153deg,transparent 58%,rgba(120,112,96,.18) 58.5% 59%,transparent 60%),linear-gradient(#fffdf8,#ded5c4);box-shadow:inset 0 0 0 2px #fffdf8,inset 0 0 0 5px #dfac3a,0 0 0 2px var(--ol),0 5px 0 2px rgba(8,28,24,.45)}
 .battle{border-radius:8px;background:linear-gradient(#b8344c,#8c1c34 60%,#6e1226);box-shadow:0 0 0 3px var(--ol),inset 0 0 0 3px #ffe39a,inset 0 0 0 6px #b98422,inset 0 -12px 0 rgba(50,4,16,.4),0 6px 0 3px rgba(8,28,24,.5)}
 .btn,.pbtn,.plate,.rbn span,.tkt,.jump button,.tabs3,.tabs3 button,.cols,.cols button,.fight,.fs,.gtag{border-radius:5px}
-:is(.item,.acr:not(.on),.fri,.bcell:not(.boss),.ban) :is(b,.nt,em){color:#24443c;-webkit-text-stroke:0;text-shadow:none}.acr small,.frn small,.bcell .binfo small,.ban .wn small{color:#5a5346}.acr.on :is(b,small){color:#fff}.item .pbtn{color:#fff}.tray2 .pts,.tray2 .pts b,.tray2 .mute,.tray2 .okm{color:#24443c;-webkit-text-stroke:0;text-shadow:none}.bcell:not(.boss) em{color:#8a5f10!important}
+:is(.item,.fri,.bcell:not(.boss),.ban) :is(b,.nt,em){color:#24443c;-webkit-text-stroke:0;text-shadow:none}.frn small,.bcell .binfo small,.ban .wn small{color:#5a5346}.item .pbtn{color:#fff}.tray2 .pts,.tray2 .pts b,.tray2 .mute,.tray2 .okm{color:#24443c;-webkit-text-stroke:0;text-shadow:none}.bcell:not(.boss) em{color:#8a5f10!important}
 .item>b,.binfo b{font-size:13px}.tkt b{font-size:15px}.tb span{font-size:11.5px}.tb.on span{font-size:13.5px}.tabs3 button{font-size:13px}.boss b{color:#fff!important}.bcol :not(.stb)+.tray .tn,.bcol .board~.tray .tn{color:#24443c;-webkit-text-stroke:0}.rbox .row .btn{font-size:14px;padding-inline:11px}`}
 };
 /* the cards of all screens */
-const ACARD='.item,.item.deal,.bcell:not(.boss),.acr:not(.on),.fri,.tray2,.ban,.bcol .tray';
+const ACARD='.item,.item.deal,.bcell:not(.boss),.fri,.tray2,.ban,.bcol .tray';
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lerpC=(L,pos,v)=>{let i=0;while(i<pos.length-2&&v>pos[i+1])i++;const t=Math.max(0,Math.min(1,(v-pos[i])/(pos[i+1]-pos[i]))),a=hx(L[i]),b=hx(L[i+1]);return a.map((x,k)=>Math.round(x+(b[k]-x)*t))};
 /* one arcade colour -> the same colour in theme T: purple becomes the main colour, gold the accent; red, green, blue and grey stay */
@@ -2466,7 +2467,7 @@ const vTour=()=>`<div class="empty">${emptyArt('tour')}<h2>${tx('Tournaments')}<
 const fbar=t=>`<div class="fbar"><button class="btn" data-a="leave">${tx('Leave')}</button><span class="mute">${t}</span></div>`;
 function vPick(){
   return `<div class="inner">${fbar(tx('Two players, one device'))}<h2>${tx('Player 2: choose your board')}</h2>
-<div class="cards">${ofMode(gmB()).map(st=>{const e=errs(st);return `<button class="card" data-a="pick" data-id="${esc(st.id)}"${e.length?' disabled':''}>${board({rows:[6,7],cls:'mini',coords:false,cell:(r,c)=>{const p=st.pieces.find(q=>q.rk===7-r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}<span class="cn"><b>${esc(st.name)}</b><span>${tx('{n} pts',{n:cost(st)})}</span></span>${st.abil.length?`<span class="cab">${st.abil.map(k=>`<span>${icon(k)}${abN(k)}</span>`).join('')}</span>`:''}${e.length?`<span class="hot">${e[0]}</span>`:''}</button>`}).join('')}</div></div>`}
+<div class="cards">${ofMode(gmB()).map(st=>{const e=errs(st);return `<button class="card" data-a="pick" data-id="${esc(st.id)}"${e.length?' disabled':''}>${board({rows:[6,7],cls:'mini',coords:false,cell:(r,c)=>{const p=st.pieces.find(q=>q.rk===7-r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}<span class="cn"><b>${esc(st.name)}</b><span>${tx('{n} pts',{n:cost(st)})}</span></span>${st.abil.length?`<span class="cab">${st.abil.map(k=>`<span>${abImg(k)}${abN(k)}</span>`).join('')}</span>`:''}${e.length?`<span class="hot">${e[0]}</span>`:''}</button>`}).join('')}</div></div>`}
 const swp=()=>S.net?(S.dg^S.net.me):S.dg^(vs()?S.bside||0:0),pl=s=>swp()?s^1:s,colOf=p=>swp()?p^1:p;
 /* Your colour against bots (14 Dec 2026, Lars): White, Black or Random, chosen in the Bots tab. */
 const pickSide=()=>S.prof.bcol==='b'?1:S.prof.bcol==='r'?rnd(2):0;
@@ -2477,7 +2478,13 @@ const who=s=>pn(pl(s)),lc=t=>LANG==='en'&&t.startsWith('The ')?'the'+t.slice(3):
 const isYou=s=>vs()&&pl(s)===0,yo=(s,a,b,o={})=>isYou(s)?tx(a,o):tx(b,{...o,p:who(s)});
 const ptsTx=n=>n===1?tx('1 point'):tx('{n} points',{n});
 function setArmies(){S.armies=[0,1].map(s=>JSON.parse(JSON.stringify(S.decks[pl(s)])))}
-function roadItem(i,got){const u=UNLOCKS[i];return `<div class="ri${got?' got':''}"><small>${tx('Level {n}',{n:unlockAt(i)})}</small><span class="sw8">${u.ab?icon(u.ab,'width:70%;height:70%;margin:0;color:#2a1306'):pz(u.t,0)}</span><b>${unlockName(u)}</b></div>`}
+const abImg=k=>im('i_ab_'+k);
+const abPic=k=>`<span class="abp" style="--a1:${ABC[k][1]};--a2:${ABC[k][2]}">${abImg(k)}</span>`;
+const abNm=k=>`<b${abN(k).length>7?' class="sm"':''}>${abN(k)}</b>`;
+/* pop-up with one ability: big card, price, the full rule, and add or remove while building a board */
+function vAbHelp(k){const own=ownsAb(k),st=S.scr==='deck'?cur():null,on=st&&st.abil.includes(k);
+  return `<h2>${abN(k)}, ${ptsTx(abCost(k))}</h2><div class="abbig">${abPic(k)}</div><p class="abtx">${abD(k)}</p>${own?'':`<p class="mute abtx">${tx('Unlocks at level {n}.',{n:nextUnlock(k)})}</p>`}${st&&S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${st&&(own||on)?`<div class="row abbt"><button class="btn ${on?'red':'grn'}" data-a="abil" data-k="${k}">${on?tx('Remove from board'):tx('Add to board')}</button></div>`:''}`}
+function roadItem(i,got){const u=UNLOCKS[i];return `<div class="ri${got?' got':''}"><small>${tx('Level {n}',{n:unlockAt(i)})}</small><span class="sw8">${u.ab?abImg(u.ab):pz(u.t,0)}</span><b>${unlockName(u)}</b></div>`}
 function vLevel(){const L=lvlOf(S.prof.xp),left=UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>L.l);
   return `<div class="lvl"><p><b>${tx('Level {n}',{n:L.l})}</b> <span class="mute">${tx('{a} of {b} XP',{a:L.in,b:L.need})}</span></p><div class="xpbar"><i style="width:${Math.round(L.in/L.need*100)}%"></i></div>
 <p class="mute">${tx('Win games to level up and unlock new pieces (4 of each) and abilities.')}</p>
@@ -2582,8 +2589,8 @@ function vGame(){
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
   const cardSide=bot?colOf(0):me;
   const cards=s=>{const start=(e.armies[s].abilities||[]),left=[...e.abilities[s]],own=s===me;if(!start.length)return'';
-    return `<div class="abcards">${start.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);const on=S.ab===k&&own;
-      const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}"><span class="aci">${icon(k)}</span><b${abN(k).length>7?' class="sm"':''}>${abN(k)}</b></button>`}).join('')}</div>`};
+    return `<div class="abcards${start.length>5?' many':''}">${start.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);const on=S.ab===k&&own;
+      const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}" data-help="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}">${abPic(k)}${abNm(k)}</button>`}).join('')}</div>`};
   const top=flip?0:1;
   return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
@@ -2633,7 +2640,7 @@ ${vLevel()}`;
   if(S.sheet==='pro')h=`<h2>${tx('Game analysis')} <span class="probadge">Pro</span></h2><p>${tx('See the best move for every position of your game, and where you made mistakes. Game analysis is part of Pro.')}</p><p>${anaFreeLeft()?tx('Without Pro you get one free game analysis a day.'):tx('You used your free game analysis for today. The next one opens in {t}.',{t:anaWait()})}</p><div class="row"><button class="btn pri" data-a="tab" data-v="shop" data-st="coins">${tx('See Pro')}</button></div>`;
   if(S.sheet==='online')h=`<h2>${esc(gmName())}</h2><p>${tx("Online matches need the game server, which isn't built yet.")}</p><div class="row"><button class="btn pri" data-a="tab" data-v="bots">${tx('Play a bot')}</button><button class="btn" data-a="local">${tx('Two players, one device')}</button></div>`;
   if(S.sheet==='soon')h=`<h2>${tx('Coming soon')}</h2><p>${soonTxt()} ${tx('Until then, play Normal or Mayhem.')}</p><div class="row"><button class="btn pri" data-a="soonNormal">${tx('Switch to Normal')}</button></div>`;
-  if(S.sheet==='help')h=vHelp(S.helpT);
+  if(S.sheet==='help')h=AB[S.helpT]?vAbHelp(S.helpT):vHelp(S.helpT);
   if(S.sheet==='chal')h=vChalSheet();
   if(S.sheet==='inv')h=vInvSheet();
   if(S.sheet==='install')h=vInstall();
@@ -3916,7 +3923,7 @@ function vNav(){return TABS.map(k=>{const on=S.scr===k,[i,n]=TABL[k];
 /* ----- home ----- */
 const nextUn=()=>UNLOCKS.map((u,i)=>i).filter(i=>unlockAt(i)>lvlOf(S.prof.xp).l);
 function vHome(){const p=S.prof,d=deck(),bad=errs(d).length,open=gmOpen(p.gm),L=lvlOf(p.xp),un=nextUn().slice(0,4);
-  const slot=(i,k)=>{const u=UNLOCKS[i];return `<button class="slot${k?'':' first'}" data-a="sheet" data-v="level"><span class="sp">${u.ab?`<i class="orb">${icon(u.ab)}</i>`:pz(u.t,0)}</span><b>${tx('Level {n}',{n:unlockAt(i)})}</b><em>${u.ab?abN(u.ab):pcN(u.t)}</em></button>`};
+  const slot=(i,k)=>{const u=UNLOCKS[i];return `<button class="slot${k?'':' first'}" data-a="sheet" data-v="level"><span class="sp">${u.ab?abImg(u.ab):pz(u.t,0)}</span><b>${tx('Level {n}',{n:unlockAt(i)})}</b><em>${u.ab?abN(u.ab):pcN(u.t)}</em></button>`};
   return `<div class="ahome m-${p.gm}">
 <div class="hdr"><button class="ban" data-a="sheet" data-v="profile" aria-label="${tx('Profile')}">${avBox(p,1)}<span class="wn"><b><span class="nt">${esc(p.name)}</span></b><small>${tx(p.wins===1?'1 win':'{n} wins',{n:p.wins})} ${flagH(p.flag)}</small></span></button>
 <button class="tkt${canClaim()?' go':''}" data-a="sheet" data-v="daily">${im('i_gift')}<span><b>${tx('Daily reward')}</b><small>${canClaim()?tx('Claim!'):tx('Claimed today')}</small></span>${canClaim()?'':okI}</button></div>
@@ -3976,13 +3983,14 @@ function vDeck(){const aes=S.deckTab==='aes',tabs=`<div class="tabs3">${[['norma
 <div class="tray2"><div class="tt"><input id="sname" value="${esc(st.name)}" maxlength="30" autocomplete="off" aria-label="${tx('Board name')}"><span class="pts${e.length?' bad':''}"><b>${u}</b>/${R}</span></div>
 <div class="gauge"><i style="width:${Math.min(100,u/R*100)}%"></i>${[1,2,3,4,5,6].map(i=>`<s style="left:${i*7/R*100}%"></s>`).join('')}</div>
 ${board({rows:[6,7],cell,coords:false})}
-<div class="abrow">${st.abil.length?st.abil.map(k=>`<button class="mini3" data-a="abil" data-k="${k}"><i class="orb">${icon(k)}</i><b>${abN(k)}</b></button>`).join(''):`<span class="mute">${tx('No abilities yet. Pick them below.')}</span>`}</div>
+<div class="abrow">${st.abil.length?st.abil.map(k=>`<button class="mini3" data-a="abil" data-k="${k}" data-help="${k}" aria-label="${tx('Remove {p}',{p:abN(k)})}">${abPic(k)}${abNm(k)}</button>`).join(''):`<span class="mute">${tx('No abilities yet. Pick them below.')}</span>`}</div>
 <p class="${S.msg||e.length?'msg':'okm'}">${S.msg?esc(S.msg):e.length?e.join(' '):tx('Ready to play.')}</p>
 <div class="tools"><button class="btn ${inUse?'':'pri'}" data-a="use"${inUse||e.length?' disabled':''}>${inUse?tx('Used in battle'):tx('Use in battle')}</button><button class="btn sq" data-a="rand" aria-label="${tx('Random')}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#12103f" stroke-width="2"/><g fill="#12103f"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="12" cy="12" r="2"/></g></svg></button><button class="btn sq" data-a="dup" aria-label="${tx('Duplicate')}"><svg viewBox="0 0 24 24"><g fill="#fff" stroke="#12103f" stroke-width="2"><rect x="3" y="3" width="12" height="14" rx="2.5"/><rect x="9" y="7" width="12" height="14" rx="2.5"/></g></svg></button>${S.esel?`<button class="btn tw red" data-a="rm" aria-label="${tx('Remove selected piece')}">${tx('Remove')}</button>`:`<button class="btn tw" data-a="clear">${tx('Clear')}</button>`}<button class="btn sq red${S.del?' sure':''}" data-a="del" aria-label="${tx('Delete')}">${S.del?tx('Sure?'):'<svg viewBox="0 0 24 24"><path d="M5 7h14l-1.2 13a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8zM3.5 4h5l1-1.8h5l1 1.8h5v3h-17z" fill="#fff" stroke="#12103f" stroke-width="1.8" stroke-linejoin="round"/></svg>'}</button></div>
 ${bdNote()}</div></div>
 <div class="dlist"><h3 class="rbn"><span>${tx('Pieces')}</span></h3><div class="pcards">${ORDER.map(t=>{const n=st.pieces.filter(p=>p.t===t).length,o=owned(t),un=UNLOCKS.findIndex(x=>x.t===t);
     return `<div class="pbw"><button class="pcard ${rar(t)}${S.brush===t?' on':''}${o?'':' lock'}" data-a="brush" data-t="${t}" data-help="${t}">${PC[t].v?`<span class="drop">${PC[t].v}</span>`:''}${pz(t,0)}<b${pcN(t).length>8?' class="sm"':''}>${pcN(t)}</b>${t==='K'?`<small>${tx('Free')}</small>`:o?`<small class="${n>=o?'full':''}">${n}/${o}</small>`:`<small>${un>=0?tx('Level {n}',{n:unlockAt(un)}):''}</small>`}${o?'':lock}</button><button class="qh" data-a="help" data-t="${t}" aria-label="${tx('How the {p} moves',{p:pcL(t)})}">?</button></div>`}).join('')}</div>
-<h3 class="rbn"><span>${tx('Abilities')}</span></h3><div class="acards">${Object.keys(AB).map(k=>{const own=ownsAb(k),on=st.abil.includes(k);return `<button class="acr${on?' on':''}${own?'':' lock'}" ${own||on?`data-a="abil" data-k="${k}"`:`data-a="sheet" data-v="level"`}><span class="drop">${abCost(k)}</span><i class="orb">${icon(k)}</i><span><b>${abN(k)}</b><small>${own?abD(k):on?tx('Not owned. Tap to remove it from this board.'):tx('Unlocks at level {n}.',{n:nextUnlock(k)})}</small></span>${own?on?okI:'':lock}</button>`}).join('')}</div></div></div></div>`};
+<h3 class="rbn"><span>${tx('Abilities')}</span></h3><div class="acards">${Object.keys(AB).map(k=>{const own=ownsAb(k),on=st.abil.includes(k);
+    return `<div class="pbw"><button class="abk${on?' on':''}${own?'':' lock'}" ${own||on?`data-a="abil" data-k="${k}"`:`data-a="help" data-t="${k}"`} data-help="${k}" aria-pressed="${on}"><span class="drop">${abCost(k)}</span>${abPic(k)}${abNm(k)}<small>${own?tx(ABC[k][0]):on?tx('Tap to remove'):tx('Level {n}',{n:nextUnlock(k)})}</small>${on?okI:own?'':lock}</button><button class="qh" data-a="help" data-t="${k}" aria-label="${tx('What {a} does',{a:abN(k)})}">?</button></div>`}).join('')}</div></div></div></div>`};
 
 /* ----- bots: a grid from the easiest to the hardest ----- */
 const allBots=()=>[...BOTS].sort((a,b)=>a.elo-b.elo);
@@ -4099,7 +4107,7 @@ h2,h3{color:#fff;text-shadow:0 3px 0 var(--ol)}
 button:focus-visible{outline:3px solid #fff!important;outline-offset:2px}
 img{-webkit-user-drag:none;user-select:none}
 .wrap{padding-top:12px}
-.stro,.tb span,.battle b,.fs b,.fs small,.coinp b,.lbar b,.hexa b,.plate b,.slot b,.slot em,.ob span,.wn b,.tkt b,.tkt small,.rbn span,.jump button,.free b,.rp b,.rp em,.vp b,.md b,.nums button,.pcard b,.acr b,.drop,.tabs3 button,.pts,.shead h2,.soonr,.vsx,.code2 b,.cstart b,.item>b,.gain b,.mini3 b,.prot b{font-family:var(--hf);font-weight:400;color:#fff;-webkit-text-stroke:3.5px var(--ol);paint-order:stroke fill;text-shadow:0 2px 0 var(--ol);letter-spacing:.01em}
+.stro,.tb span,.battle b,.fs b,.fs small,.coinp b,.lbar b,.hexa b,.plate b,.slot b,.slot em,.ob span,.wn b,.tkt b,.tkt small,.rbn span,.jump button,.free b,.rp b,.rp em,.vp b,.md b,.nums button,.pcard b,.abk b,.abc b,.drop,.tabs3 button,.pts,.shead h2,.soonr,.vsx,.code2 b,.cstart b,.item>b,.gain b,.mini3 b,.prot b{font-family:var(--hf);font-weight:400;color:#fff;-webkit-text-stroke:3.5px var(--ol);paint-order:stroke fill;text-shadow:0 2px 0 var(--ol);letter-spacing:.01em}
 
 /* top bar */
 .top{background:linear-gradient(rgba(30,6,56,.75),rgba(30,6,56,.0));border:0;box-shadow:none;gap:12px;padding-bottom:6px}
@@ -4172,8 +4180,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .slot.first{background:linear-gradient(160deg,#4fd0ff,#2c9df2 60%,#1f7fdc);box-shadow:inset 0 0 0 3px #a8ecff,inset 0 -8px 0 rgba(8,40,120,.4),0 0 0 2px var(--ol),0 5px 0 1px rgba(24,4,40,.4)}
 .slot small{font-family:var(--hf);font-size:13px;color:#ffe9a6;text-shadow:0 1.5px 0 var(--ol)}.slot b{font-size:16px;line-height:1}.slot em{font-style:normal;font-size:14px;line-height:1}.sp{display:grid;place-items:center}.slot .pc{width:44px;height:44px;filter:drop-shadow(0 3px 0 rgba(20,6,70,.5))}
 .lk{position:absolute;right:3px;top:44%;width:24px;height:24px}
-.orb{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#5a2c00;background:radial-gradient(circle at 36% 28%,#fff3b0 0,#ffd23a 40%,#f59b0a 82%);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 rgba(150,70,0,.4);flex:none}.orb svg{width:25px;height:25px;margin:0;stroke-width:2.8}
-@media(max-height:760px){.slot{height:98px}.slot .pc{width:36px;height:36px}.sp .orb{width:34px;height:34px}.battle{min-height:74px}.ahome{min-height:560px}}
+@media(max-height:760px){.slot{height:98px}.slot .pc{width:36px;height:36px}.battle{min-height:74px}.ahome{min-height:560px}}
 .msg{text-align:center}
 
 /* headings, buttons */
@@ -4216,8 +4223,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .tt{display:flex;gap:10px;align-items:center}.tt input{flex:1;border:0;background:rgba(28,6,48,.42);border-radius:10px;height:42px;padding:0 12px;color:#fff;font:400 19px var(--hf)}.pts{font-size:17px;color:#f3dcff;padding-right:4px}.pts b{font-size:27px;font-weight:400}.pts.bad b{color:#ff8f86}
 .gauge{position:relative;height:18px;border-radius:9px;background:#35105a;overflow:hidden;margin:8px 0 10px;box-shadow:0 0 0 2.5px var(--ol)}.gauge i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffe06a 45%,#ffb70f 45%);transition:width .2s}.gauge s{position:absolute;top:0;bottom:0;width:2px;background:rgba(10,10,60,.55)}
 .frame{border:0;background:linear-gradient(#ffd23a,#e8920a);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 rgba(255,255,255,.7),0 6px 0 2px rgba(24,4,40,.4);border-radius:14px}
-.tray2 .frame{padding:5px}.abrow{display:flex;gap:8px;min-height:44px;align-items:center;justify-content:center;margin:10px 0 6px;font-size:14px}.abrow .mute{color:#f3dcff}
-.mini3{border:0;background:rgba(28,6,48,.42);border-radius:22px;display:flex;align-items:center;gap:6px;padding:3px 12px 3px 4px;cursor:pointer;min-height:44px}.mini3 .orb{width:36px;height:36px}.mini3 b{font-size:15px}
+.tray2 .frame{padding:5px}
 .tray2 .okm,.tray2 .msg{text-align:center;margin:0 0 8px;font-weight:700}.tray2 .okm{color:#d2ffd6}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px auto minmax(44px,auto);gap:8px}.tools .btn{min-width:0;min-height:50px;padding:0 4px 4px;line-height:1.05}.tools .sq{aspect-ratio:auto}.tools .btn.sure{padding:0 8px 4px}.tools .btn:first-child{font-size:16px}.tools .tw{font-size:15px;padding:0 8px 4px}@media(max-width:385px){.tools{grid-template-columns:minmax(0,1fr) 40px 40px auto minmax(40px,auto);gap:7px}.tools .btn:first-child{font-size:14px;padding:0 2px 4px}.tools .tw{font-size:13px;padding:0 6px 4px}.tools .btn.sure{font-size:10.5px;padding:0 4px 4px}}@media(min-width:430px){.tools{grid-template-columns:minmax(0,1fr) 50px 50px auto minmax(50px,auto);gap:10px}.tools .btn:first-child{font-size:17px}.tools .tw{padding:0 14px 4px}}.btn.sq{padding:0 0 4px;display:grid;place-items:center}.btn.sq svg{width:27px;height:27px}.btn.sure{font-size:12px}.tray2 .wide{margin-top:12px}
 .pcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 9px;padding-top:4px}
@@ -4227,8 +4233,6 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .pcard.on{transform:translateY(-4px);outline:4px solid #fff;outline-offset:2px}.pcard.lock .pc{filter:grayscale(1) brightness(.55)}.pcard.lock{filter:saturate(.45) brightness(.86)}.pcard .lk{right:calc(50% - 13px);top:30%;width:27px;height:27px}
 .drop{position:absolute;left:-6px;top:-8px;width:32px;height:35px;display:grid;place-items:center;font-size:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 35'%3E%3Cpath d='M16 2c6 6 13 11 13 18a13 13 0 0 1-26 0C3 13 10 8 16 2z' fill='%23ffb70f' stroke='%231c0a33' stroke-width='2.6'/%3E%3Cpath d='M8 19c0-4 3-7 6-10' stroke='%23fff0a8' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;padding-top:5px;z-index:1}
 .qh{border:2.5px solid var(--ol);background:#fff;color:#6a1fa8;font:400 15px var(--hf)}
-.acards{display:grid;gap:12px}.acr{position:relative;border:0;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;color:#fff;border-radius:16px;padding:10px 12px 12px 26px;background:linear-gradient(#8d3fd0,#6421a4);box-shadow:inset 0 0 0 3px #c583f5,0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4)}.acr>span:nth-child(3){flex:1}.acr b{font-size:18px;display:block}.acr small{display:block;font-size:13.5px;line-height:1.3;color:#e8e0ff}.acr .tk{width:32px;height:32px;flex:none}.acr .lk{position:static;width:30px;height:30px;flex:none}
-.acr.on{background:linear-gradient(#38b0ff,#1f78dc);box-shadow:inset 0 0 0 3px #a8ecff,0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4)}.acr.lock .orb{filter:grayscale(1)}.acr.lock{filter:brightness(.82)}.acr .drop{left:-5px;top:-7px}
 @media(min-width:900px){.dcols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}.dmain{position:sticky;top:0}.dlist .rbn:first-child{margin-top:0}}
 .adeck{max-width:1080px}
 
@@ -4256,7 +4260,7 @@ body[data-scr=reveal] .wrap{padding:0!important;overflow:hidden auto}
 .tray .tn{font:400 17px var(--hf);-webkit-text-stroke:3px var(--ol);paint-order:stroke fill}.tray .bart,.tray .av{width:40px;height:40px;box-shadow:0 0 0 2px var(--ol)}.tray .av .pc{width:32px;height:32px}
 .clk{font:400 20px/1 var(--hf);background:rgba(28,6,48,.6);color:#fff;padding:7px 9px}.clk.on{background:linear-gradient(#ffd23a,#ffb70f);color:#fff;-webkit-text-stroke:3px var(--ol);paint-order:stroke fill;box-shadow:0 0 0 2.5px var(--ol)}.clk.low{background:#ff3b4e}
 .cbtn{border:0;background:rgba(28,6,48,.4)}.stb{text-align:center;font-weight:600}
-.abcards{background:var(--plate);border-radius:18px;padding:12px 10px 11px;box-shadow:inset 0 3px 0 rgba(0,0,0,.25);gap:10px}.abc{border:0;background:linear-gradient(#c784ff,#8a3ee6);box-shadow:inset 0 0 0 3px #e7c4ff,0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4);color:#fff}.abc.on,.abc.on:active{background:linear-gradient(#ffd04a,#f08a12);box-shadow:inset 0 0 0 3px #fff0a8,0 0 0 2.5px var(--ol),0 0 22px #ffd23a}
+
 .mvb{border:0;background:linear-gradient(#5cc6ff,#2f95f0);box-shadow:0 0 0 2px var(--ol),inset 0 -4px 0 #1a62bd;color:#fff}.mvc{background:rgba(255,255,255,.16)}
 .tm{font:400 38px/1 var(--hf);-webkit-text-stroke:4px var(--ol);paint-order:stroke fill}.bar{height:18px;border-radius:9px;background:rgba(28,6,48,.6);box-shadow:0 0 0 2.5px var(--ol)}.bar i{background:linear-gradient(#ffe06a 45%,#ffb70f 45%)}
 .qc{background:var(--plate);border-radius:16px;padding:8px}
@@ -4359,20 +4363,20 @@ body:has(.resm) .pop,body:has(.resm) .stk{display:none}
 .slots{position:relative;gap:4px;padding:8px 8px 4px}.rail{position:absolute;left:12%;right:12%;top:36px;height:9px;border-radius:5px;background:repeating-linear-gradient(90deg,#ffc425 0 12px,#c47a08 12px 15px);box-shadow:0 0 0 2.5px var(--ol)}
 .slot,.slot.first{position:relative;height:auto;background:none;box-shadow:none;padding:0;display:grid;grid-template-rows:auto auto auto;gap:1px}
 .sp{width:62px;height:62px;border-radius:50%;background:linear-gradient(#7a2fb8,#4d1880);box-shadow:0 0 0 3px #c9a2e6,0 0 0 5.5px var(--ol);margin:3px 0 8px}.slot.first .sp{background:linear-gradient(#ffd23a,#f08a12);box-shadow:0 0 0 3px #fff3d6,0 0 0 5.5px var(--ol)}
-.slot .pc{width:44px;height:44px;filter:none}.slot b{font-size:14px}.slot em{font-size:13px;color:#ffe08a}.sp .orb{width:42px;height:42px;box-shadow:0 0 0 2px var(--ol)}
+.slot .pc{width:44px;height:44px;filter:none}.slot b{font-size:14px}.slot em{font-size:13px;color:#ffe08a}
 /* mode pop-up */
 .md{height:100px;background:linear-gradient(100deg,#6a1fa8,#a13fe0)}.md.m-competitive{background:linear-gradient(100deg,#1c5a80,#1f9c94)}.md>span>img{width:80px;height:80px}.modal .md small{max-width:none;font-size:14px}
 img.cs{width:38px;height:38px;object-fit:contain}
 .rbn span{clip-path:none;border-radius:9px;background:linear-gradient(#ffe89a,#ffc425 50%,#e8a010);color:#4a2200;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(255,255,255,.55);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -4px 0 #c47a08;padding:5px 26px 8px}
 .tkt::before,.tkt::after{background:#5a1c92}
-@media(max-height:760px){.sp{width:52px;height:52px}.slot .pc{width:36px;height:36px}.sp .orb{width:34px;height:34px}.rail{top:30px}}
+@media(max-height:760px){.sp{width:52px;height:52px}.slot .pc{width:36px;height:36px}.rail{top:30px}}
 @media(min-width:1000px){
 .nav{background:repeating-conic-gradient(#fff3d6 0 25%,#6d3a1f 0 50%) 100% 0/16px 16px repeat-y,linear-gradient(90deg,#3c1266,#23093f);background-size:16px 16px,auto;background-repeat:repeat-y,no-repeat;box-shadow:3px 0 0 #ffc425;padding:0 16px 0 0;border-right:3px solid var(--ol)}
 .tb,.tb:last-child{flex:0 0 122px;height:auto}.tb.on{flex:0 0 122px;margin:0;border-radius:0;box-shadow:none}.tb::before,.tb.on::before{top:4px;width:92px;height:92px}.tb.on::before{display:block}.tb img{width:64px;height:64px}.tb.on img{transform:translateY(-6px) scale(1.12)}.tb.on span{font-size:18px}
 .ban{height:150px}.who{left:19px;height:50px}.wn b{font-size:20px}.wn small{font-size:16px}
 .isle{width:100%}.plate{height:54px}.plate b{font-size:22px}.plate .arr,.pn{height:54px}.plate .arr{width:56px}
 .fight{grid-template-columns:120px 1fr 120px}.fs>img:only-of-type:nth-last-child(2),.fs img{width:62px;height:62px}.fs b{max-width:112px}
-.slots{gap:26px 14px}.rail{display:none}.slot{height:auto}.sp{width:92px;height:92px}.slot .pc{width:66px;height:66px}.sp .orb{width:62px;height:62px}.slot b{font-size:18px}.slot em{font-size:16px}
+.slots{gap:26px 14px}.rail{display:none}.slot{height:auto}.sp{width:92px;height:92px}.slot .pc{width:66px;height:66px}.slot b{font-size:18px}.slot em{font-size:16px}
 }
 /* price badge: a gold crown-shield instead of a drop */
 .drop{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 35'%3E%3Cpath d='M3 5l6 3 7-6 7 6 6-3v15c0 7-7 11-13 13C10 31 3 27 3 20z' fill='%23a13fe0' stroke='%231c0a33' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M6 9.500v10' stroke='%23e2b3ff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;padding-top:2px}
@@ -4434,6 +4438,40 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .thtx{text-align:center;font-weight:600;margin:14px 0}.thbt{display:flex;justify-content:center;gap:14px;align-items:stretch;flex-wrap:wrap}.thbt .pbtn{min-width:130px;padding:8px 16px}.thbt .pbtn .coin{width:22px;height:22px}
 /* long names on the match screen use two lines: some theme letters are wider */
 .vp .nt{white-space:normal;overflow:visible;display:block}
+/* ===== ABILITY CARDS: a picture under a spotlight, a chessboard strip, and the name below ===== */
+.abp{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1/.92;border-radius:9px 9px 0 0;background:conic-gradient(from 151deg at 50% -18%,transparent 0 9deg,rgba(255,255,255,.34) 9deg 49deg,transparent 49deg),radial-gradient(circle at 50% 46%,var(--a1),var(--a2) 78%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
+.abp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-conic-gradient(#fff3d6 0 25%,#6d3a1f 0 50%) 50% 0/8px 8px;box-shadow:0 -2px 0 var(--ol)}
+.abp img{position:relative;z-index:1;width:88%;height:auto;aspect-ratio:1;margin-top:-6%;filter:drop-shadow(0 3px 0 rgba(20,6,50,.35))}
+.abc,.abk,.mini3{position:relative;border:0;cursor:pointer;color:#fff;border-radius:14px;padding:5px 5px 7px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;text-align:center;background:linear-gradient(#5a1c92,#35105a);box-shadow:inset 0 0 0 3px #ffc425,inset 0 0 0 5px var(--ol),0 0 0 2.5px var(--ol),0 5px 0 2px rgba(24,4,40,.4)}
+.abc b,.abk b,.mini3 b{display:grid;place-items:center;hyphens:manual;overflow-wrap:normal}
+/* in a match */
+.abcards{background:var(--plate);border-radius:18px;padding:12px 10px 13px;box-shadow:inset 0 3px 0 rgba(0,0,0,.25);gap:9px}
+.abc .abp{aspect-ratio:1/1.04}
+.abc{flex:0 1 82px;height:auto;min-width:0;transition:transform .15s,box-shadow .15s}
+.abc b{font-size:14px;line-height:1;min-height:21px;padding-top:4px;-webkit-text-stroke-width:3px}.abc b.sm{font-size:11px}
+.abc.on,.abc.on:active{transform:translateY(-9px);background:linear-gradient(#ffd04a,#f08a12);box-shadow:inset 0 0 0 3px #fff0a8,inset 0 0 0 5px var(--ol),0 0 0 2.5px var(--ol),0 0 22px #ffd23a}
+.abc[disabled]:not(.used){opacity:1}.abc.na{opacity:1;filter:saturate(.35) brightness(.72)}
+.abc.used{opacity:.5;filter:grayscale(1) brightness(.7);transform:translateY(4px)}
+.abcards.many{flex-wrap:wrap}.abcards.many .abc{flex:0 0 calc(20% - 8px);max-width:82px}
+/* board building */
+.acards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 14px;padding-top:4px}
+.acards .pbw{display:grid}.abk{width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.abk b{font-size:17px;line-height:1.1;padding-top:5px}.abk b.sm{font-size:14px;line-height:1.35}
+.abk small{flex:1;display:grid;place-items:center;font-size:12.5px;line-height:1.2;color:#e8e0ff;padding:2px 2px 3px;min-height:33px}
+.abk.on{background:linear-gradient(#38b0ff,#1f78dc);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--ol),0 0 0 2.5px var(--ol),0 0 0 5.5px #5be85f,0 6px 0 5px rgba(24,4,40,.4)}.abk.on small{color:#fff}
+.abk .tk{position:absolute;right:6px;top:calc(50% - 14px);width:32px;height:32px;z-index:2}
+.abk.lock .abp{filter:grayscale(.85) brightness(.62)}.abk.lock small{font:400 14px/1.2 var(--hf);color:#fff}.abk .lk{right:calc(50% - 16px);top:26%;width:32px;height:32px;z-index:2}
+.abk:active,.mini3:active{transform:translateY(3px)}
+/* the abilities on the board you are building */
+.abrow{display:flex;flex-wrap:wrap;gap:9px;min-height:44px;align-items:stretch;justify-content:center;margin:13px 0 9px;font-size:14px}.abrow .mute{color:#f3dcff;align-self:center}
+.mini3{flex:0 0 calc(20% - 8px);max-width:78px;padding:4px 4px 5px;border-radius:12px}.mini3 b{font-size:12.5px;line-height:1;min-height:18px;padding-top:3px;-webkit-text-stroke-width:2.8px}.mini3 b.sm{font-size:9.5px}.mini3 .abp::after{height:6px;background-size:6px 6px}
+/* pop-up */
+.abbig{width:min(62%,210px);margin:14px auto 4px;padding:7px;border-radius:20px;background:linear-gradient(#5a1c92,#35105a);box-shadow:inset 0 0 0 4px #ffc425,inset 0 0 0 6px var(--ol),0 0 0 3px var(--ol),0 6px 0 3px rgba(24,4,40,.35)}.abbig .abp{border-radius:12px}.abbig .abp::after{height:12px;background-size:12px 12px;border-radius:0 0 8px 8px}
+.abtx{text-align:center;font-weight:600;margin:12px 0}.abbt{justify-content:center}
+/* small pictures: levels, home, chips */
+.sp img,.slot .sp img{width:92%;height:92%;object-fit:contain}.modal .road .ri .sw8 img{width:100%;height:100%;object-fit:contain;transform:scale(1.12)}
+.chip img{width:22px;height:22px;margin:-3px 3px -3px -2px;object-fit:contain}.cab img{width:20px;height:20px;margin:-3px 4px -3px 0;vertical-align:middle}
+@media(min-width:900px){.bcol:has(.abcards){max-width:min(620px,calc(100dvh - 345px))}}
 </style>
 <script>window.kbTheme&&kbTheme()</script>
 </body></html>
