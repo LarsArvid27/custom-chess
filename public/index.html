@@ -253,6 +253,11 @@ p.cap{text-align:center;color:var(--mute);font-size:14px;margin:0}
 .sq.ok::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(25,35,110,.38);z-index:2}
 .sq.cap::after,.sq.tgt::after{content:"";position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(25,35,110,.42);z-index:2}
 .sq.tgt::after{border-color:var(--sel);border-style:dashed}
+/* how an enemy piece moves (tap it): red square = the piece, dot = it can go there, ring = it can capture there, cross = a pawn only goes there to capture */
+.sq.psel{box-shadow:inset 0 0 0 4px #ff2b4a;background-image:linear-gradient(rgba(255,43,74,.38),rgba(255,43,74,.38))}
+.sq.pok::after{content:"";position:absolute;left:33%;top:33%;width:34%;height:34%;box-sizing:border-box;border-radius:50%;background:#ff2b4a;border:2px solid #fff;box-shadow:0 1px 2px rgba(40,0,10,.45);z-index:2}
+.sq.pcap::after{content:"";position:absolute;inset:3%;box-sizing:border-box;border-radius:50%;border:4px solid #ff2b4a;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;z-index:2}
+.sq.px::after{content:"";position:absolute;inset:27%;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23fff' stroke-width='9'/%3E%3Cpath d='M5 5l14 14M19 5L5 19' stroke='%23ff2b4a' stroke-width='5.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .sq.chk{background-image:radial-gradient(circle,rgba(217,58,48,.95) 0,rgba(217,58,48,.55) 45%,transparent 72%)}
 .sq.off::before{content:"";position:absolute;inset:0;background:rgba(25,12,6,.45);z-index:0}
 .abc.na{opacity:.6}
@@ -316,6 +321,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 /* Game screen: the text above the board and the captured-piece rows keep the same height, so the board never moves.
    fitGame() makes the text smaller when it needs more room, and squeezes captured pieces into one row. */
 .stb{height:calc(2 * 1.4em + 4px);margin:0 0 10px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.4}
+.pkq{box-sizing:border-box;width:1.65em;height:1.65em;padding:0;margin:-.3em 0 -.3em .25em;border-radius:50%;border:2px solid var(--ol,#1c0630);background:#ffc425;color:#3a1206;font:700 .82em/1 Inter,sans-serif;vertical-align:middle;cursor:pointer}.pkt{cursor:pointer}
 .stb>p{margin:0;min-height:0}.stb>p+p{margin-top:2px}
 .tray .cp{flex-wrap:nowrap;overflow:hidden;height:30px;min-height:30px;align-items:center;min-width:0}
 .tray .cp .pc{flex:none}
@@ -2573,11 +2579,13 @@ function vGame(){
   if(hum&&S.ab==='revive'&&S.revT)for(const q of CCE.reviveOptions(e).squares)tg.add(K8(q));
   if(hum&&S.ab==='trap')for(const q of CCE.trapSquares(e))tg.add(K8(q));
   const trapAt=myTrap(),H=G.hist,vi=G.view!=null&&G.view<H.length-1?G.view:null;
+  const pk=vi==null?peekOf(G):null;
   const vcell=(r,c)=>{const a=H[vi-1],b=H[vi],x=a&&a.board[r][c],y=b.board[r][c];return{p:y,k:a&&(x?x.id:-9)!==(y?y.id:-9)?' last':''}};
   const cell=vi!=null?vcell:(r,c)=>{const p=e.board[r][c],m=mv.get(r*8+c);let k='';
     if(G.last&&G.last.some(x=>x[0]===r&&x[1]===c))k+=' last';
     if(G.sel&&G.sel[0]===r&&G.sel[1]===c)k+=' sel';
     if(m)k+=p||m.kind==='enPassant'?' cap':' ok';
+    if(pk)k+=pk.r===r&&pk.c===c?' psel':pk.mv.get(r*8+c)||'';
     if(tg.has(r*8+c))k+=' tgt';
     if(chk&&p&&p.t==='K'&&p.s===me)k+=' chk';
     if(p&&fzs.has(p.id))k+=' fz';
@@ -2589,6 +2597,7 @@ function vGame(){
   const ev=e.event,evTxt=!ev?'':ev.t==='bomb'?tx('Boom! The bomb took the {p} with it.',{p:pcL(ev.lost)}):tx('A {p} stepped on a trap. It is frozen for 2 turns.',{p:pcL(ev.piece)});
   let st=G.over?`<b>${G.over.txt}</b>`:G.pick?tx('{c}: choose a promotion.',{c:nmC(me)}):!hum?tx('{p} is thinking…',{p:esc(curBot().name)}):`<b>${bot?tx('Your move.'):tx('{p} ({c}) to move.',{p:who(me),c:nmC(me)})}</b> ${S.ab?tx(PR[S.ab],{p:S.revT?pcL(S.revT):''}):''}`;
   if(vi!=null)st=`<b>${tx('Looking back at move {n} of {m}.',{n:vi,m:H.length-1})}</b> ${tx('Tap the board to go back to the game.')}`;
+  else if(pk)st=`<span class="pkt" data-a="help" data-t="${pk.p.t==='U'?'duck':pk.p.t}"><b>${pcN(pk.p.t)}:</b> ${tx(PEEK[pk.p.t]||HELP[pk.p.t])} <button class="pkq" data-a="help" data-t="${pk.p.t==='U'?'duck':pk.p.t}" aria-label="${tx('How the {p} moves',{p:pcL(pk.p.t)})}">?</button></span>`;
   else if(chk&&!G.pick)st+=` <b class="hot">${bot?(hum?tx('Your king is in check.'):tx("{p}'s king is in check.",{p:esc(curBot().name)})):tx("{p}'s king is in check.",{p:nmC(me)})}</b>`;
   const tray=s=>{const L=[...e.captured[s]].sort((a,b)=>BV[b]-BV[a]||(a<b?-1:a>b?1:0)),m=v=>e.captured[v].reduce((a,t)=>a+PC[t].v,0),d=m(s)-m(s^1);const meS=vs()?colOf(0):me,isBot=vs()&&s===botSide();const mineS=vs()&&!isBot,fl=mineS?S.prof.flag:isBot&&S.net&&!S.net.opp.isBot?S.net.opp.flag:'';return `<div class="tray">${isBot?botArt(curBot()):mineS?avBox(S.prof,1):''}<span class="stk" id="bub${s}"${S.bub&&S.bub[s]?'':' hidden'}>${S.bub&&S.bub[s]?stkSvg(S.bub[s]):''}</span><span class="tw"><span class="tn"><span class="nt">${esc(who(s))}</span>${flagH(fl)}</span><span class="cp">${L.map(t=>pz(t,s^1).replace('<svg ',`<svg data-t="${t}" `)).join('')}</span></span><span>${d>0?'+'+d:''}</span><span class="clk" id="ck${s}">${fmtClk(clkLeft(s))}</span>${s!==(flip?0:1)&&!G.over&&(!S.net||vs())?`<button class="cbtn" data-a="chat" aria-label="${tx('Stickers')}">${icon('chat','width:22px;height:22px;margin:0')}</button>`:''}</div>`};
   const act=hum&&!G.over&&!G.pick&&!e.abilityUsedThisTurn;
@@ -2597,7 +2606,7 @@ function vGame(){
     return `<div class="abcards${start.length>5?' many':''}">${start.map(k=>{const i=left.indexOf(k),used=i<0;if(!used)left.splice(i,1);const on=S.ab===k&&own;
       const can=abUsable(e,k);return `<button class="abc${on?' on':''}${used?' used':''}${!used&&!can?' na':''}" data-a="ab" data-k="${k}" data-help="${k}"${!used&&act&&own&&can?'':' disabled'} aria-label="${abN(k)}${used?' '+tx('(used)'):''}">${abPic(k)}${abNm(k)}</button>`}).join('')}</div>`};
   const top=flip?0:1;
-  return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${G.note||evTxt?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
+  return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${!pk&&(G.note||evTxt)?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${duelBox()}</div>
 <div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
@@ -2608,6 +2617,16 @@ ${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3
 const HELP={L:'Up to 3 squares straight forward, moving or capturing. One square sideways or back, moving only (no capture). Worth 2, so it can stand on the front row.',
   X:'One square in any direction, but it never captures. When an enemy piece captures it, the bomb explodes and that piece is destroyed too. A king can capture it safely.',
   A:'Moves like a bishop or like a knight. Overpowered piece.',C:'Moves like a rook or like a knight. Overpowered piece.',D:'Moves like a queen or like a knight. Overpowered piece, Mayhem only.',K:'One square in any direction. Castling: if the king and a rook on its back row have not moved and nothing stands between them, the king moves two squares toward the rook and the rook lands on the square it crossed. Not while in check, and not if an enemy piece could reach a square the king crosses or lands on.',Q:'Any distance in a straight line or diagonal.',R:'Any distance in a straight line.',B:'Any distance diagonally.',N:'Jumps 2 squares one way and 1 the other, over pieces.',G:'Jumps 3 squares one way and 1 the other, over pieces.',S:'One square forward or diagonally forward, moving or capturing. Promotes on the last row to a piece type your board started with, or a queen if it had none.',P:'One square forward, two from its starting row. Captures one square diagonally forward, and en passant. Promotes on the last row to a piece type your board started with, or a queen if it had none.'};
+/* Tap an enemy piece during a game: its moves show in red on the board and a short text above it. Pieces without a line
+   here use their HELP text. */
+const PEEK={K:'One square in any direction.',S:'One square forward or diagonally forward, moving or capturing.',P:'One square forward, two from its starting row. Captures diagonally.',
+  L:'Up to 3 squares forward. One square sideways or back, but not to capture.',X:'One square in any direction, no captures. It destroys the piece that captures it.',U:'Nobody can move or capture it. Only jumping pieces can go past it.'};
+/* The squares to mark for G.peek, or null. It belongs to one position: after any move it is gone. */
+function peekOf(G){const k=G.peek,e=G.e,p=k&&k.e===e&&!S.ab&&!G.over&&!G.pick&&e.board[k.r][k.c];if(!p)return null;
+  const mv=new Map();for(const t of CCE.basicTargets(e.board,k))mv.set(t.r*8+t.c,e.board[t.r][t.c]?' pcap':' pok');
+  /* a pawn also captures on empty diagonals once something stands there: marked with a cross */
+  if(p.t==='P')for(const d of[-1,1]){const r=k.r+(p.s?1:-1),c=k.c+d;if(r>=0&&r<8&&c>=0&&c<8&&!e.board[r][c])mv.set(r*8+c,' px')}
+  return{p,r:k.r,c:k.c,mv}}
 function vHelp(t){
   const b=R8.map(()=>Array(8).fill(null)),r0=t==='P'?6:4,c0=3;b[r0][c0]={t,s:0};
   const mv=new Set(gen(b,r0,c0).map(m=>m[0]*8+m[1])),cap=new Set();
@@ -2805,7 +2824,12 @@ function useAb(m,byBot){
 function tapPlay(r,c,start){
   const G=S.G,e=G.e,me=e.turn,p=e.board[r][c],fz=p&&CCE.isFrozen(e,p)?p.id:-1;
   if(G.view!=null){if(!start)G.view=null;return}
-  if(G.over||G.pick||!human(me))return;
+  if(G.over||G.pick)return;
+  /* tap an enemy piece (or a duck): show how it moves, also while the opponent thinks. Tap it again, or anything else, to hide it. */
+  const had=peekOf(G);G.peek=null;
+  if(!start&&!S.ab&&p&&p.s!==(vs()?colOf(0):me)&&!(human(me)&&G.sel&&G.mv.some(m=>m.to.r===r&&m.to.c===c))){
+    G.sel=null;G.mv=[];if(!had||had.r!==r||had.c!==c)G.peek={e,r,c};return}
+  if(!human(me))return;
   if(S.ab==='freeze'){if(p&&p.s!==me&&p.s!==2&&p.t!=='K'){sfx('sticker');if(S.net)netSend({t:'freeze',sq:{r,c}});commit(CCE.applyFreeze(e,{r,c}));G.note=tx('{c} froze a {x}. Now make your move.',{c:nmC(me),x:pcL(p.t)})}else S.msg=tx('Tap an enemy piece other than the king.');return}
   if(S.ab==='trap'){if(start)return;if(!CCE.trapSquares(e).some(q=>q.r===r&&q.c===c)){S.msg=tx('Tap an empty square on your half of the board.');return}
     sfx('sticker');if(S.net){netSend({t:'trap',sq:{r,c}});S.net.trap={game:S.net.m.game,sq:{r,c}}}commit(CCE.applyTrap(e,{r,c}));G.note=yo(me,'You hid a trap. Now make your move.','{p} hid a trap. Now make your move.');return}
@@ -3213,7 +3237,7 @@ function act(a,d){
     case'coverGo':startPlace(1);break;
     case'ready':ready();break;
     case'resetPl':S.pl[S.pside]=fromArmy(S.pside);S.psel=null;break;
-    case'ab':S.ab=S.ab===d.k?null:d.k;S.revT=null;S.G.sel=null;S.G.mv=[];break;
+    case'ab':S.G.peek=null;S.ab=S.ab===d.k?null:d.k;S.revT=null;S.G.sel=null;S.G.mv=[];break;
     case'revT':S.revT=d.t;break;
     case'promo':{const G=S.G;if(G.pick&&G.pick[+d.i])play(G.pick[+d.i]);break}
     case'flip':S.flip=!S.flip;break;
