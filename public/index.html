@@ -1726,6 +1726,18 @@ const ARTS={
  topalov:{plaque:"Kasparov's Immortal, 1999",cap:'Wijk aan Zee, 1999: Garry Kasparov plays the rook sacrifice 24.Rxd4 against Veselin Topalov and hunts the king across the board.'},
  carlsen:{plaque:"Carlsen's Final Blow, 2016",cap:'New York, 2016: Magnus Carlsen ends the World Championship against Sergey Karjakin with the queen sacrifice 50.Qh6+.'},
  gotham:{plaque:'GothamChess vs The World, 2025',cap:'Chess.com, 2025: GothamChess beats 225,000 players voting as one team, the biggest chess game ever, and mates with 41...Rxa2# after 63 days.'}};
+/* The same ten positions for the flat board in the pop-up: FEN, last move (from + to), king in check. */
+const ART_POS={
+ opera:['1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5','d1d8','e8'],
+ immortal:['r1bk3r/p2pBpNp/n4n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1','d6e7','d8'],
+ evergreen:['1r3kr1/pbpBBp1p/1b3P2/8/8/2P2q2/P4PPP/3R2K1','a3e7','f8'],
+ century:['r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R','g4e6'],
+ reykjavik:['4q2k/2r1r3/4PR1p/p1p5/P1Bp1Q1P/1P6/6P1/6K1','e4f4'],
+ marshall:['5rk1/pp4pp/4p3/2R3Q1/3n4/6qr/P1P2PPP/5RK1','c3g3'],
+ deepblue:['r1k4r/p2nb1p1/2b4p/1p1n1p2/2PP4/3Q1NB1/1P3PPP/R5K1','c2c4'],
+ topalov:['b2r3r/k4p1p/p2q1np1/NppP4/3R1Q2/P4PPB/1PP4P/1K2R3','d1d4'],
+ carlsen:['2R5/4bppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K','f4h6','h7'],
+ gotham:['8/pp3k2/2p2p2/8/KP6/2q5/r4P2/4R1R1','d2a2','a4']};
 const ART_KEYS=Object.keys(ARTS);
 function newArt(){let k;do k=ART_KEYS[rnd(ART_KEYS.length)];while(k===S.art&&ART_KEYS.length>1);S.art=k}
 
@@ -2337,7 +2349,7 @@ body{background:linear-gradient(#fff,#fff) 14% 13%/36px 12px,linear-gradient(#ff
 :is(.CARD),.btn,.pbtn,.tkt,.plate,.battle,.rbn span,.jump button,.fight,.tabs3,.cols,.gtag,.md,.clk,.mvb,.xb,.code2,.ban,.tb::before,.ob::before,.sp,.slot.first .sp{border:0;box-shadow:0 -4px 0 var(--ol),0 4px 0 var(--ol),-4px 0 0 var(--ol),4px 0 0 var(--ol),inset 0 4px 0 rgba(255,255,255,.45),inset 0 -5px 0 rgba(0,0,0,.28)}
 :is(.CARD){background:#4a78d8}.item:nth-child(4n+2),.bcell:nth-child(3n+2),.acr:nth-child(2n){background:#3fa84a}.item:nth-child(4n+3),.bcell:nth-child(3n){background:#c0542f}.item:nth-child(4n){background:#8a4fc8}.bcell.boss{background:#c02f3f}
 .battle{background:#e03a2f}.battle:active{transform:translateY(4px)}.tkt,.plate,.rbn span,.btn.pri,.tabs3 .on,.cols .on{background:#ffc21f}.fight{background:#1d2a5c}.battle,.fight .battle{animation:none}
-.sgrid{gap:18px 15px}.bgrid{gap:18px 16px}.arena,.arp,.tb img,.fs img,.ob img,.tkt img,.shead img,.free img,.prot img,.tabs3 img,.rcr,.giftb{image-rendering:pixelated}.ob::before,.tb::before{background:#4f7fe0}.tb.on::before{background:#ffc21f}
+.sgrid{gap:18px 15px}.bgrid{gap:18px 16px}.arena,.tb img,.fs img,.ob img,.tkt img,.shead img,.free img,.prot img,.tabs3 img,.rcr,.giftb{image-rendering:pixelated}.ob::before,.tb::before{background:#4f7fe0}.tb.on::before{background:#ffc21f}
 .tkt::before,.tkt::after{display:none}.sp{background:#2f4a9c}.battle b,.fs b,.wn b,.binfo b,.item>b{letter-spacing:.02em}@media(max-width:999px){.item>b,.pcard b,.binfo b,.wn b,.tkt b,.slot b,.tb span,.plate b{font-size:19px}.wn small,.slot em,.fs b,.fs small,.tkt small,.coinp b,.lbar b,.pcard small{font-size:17px}.binfo em{font-size:20px}.pbtn{font-size:20px!important}.clk{font-size:24px}.day{box-shadow:inset 0 0 0 3px var(--ol)}.coinp b{font-size:21px}.battle b{font-size:48px}.btn,.pbtn,.rbn span,.jump button{font-size:20px}}@media(min-width:1000px){.item>b,.binfo b,.slot b,.binfo em,.pcard b{font-size:23px}.wn b,.tkt b,.plate b,.slh{font-size:29px}.tb span{font-size:21px}.tkt small,.wn small,.slot em,.fs b{font-size:21px}.fs small,.pcard small{font-size:18px}.battle b{font-size:62px}.btn,.pbtn,.rbn span{font-size:22px!important}.clk{font-size:26px}}.day{box-shadow:inset 0 0 0 3px var(--ol)}`},
 palace:{m:['#0b2420','#164840','#2a6e62','#5aa898','#f6f1e6'],a:['#8a5f10','#dfac3a','#fff0bf'],p:['#fffdf8','#ece4d4'],c:['#fbf7ef','#1d4a42'],ol:'#10201c',at:'#33230a',may:['#a03a50','#6a1a30','#2a0a16'],comp:['#4a6cb0','#26407c','#0d1a3a'],
  font:'Yeseva+One',hf:"'Yeseva One',Georgia,serif",css:`
@@ -3724,7 +3736,7 @@ function frGot(f){if(!f||!NET.user)return;f.challenges=f.challenges.filter(c=>c.
   const c=f.challenges.find(x=>!NET.chSeen[x.id]);
   if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('notify');render();return}
   const pv=S.pv;if(S.sheet==='player'&&pv&&pv.d&&pv.d.rel!=='me'){const has=L=>L.some(x=>x.id===pv.id),r=has(f.friends)?'friend':has(f.outgoing)?'sent':has(f.incoming)?'got':'none';if(r!==pv.d.rel){pv.d.rel=r;render()}}
-  if(TABS.includes(S.scr))$('#nav').innerHTML=vNav();
+  if(TABS.includes(S.scr))keepImgs(()=>$('#nav').innerHTML=vNav());
   if(S.scr==='friends'){const l=$('#frl');if(l)l.innerHTML=frList();const c2=$('#frcd');if(c2)c2.textContent=f.code}}
 /* kingbreak.app/#add=CODE opens the Friends tab and sends a friend request. */
 function frLink(){const m=/^#add=([A-Za-z0-9]{6})$/.exec(location.hash);if(!m||!NET.user)return;
@@ -4011,7 +4023,7 @@ const vSheet0=vSheet;
 vSheet=()=>{const X=`<button class="xb" data-a="close" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`;
   if(S.sheet==='amode')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vMode()}</div></div>`;
   if(S.sheet==='theme')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vThPrev()}</div></div>`;
-  if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${im(stPic(S.art),'arp')}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
+  if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${artBoard(S.art)}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
   let h=vSheet0();if(S.sheet!=='inv')h=h.replace('data-stop>','data-stop>'+X);
   if(S.sheet==='daily')h=h.replace(/<div class="ribbon">(.*?)<\/div>/,'<h2>$1</h2>'+im('i_gift','giftb'));
   if(S.sheet==='lvlup')h=h.replace(/<div class="ribbon">(.*?)<\/div>/,'<h2>$1</h2>'+im('i_crown','giftb'));
@@ -4020,7 +4032,7 @@ vSheet=()=>{const X=`<button class="xb" data-a="close" aria-label="${tx('Close')
 /* ----- actions ----- */
 const act0=act;
 act=(a,d)=>{const p=S.prof,from=S.scr;
-  if(a==='artStep'){const n=ART_KEYS.length;S.art=ART_KEYS[(ART_KEYS.indexOf(S.art)+(+d.v)+n)%n];S.flipA=1;nearArt();return}
+  if(a==='artStep'){const n=ART_KEYS.length;S.art=ART_KEYS[(ART_KEYS.indexOf(S.art)+(+d.v)+n)%n];S.flipA=1;return}
   if(a==='setMode'){p.gm=d.v;saveProf();syncRules();S.bm=null;S.sheet=null;return}
   if(a==='thPrev'){S.thId=d.v;S.msg='';S.sheet='theme';return}
   if(a==='thTry')S.sheet=null;
@@ -4031,11 +4043,11 @@ act=(a,d)=>{const p=S.prof,from=S.scr;
   act0(a,d)};
 /* ----- screen changes slide sideways; swiping changes the tab ----- */
 const render0=render;let lastScr='',lastSheet='';
-render=()=>{render0();const app=$('#app'),s=S.scr;document.body.dataset.scr=s;document.body.dataset.gm=S.prof.gm;
+render=()=>{if(S.flipA){S.flipA=0;if(artSwap())return}
+  keepImgs(render0);const app=$('#app'),s=S.scr;document.body.dataset.scr=s;document.body.dataset.gm=S.prof.gm;
   if(s!==lastScr){if(s==='home')setTimeout(nearArt,1200);const a=TABS.indexOf(lastScr),b=TABS.indexOf(s);app.classList.remove('in-l','in-r','in-z');void app.offsetWidth;
     app.classList.add(a>=0&&b>=0?(b>a?'in-r':'in-l'):'in-z');clearTimeout(render.t);render.t=setTimeout(()=>app.classList.remove('in-l','in-r','in-z'),900);
     app.scrollTop=0;lastScr=s}
-  if(S.flipA){S.flipA=0;const e=$('.isle');if(e)e.classList.add('pop2')}
   if(s==='shop'&&S.jump){const e=document.getElementById('sh-'+S.jump);S.jump=null;if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
   const sh=$('#sheet .modal');if(sh&&S.sheet!==lastSheet)sh.classList.add('popin');lastSheet=S.sheet;
   if(S.G&&S.G.over&&$('.resm'))S.G.shown=1};
@@ -4043,8 +4055,28 @@ let sw=null;
 document.addEventListener('touchstart',e=>{const t=e.target;sw=TABS.includes(S&&S.scr)&&!S.sheet&&e.touches.length===1&&!t.closest('[data-board],input,.jump,.nums')?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 document.addEventListener('touchend',e=>{if(!sw)return;const c=e.changedTouches[0],dx=c.clientX-sw[0],dy=c.clientY-sw[1];sw=null;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.6)return;
   const i=TABS.indexOf(S.scr)+(dx<0?1:-1);if(TABS[i]){act('tab',{v:TABS[i]});render()}},{passive:true});
+/* The famous game as a flat board seen from above. Always the basic pieces and the basic board, also when the player uses bought ones. */
+function artBoard(k){const[fen,last,chk]=ART_POS[k],sk=COS.find(x=>x.id==='classic'),b=fen.split('/').map(row=>[...row.replace(/\d/g,n=>' '.repeat(n))]);
+  const cell=(r,c)=>{const ch=b[r][c],q=FILES[c]+(8-r);
+    return{x:ch===' '?'':`<svg class="pc" viewBox="0 0 72 72">${skinSvg(sk,ch===ch.toLowerCase()?1:0,ch.toUpperCase())}</svg>`,k:(last.slice(0,2)===q||last.slice(2)===q?' last':'')+(chk===q?' chk':'')}};
+  return `<div class="artb" style="${bdVars(COS.find(x=>x.id==='walnut'))}">${board({rows:R8,cell,cls:'mini',coords:true})}</div>`}
+/* Drawing the screen again makes new <img> elements, and iPhones show those empty for a moment. So the pictures that are
+   already on screen are put back in place of their new copies. */
+function keepImgs(draw){const all=()=>['#top','#nav','#app','#sheet'].flatMap(q=>[...$(q).querySelectorAll('img')]),old={};
+  for(const e of all())if(e.complete&&e.naturalWidth)(old[e.outerHTML]=old[e.outerHTML]||[]).push(e);
+  draw();for(const e of all()){const o=(old[e.outerHTML]||[]).shift();if(o)e.replaceWith(o)}}
+/* The stage pictures, loaded and ready to show. Every theme has its own. */
+const STAGE={};
+function stageImg(k){const n=stPic(k),u=artOf(n);if(!STAGE[u]||STAGE[u].getAttribute('src')!==u){const d=document.createElement('div');d.innerHTML=im(n,'arena',esc(tx(ARTS[k].cap)));STAGE[u]=d.firstChild}return STAGE[u]}
 /* Load the pictures before and after the one on screen, so the arrows change it at once. */
-function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])new Image().src=artOf(stPic(ART_KEYS[(i+d)%n]))}
+function nearArt(){const n=ART_KEYS.length,i=ART_KEYS.indexOf(S.art);for(const d of[1,n-1])stageImg(ART_KEYS[(i+d)%n]).decode().catch(()=>{})}
+/* The arrows change only the famous game: its picture, its name and its window. The old picture stays until the new one is ready. */
+function artSwap(){const k=S.art,e=$('.isle'),A=ARTS[k],name=tx(A.plaque);if(S.scr!=='home'||!e)return false;
+  e.querySelector('.pn b').textContent=name;e.querySelector('.show').setAttribute('aria-label',name);const m=$('#app .msg');if(m)m.remove();
+  if(S.sheet==='art'){const g=$('#sheet .gmart');g.querySelector('h2').textContent=name;g.querySelector('.artb').outerHTML=artBoard(k);g.querySelector('p').textContent=tx(A.cap)}
+  const pic=stageImg(k),show=()=>{const o=e.querySelector('.arena');if(S.art!==k||!e.isConnected||o===pic)return;
+    pic.alt=tx(A.cap);o.replaceWith(pic);e.classList.remove('pop2');void e.offsetWidth;e.classList.add('pop2')};
+  pic.decode().then(show,show);nearArt();return true}
 
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
@@ -4116,7 +4148,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .arena{margin-top:-34px;flex:1;min-height:0;width:auto;max-width:134%;object-fit:contain;animation:bob 5s ease-in-out infinite;position:relative;filter:drop-shadow(0 16px 8px rgba(16,4,70,.38))}
 @keyframes bob{50%{transform:translateY(-7px)}}
 
-.isle.pop2 .arena{animation:pop2 .42s cubic-bezier(.3,1.7,.5,1),bob 5s .42s ease-in-out infinite}@keyframes pop2{from{transform:scale(.72);opacity:.3}}
+.isle.pop2 .arena{animation:pop2 .42s cubic-bezier(.3,1.7,.5,1),bob 5s .42s ease-in-out infinite}@keyframes pop2{from{transform:scale(.93)}}
 .plate{position:relative;margin-top:-44px;z-index:2;display:flex;align-items:center;gap:2px;height:48px;padding:0 2px;border-radius:14px;background:linear-gradient(#3d1fa0,#2a1283);box-shadow:0 0 0 3px #ffc425,0 0 0 6px var(--ol),0 7px 0 5px rgba(24,4,40,.4)}
 .plate b{font-size:22px;min-width:118px;text-align:center}.arr{width:40px;height:44px;border:0;background:none;color:#8fe0ff;font-size:19px;cursor:pointer;text-shadow:0 2px 0 var(--ol)}.arr:active{transform:scale(.85)}
 .soonr{position:absolute;top:44%;font-size:26px;padding:7px 20px;border-radius:12px;background:#e8344e;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ol);transform:rotate(-7deg);white-space:nowrap;z-index:2}
@@ -4317,7 +4349,7 @@ body:has(.resm) .pop,body:has(.resm) .stk{display:none}
 .plate{margin-top:-34px;height:46px;gap:0;padding:0;border-radius:10px;background:linear-gradient(#ffe89a,#ffc425 50%,#e8a010);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 rgba(255,255,255,.75),inset 0 -4px 0 #c47a08,0 6px 0 2px rgba(24,4,40,.4);max-width:calc(100% - 24px)}
 .pn{border:0;background:none;padding:0 2px 3px;height:46px;cursor:pointer}.plate b{font-size:16px;min-width:0;color:#4a2200;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(255,255,255,.55);white-space:nowrap}
 .plate .arr{width:44px;height:46px;display:grid;place-items:center;padding:0 0 3px;flex:none}.arr svg{width:22px;height:22px}.arr.nx svg{transform:scaleX(-1)}
-.arp{display:block;width:min(100%,330px);margin:0 auto}.gmart p{font-size:17px;line-height:1.45;font-weight:600;text-align:center}.gmart .row{display:flex;justify-content:center;gap:14px}
+.artb{width:min(100%,360px,calc(100dvh - 398px));min-width:220px;margin:0 auto 14px}.gmart p{font-size:17px;line-height:1.45;font-weight:600;text-align:center}.gmart .row{display:flex;justify-content:center;gap:14px}
 .ob::before{background:radial-gradient(circle at 50% 40%,#a13fe0 0 56%,transparent 57%),linear-gradient(#ffe06a,#e8920a);box-shadow:0 0 0 3px var(--ol),inset 0 3px 0 rgba(255,255,255,.7),0 5px 0 3px rgba(24,4,40,.4)}
 .ob img{filter:none}
 /* mode button */
