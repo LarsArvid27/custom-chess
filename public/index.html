@@ -1686,13 +1686,37 @@ function fixModes(){
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v)&&v.length)return v}catch(e){}return DEFAULTS()}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S.setups))}catch(e){}netSaveBoards()}
 /*@shared*/
-function botArmy(){
-  const back=[...['RNBQKBNR','RGBQKBGR','RNBQKBGR','RGBQKBNR'][rnd(4)]];
-  if(Math.random()<.45)shuffle(back);
-  const front=Array(8).fill('P');shuffle([0,1,2,3,4,5,6,7]).slice(0,rnd(4)).forEach(i=>front[i]=Math.random()<.35?'L':'S');
-  const r=Math.random(),qi=back.indexOf('Q');if(qi>=0&&r<.12)back[qi]='C';else if(qi>=0&&r<.24)back[qi]='A';
-  if(Math.random()<.12){const i=back.findIndex(t=>t==='N'||t==='G');if(i>=0)back[i]='X'}
-  return mk('Bot',back.join(''),front.join(''))}
+/* A bot's army (27 Dec 2026, Lars: more diverse boards and abilities). A new one is made for every duel, inside the same rules
+   as a player's board. Each army has a favourite piece, random strong pieces, 8 or 7 pieces in front, and random abilities.
+   fav = always this favourite piece (Bill Bishop). Bots from 1500 elo bring what tests showed to be the stronger mixes: always a
+   queen, chancellor or archbishop, no bombs and at most two abilities (four in Mayhem). Nothing is left open in front of the king. */
+function botAbils(n,max,first){
+  const out=first?[first]:[];let c=out.reduce((a,k)=>a+abCost(k),0);
+  for(const k of shuffle(Object.keys(AB)))if(out.length<n&&!out.includes(k)&&c+abCost(k)<=max){out.push(k);c+=abCost(k)}
+  return out}
+function botArmy(b,gm){
+  const may=gm==='mayhem',cap=may?55:42,top=b.elo>=1500,minor=top?['B','N','G']:['B','N','G','B','N','G','X'];
+  const abil=botAbils(may?3+rnd(top?2:3):b.elo<400?1:b.elo<900||top?1+rnd(2):1+rnd(3),may?9:top?4:6);
+  const ops=[],r=Math.random();
+  if(may){ops.push(r<.4?'D':pick(['Q','C','A']));if(top||Math.random()<.7)ops.push(pick(['Q','C','A']))}
+  else if(top||r<.88)ops.push(r<.42?'Q':r<.65?'C':'A');
+  const fav=b.fav||pick(top?['R',...minor]:['R','B','N','G','X']),n={},most=t=>t==='X'?2:4,back=['K',...ops];
+  let gap=Math.random()<.25?1:0;
+  while(back.length<8){const t=Math.random()<.45?fav:pick(minor),u=t==='R'?pick(['B','N','G']):t;if((n[u]||0)<most(u)){n[u]=(n[u]||0)+1;back.push(u)}}
+  shuffle(back);
+  /* Often the usual shape: the king near the middle. */
+  if(Math.random()<.5){const k=back.indexOf('K'),j=3+rnd(2);[back[k],back[j]]=[back[j],back[k]]}
+  const front=Array(8).fill('P'),kf=back.indexOf('K');
+  if(gap){const far=[0,1,2,3,4,5,6,7].filter(f=>Math.abs(f-kf)>1);front[pick(far)]='.'}
+  const st=()=>mk(b.name,back.join(''),front.join(''),abil),lanc=Math.random()*.7;
+  /* Too expensive: a minor piece goes. Then the points that are left make rooks and better front pieces. */
+  while(cost(st())>cap){const i=back.findIndex(t=>PC[t].v===3);if(i<0)break;back[i]='.'}
+  let left=cap-cost(st()),rk=0;const rooks=fav==='R'?4:1+rnd(2);
+  while(left>=2&&rk<rooks){const c=back.map((t,i)=>PC[t]&&PC[t].v===3&&t!==b.fav?i:-1).filter(i=>i>=0);if(!c.length)break;back[pick(c)]='R';rk++;left-=2}
+  let ls=0,ss=0;
+  for(const i of shuffle([0,1,2,3,4,5,6,7]))if(front[i]==='P'&&left>0&&(ls<4||ss<4)){const l=ls<4&&(ss>=4||Math.random()<lanc);front[i]=l?'L':'S';l?ls++:ss++;left--}
+  for(let i=0;i<8&&left>=2;i++)if(PC[back[i]]&&PC[back[i]].v===3&&back[i]!==b.fav){back[i]='R';left-=2}
+  return st()}
 /*@end*/
 
 
@@ -1777,13 +1801,13 @@ const BOTS=[
   DUCK('puddles','Puddles',300,1,.8,'#f3d36b','none','Just learning to paddle'),
   DUCK('waddles','Waddles',740,1,.32,'#e9e2d0','scarf','Waddles into every trap'),
   Object.assign(DUCK('mallard','Mallard',1010,2,.13,'#5f8f5a','none','A solid pond regular'),{q:1}),
-  Object.assign(DUCK('bill','Bill Bishop',1250,3,.06,'#d8d2c4','glasses','Loves a long diagonal'),{q:1}),
+  Object.assign(DUCK('bill','Bill Bishop',1250,3,.06,'#d8d2c4','glasses','Loves a long diagonal'),{q:1,fav:'B'}),
   Object.assign(DUCK('quackmate','Quackmate',1650,3,0,'#9aa7b8','bowtie','Smells checkmate'),{q:1,think:400}),
   {id:'duckling',name:'Duckling',elo:2100,d:4,q:1,mist:0,think:850,kind:'duck',body:'#ffd84a',acc:'tuft',tag:'The hardest bot of all',talk:'duckling',w:{center:1,pst:1}},
-  {id:'fred',name:'Fretful Fred',elo:970,d:2,q:1,mist:.16,kind:'char',piece:'K',bg:'#7fb3d8',tag:'Hides his king in the corner',talk:'scared',army:['RNBQ.BRK','PPPPPSSS'],abil:['freeze'],w:{shield:2,home:15}},
-  {id:'zoo',name:'The Zookeeper',elo:1160,d:2,q:1,mist:.06,kind:'char',piece:'G',bg:'#6fae6a',tag:'Knights and giraffes only',talk:'zoo',army:['GNGQKGNG','SSPPPPSS'],abil:['leap'],w:{animal:3}},
-  {id:'sarge',name:'Sergeant Stomp',elo:1210,d:3,q:1,mist:.14,kind:'char',piece:'S',bg:'#a89a6a',tag:'Eight soldiers, always marching',talk:'sarge',army:['R.BQKB.R','SSSSSSSS'],w:{adv:2}},
-  {id:'bee',name:'Queen Bee',elo:1460,d:3,q:1,mist:.022,kind:'char',piece:'Q',bg:'#f2c230',tag:'Never trades her queen',talk:'bee',army:['RNBQKBNR','PPPPPPPP'],abil:['swap'],w:{queen:11}}];
+  {id:'fred',name:'Fretful Fred',elo:970,d:2,q:1,mist:.16,kind:'char',piece:'K',bg:'#7fb3d8',tag:'Hides his king in the corner',talk:'scared',armies:[['RNBQ.BRK','PPPPPSSS'],['RBNQ.NRK','PPPPPSSS'],['RGBQ.BRK','PPPPSPSS'],['RNNQ.RBK','PPPPPSSS'],['KRBN.QBR','SSSPPPPP'],['KRB.QBGR','SSPSPPPP'],['KBR.QNNR','SSSPPPPP'],['KRNB.QGR','SSSPPPPP']],abil:'freeze',w:{shield:2,home:15}},
+  {id:'zoo',name:'The Zookeeper',elo:1160,d:2,q:1,mist:.09,kind:'char',piece:'G',bg:'#6fae6a',tag:'Knights and giraffes only',talk:'zoo',armies:[['GNGQKGNG','SSPPPPSS'],['NGNQKNGN','PSSPPSSP'],['GGNQKNGG','SPSPPSPS'],['NNGKQGNN','SSPPPPSS'],['NGQGNKGN','SPPSSPPS'],['GNKNGQNG','PPSSSSPP']],abil:'leap',w:{animal:3}},
+  {id:'sarge',name:'Sergeant Stomp',elo:1210,d:3,q:1,mist:.14,kind:'char',piece:'S',bg:'#a89a6a',tag:'Eight soldiers, always marching',talk:'sarge',armies:[['R.BQKB.R','SSSSSSSS'],['R.NQKN.R','SSSSSSSS'],['RG.QK.GR','SSSSSSSS'],['.RBQKNR.','SSSSSSSS'],['R.BQK..R','SSSSSSSS'],['R..QKN.R','SSSSSSSS'],['.RGQK.R.','SSSSSSSS'],['RXBQK.R.','SSSSSSSS']],abil:'sprint',w:{adv:2}},
+  {id:'bee',name:'Queen Bee',elo:1460,d:3,q:1,mist:.045,kind:'char',piece:'Q',bg:'#f2c230',tag:'Never trades her queen',talk:'bee',armies:[['RNBQKBNR','PPPPPPPP'],['RBNQKNBR','PPPPPPPP'],['RGBQKBGR','PPPPPPPP'],['RNGQKGNR','PPPPPPPP'],['NRBQKBRN','PPPPPPPP'],['BRGQKNRB','PPPPPPPP']],abil:'swap',w:{queen:11}}];
 /*@end*/
 const curBot=()=>S.net&&S.prof.mode==='net'?S.net.opp:BOTS.find(b=>b.id===S.prof.bot)||BOTS[1];
 function loadBotArt(){try{const v=JSON.parse(localStorage.getItem(BKEY));if(v&&typeof v==='object')return v}catch(e){}return{}}
@@ -1882,11 +1906,17 @@ async function fishSearch(e,ms){
   return{move,cp:inf?inf.cp:0,pv:inf?inf.pv:[bm],depth:inf?inf.depth:0}}
 
 /* ===== The Fish, the strongest bot (client only: online fill-in bots never use it) ===== */
-const FISH_ARMY={normal:['RNBQKBNR','PPSSSPPP'],mayhem:['RNBQKDNR','SSSSSSSP']};
+const FISH_ARMY={normal:[['RNBQKBNR','PPSSSPPP'],['RGBAKBGR','PSSLSPPP'],['RNBCKNBR','PPLSSPPP'],['RRBNKBRR','PSSSSLPP'],['NRBKQBRG','PSSLPPPP'],['RBGKCBNR','PPSSLPPP']],
+  mayhem:[['RNBQKDNR','SSSSSSSP'],['RGBDKQNR','SLSSSSLP'],['RNDCKBGR','PSSLLSSS'],['RBNAKDBR','SSSSSSSS'],['BRQKDRNB','SLPSSLSS']]};
 const FISHBOT={id:'fish',name:'The Fish',elo:2700,kind:'boss',talk:'fish',tag:'Fairy-Stockfish brain. Good luck.',w:{}};
 BOTS.push(FISHBOT);
-const fishArmyRows=(gm=S.prof.gm)=>FISH_ARMY[gm==='mayhem'?'mayhem':'normal'];
-const armyFor=b=>b.id==='fish'?mk(b.name,...fishArmyRows()):botArmyFor(b);
+/* The next board of each bot (one per mode), so the board shown on the bot's page is the one it brings. It is used once; the next
+   one is always different from the last. */
+const NEXTA={},armyKey=a=>a.pieces.map(p=>p.t+p.rk+p.f).join()+a.abil.join();
+function nextArmy(b){const gm=S.prof.gm==='mayhem'?'mayhem':'normal',k=b.id+gm,n=NEXTA[k]||(NEXTA[k]={});
+  for(let i=0;!n.a||(i<20&&armyKey(n.a)===n.last);i++)n.a=b.id==='fish'?mk(b.name,...pick(FISH_ARMY[gm])):botArmyFor(b,gm);
+  return n}
+const armyFor=b=>{const n=nextArmy(b),a=n.a;n.last=armyKey(a);n.a=null;return a};
 const FISH_MS=1500;
 /* ===== Pro: game analysis with the same engine =====
    Every position of the finished game is searched for a short time. Each action (a move, or an ability with its move)
@@ -2067,14 +2097,15 @@ ${board({rows:ord(flip),cols:ord(flip),cell,cls:'anab'})}
 <p class="mute" style="font-size:12px">${tx('Analysis by Fairy-Stockfish. It judges abilities by the position they leave, but can not suggest them.')}</p></div></div>`}
 /*@shared*/
 function mayhemize(a,b){const cap=55,ops=()=>a.pieces.filter(p=>PC[p.t].op).length;
-  if(b.id!=='zoo'&&b.id!=='fred'){const i=a.pieces.findIndex(p=>p.rk===0&&(p.t==='B'||p.t==='N'));const t=Math.random()<.4?'D':'Q';if(i>=0&&ops()<2&&cost(a)+PC[t].v-3<=cap)a.pieces[i].t=t}
-  for(const k of['freeze','leap','swap',...shuffle(['duck','sprint','push','bodyguard','revive','trap'])])if(!a.abil.includes(k)&&a.abil.length<5&&cost(a)+abCost(k)<=cap)a.abil.push(k);
+  if(b.id!=='zoo'&&b.id!=='fred'){const m=a.pieces.filter(p=>p.rk===0&&PC[p.t].v===3);const t=Math.random()<.4?'D':b.id==='bee'?'Q':pick(['Q','C','A']);if(m.length&&ops()<2&&cost(a)+PC[t].v-3<=cap)pick(m).t=t}
+  for(const k of shuffle(Object.keys(AB)))if(!a.abil.includes(k)&&a.abil.length<5&&cost(a)+abCost(k)<=cap)a.abil.push(k);
   for(const p of a.pieces)if(p.t==='P'&&cost(a)+1<=cap)p.t='S';
   return a}
+/* Character bots pick one of their own boards (always in their style), their own ability most of the time, and others that fit. */
 function botArmyFor(b,gm=S.prof.gm){
-  let a;
-  if(b.army)a=mk(b.name,b.army[0],b.army[1],[...(b.abil||[])]);
-  else{a=Object.assign(botArmy(),{name:b.name});const pref=b.id==='duckling'?['freeze','leap','swap']:shuffle(Object.keys(AB));if(b.id==='duckling')for(const p of a.pieces)if(p.t==='S'&&cost(a)+4>42)p.t='P';if(b.id!=='puddles')for(const k of pref)if(cost(a)+abCost(k)<=42&&a.abil.length<(b.id==='duckling'?2:1))a.abil.push(k)}
+  if(!b.armies)return botArmy(b,gm);
+  const a=mk(b.name,...pick(b.armies)),room=42-cost(a);
+  a.abil=botAbils(3,room,abCost(b.abil)<=room&&Math.random()<.6?b.abil:null);
   return gm==='mayhem'?mayhemize(a,b):a}
 /*@end*/
 /* Bot portraits (style A, drawn 2026-12): @ = unique id per picture */
@@ -2245,8 +2276,8 @@ function speak(side,id,delay=0){
     sfx('sticker');const el=document.getElementById('bub'+side);if(el){el.innerHTML=stkSvg(id);el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
     bubT[side]=setTimeout(()=>{S.bub[side]=null;const e2=document.getElementById('bub'+side);if(e2)e2.hidden=true},2600)},delay)}
 function vBotSheet(){
-  const b=BOTS.find(x=>x.id===S.botView)||curBot(),ar=b.id==='fish'?fishArmyRows():b.army,army=ar?mk(b.name,ar[0],ar[1]):null;
-  return `<div class="bsh">${botArt(b)}<div><h2 style="margin:0">${esc(b.name)}</h2><p class="mute" style="margin:2px 0 0">${b.elo} elo</p></div></div><p>${esc(tx(b.tag))}</p>${army?`<div class="pvb">${board({rows:[0,1],cols:R8,coords:false,cls:'mini',cell:(r,c)=>{const p=army.pieces.find(q=>q.rk===r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}</div>`:''}<button class="btn pri wide" data-a="botPlay" data-id="${b.id}">${tx(S.prof.gm==='mayhem'?'Duel {p} in Mayhem':'Duel {p}',{p:esc(b.name)})}</button>`}
+  const b=BOTS.find(x=>x.id===S.botView)||curBot(),army=nextArmy(b).a;
+  return `<div class="bsh">${botArt(b)}<div><h2 style="margin:0">${esc(b.name)}</h2><p class="mute" style="margin:2px 0 0">${b.elo} elo</p></div></div><p>${esc(tx(b.tag))}</p><div class="pvb">${board({rows:[0,1],cols:R8,coords:false,cls:'mini',cell:(r,c)=>{const p=army.pieces.find(q=>q.rk===r&&q.f===c);return p&&{p:{t:p.t,s:1}}}})}</div>${army.abil.length?`<div class="army" style="justify-content:center">${army.abil.map(k=>`<span class="chip">${abImg(k)}${abN(k)}</span>`).join('')}</div>`:''}<p class="mute" style="text-align:center;margin:0 0 10px">${tx('New board and abilities every duel.')}</p><button class="btn pri wide" data-a="botPlay" data-id="${b.id}">${tx(S.prof.gm==='mayhem'?'Duel {p} in Mayhem':'Duel {p}',{p:esc(b.name)})}</button>`}
 
 /* Shop: cosmetics, and coins and Pro. Pieces are not sold: they unlock by leveling up. */
 const COS=[
@@ -3160,13 +3191,27 @@ function srch(b,d,s,al,be){
     if(s){if(sc>best)best=sc;if(sc>al)al=sc}else{if(sc<best)best=sc;if(sc<be)be=sc}
     if(be<=al)break}
   return best}
-const BOT_DELAY=1000,LEAP_COST=12,AB_PEN={leap:12,sprint:6,push:10,bodyguard:14,revive:8,duck:10};
+const BOT_DELAY=1000,LEAP_COST=12,AB_PEN={leap:12,sprint:6,push:10,bodyguard:14,revive:8,duck:10,swap:12};
 /* Abilities as extra choices for the bot's search, in the same shape as moves (kind = the ability). */
 function botAbilityMoves(e,me){
   const out=[...CCE.leapMoves(e),...CCE.sprintMoves(e),...CCE.pushOptions(e).map(o=>({kind:'push',from:o.from,to:o.to}))];
   const k=CCE.findKing(e.board,me);if(k)for(const q of CCE.bodyguardTargets(e))out.push({kind:'bodyguard',from:k,to:q});
   const rv=CCE.reviveOptions(e);if(rv.types.length){const t=[...rv.types].sort((x,y)=>BV[y]-BV[x])[0];for(const q of rv.squares)out.push({kind:'revive',t,s:me,to:q})}
+  return out.concat(botSwaps(e,me),botDucks(e,me))}
+/* Swap: an attacked king, rook or stronger piece changes places with a cheaper piece. */
+function botSwaps(e,me){
+  if(!e.abilities[me].includes('swap'))return[];
+  const b=e.board,hit=new Set(movesOf(b,me^1,null).filter(m=>{const q=b[m[2]][m[3]];return q&&q.s===me&&BV[q.t]>=5}).map(m=>m[2]*8+m[3])),out=[];
+  for(const h of hit){const from={r:h>>3,c:h&7};for(let r=0;r<8;r++)for(let c=0;c<8;c++){const q=b[r][c],to={r,c};if(q&&q.s===me&&BV[q.t]<=3&&CCE.canSwap(e,from,to))out.push({kind:'swap',from,to})}}
   return out}
+/* Duck: on a square between one of our pieces and the enemy rook, bishop or queen that attacks it. */
+function botDucks(e,me){
+  if(!e.abilities[me].includes('duck'))return[];
+  const b=e.board,ok=new Set(CCE.duckSquares(e).map(q=>q.r*8+q.c)),sq=new Set();
+  for(const[r,c,tr,tc]of movesOf(b,me^1,null)){const q=b[tr][tc],dr=tr-r,dc=tc-c;
+    if(!q||q.s!==me||BV[q.t]<3||(dr&&dc&&Math.abs(dr)!==Math.abs(dc)))continue;
+    const y=Math.sign(dr),x=Math.sign(dc);for(let i=r+y,j=c+x;i!==tr||j!==tc;i+=y,j+=x)if(ok.has(i*8+j))sq.add(i*8+j)}
+  return[...sq].map(k=>({kind:'duck',to:{r:k>>3,c:k&7}}))}
 const abOf=m=>m.kind==='leap'||m.kind==='sprint'?m.kind:AB_PEN[m.kind]!==undefined?m.kind:null;
 /* Play the bot's chosen move or ability on the real game state. */
 function botPlay(e,m){
@@ -3181,7 +3226,7 @@ function botTrap(e,me,b){
 /* Apply an engine move to a plain board copy for searching; returns the captured piece and an undo. */
 function applyB(b,m){
   if(m.kind==='duck'||m.kind==='revive'){const q={t:m.kind==='duck'?'U':m.t,s:m.kind==='duck'?2:m.s,id:-2};b[m.to.r][m.to.c]=q;return{cap:null,undo:()=>{b[m.to.r][m.to.c]=null}}}
-  if(m.kind==='push'||m.kind==='bodyguard'){const x=b[m.from.r][m.from.c],y=b[m.to.r][m.to.c];b[m.to.r][m.to.c]=x;b[m.from.r][m.from.c]=y;return{cap:null,undo:()=>{b[m.from.r][m.from.c]=x;b[m.to.r][m.to.c]=y}}}
+  if(m.kind==='push'||m.kind==='bodyguard'||m.kind==='swap'){const x=b[m.from.r][m.from.c],y=b[m.to.r][m.to.c];b[m.to.r][m.to.c]=x;b[m.from.r][m.from.c]=y;return{cap:null,undo:()=>{b[m.from.r][m.from.c]=x;b[m.to.r][m.to.c]=y}}}
   const fr=m.from.r,fc=m.from.c,tr=m.to.r,tc=m.to.c,p=b[fr][fc],ep=m.kind==='enPassant';let cap=ep?b[fr][tc]:b[tr][tc],rk=null;
   if(ep)b[fr][tc]=null;
   b[tr][tc]=cap&&cap.t==='X'&&p.t!=='K'?null:m.promotion?{t:m.promotion,s:p.s,id:p.id}:p;b[fr][fc]=null;
@@ -3203,7 +3248,9 @@ function botDecide(e,lv,t0=Date.now()){
   if(!plan.freeze)plan.trap=botTrap(e,me,b);
   let pool=plan.freeze||plan.trap?legal:legal.concat(botAbilityMoves(e,me));
   if(Math.random()<lv.mist&&legal.length){plan.m=legal[rnd(legal.length)];return plan}
-  const bonus=m=>{const mp=(m.from&&b[m.from.r][m.from.c])||{t:''},ab=abOf(m);return(ab?-AB_PEN[ab]:0)+(m.promotion?BV[m.promotion]*.01:0)+(m.kind==='castle'?3:0)+(BW.animal&&(mp.t==='N'||mp.t==='G')?BW.animal:0)};
+  /* Keeping an ability for later is worth less and less as pieces leave the board. */
+  const keep=Math.max(0,Math.min(1,(b.flat().filter(p=>p&&p.t!=='U').length-8)/20));
+  const bonus=m=>{const mp=(m.from&&b[m.from.r][m.from.c])||{t:''},ab=abOf(m);return(ab?-AB_PEN[ab]*keep:0)+(m.promotion?BV[m.promotion]*.01:0)+(m.kind==='castle'?3:0)+(BW.animal&&(mp.t==='N'||mp.t==='G')?BW.animal:0)};
   const scoreAll=d=>{let best=-1e9,cand=[];const sc=new Map();
     for(const m of pool){const bn=bonus(m),x=applyB(b,m);let v;
       try{if(x.cap&&x.cap.t==='K')v=1e5;else{const need=best-bn-1e-3;v=sg*(me?srch(b,d-1,0,need,1e9):srch(b,d-1,1,-1e9,-need))}}finally{x.undo()}
@@ -3214,9 +3261,10 @@ function botDecide(e,lv,t0=Date.now()){
     try{for(let d=lv.d+1;d<=lv.d+3&&Date.now()<DL;d++){pool=[...pool].sort((x,y)=>r.sc.get(y)-r.sc.get(x));r=scoreAll(d)}}
     catch(err){if(err!==TIMEUP)throw err}finally{DL=0}}
   if(r.best<=-5e4&&!plan.freeze&&!plan.trap&&CCE.duckSquares(e).length){
-    const keep=pool;pool=CCE.duckSquares(e).map(q=>({kind:'duck',to:q}));const dr=scoreAll(Math.min(lv.d,2));pool=keep;
+    const all=pool;pool=CCE.duckSquares(e).map(q=>({kind:'duck',to:q}));const dr=scoreAll(Math.min(lv.d,2));pool=all;
     if(dr.best>r.best){r.best=dr.best;r.cand=dr.cand}}
   plan.m=pick(r.cand);plan.best=r.best;
+  if(plan.m&&plan.m.kind==='swap'){plan.swap=[plan.m.from,plan.m.to];return plan}
   if(r.best<=-5e4&&!plan.freeze&&!plan.trap&&e.abilities[me].includes('swap')){
     const k=CCE.findKing(e.board,me);let sb=-1e9;
     if(k)for(let rr=0;rr<8;rr++)for(let c=0;c<8;c++){if(!CCE.canSwap(e,k,{r:rr,c}))continue;const n=CCE.applySwap(e,k,{r:rr,c});if(CCE.isInCheck(n,me))continue;const v=sg*ev(n.board);if(v>sb){sb=v;plan.swap=[k,{r:rr,c}]}}}
