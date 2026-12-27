@@ -9,6 +9,15 @@ permissions:
   contents: read
 jobs:
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: a36-novk, phone: 'android-36;google_apis', flags: '-gpu swiftshader_indirect -feature -Vulkan' }
+          - { n: a36-swangle, phone: 'android-36;google_apis', flags: '-gpu swangle_indirect' }
+          - { n: a34-default, phone: 'android-34;google_apis', flags: '-gpu swiftshader_indirect' }
+          - { n: a34-novk, phone: 'android-34;google_apis', flags: '-gpu swiftshader_indirect -feature -Vulkan' }
+    name: android-${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults: { run: { working-directory: app } }
@@ -31,9 +40,10 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: sudo apt-get install -y -qq imagemagick > /dev/null
       - run: bash test/android.sh
+        env: { PHONE: '${{ matrix.phone }}', PHONE_FLAGS: '${{ matrix.flags }}' }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: android, path: app/out }
+        with: { name: 'android-${{ matrix.n }}', path: app/out }
 
   iphone:
     runs-on: xcode-27
