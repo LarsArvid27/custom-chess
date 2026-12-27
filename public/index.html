@@ -3412,10 +3412,12 @@ document.addEventListener('change',async e=>{const el=e.target;if(el.dataset&&el
 
 /* ===== Input: tap and drag ===== */
 function endDrag(){if(ghost){ghost.remove();ghost=null}drag=null;S.dragSrc=null}
+/* Stops a drag that never got its normal end: the picture under the finger goes away and the piece stays where it was. */
+function dropDrag(){if(!drag)return;endDrag();document.querySelectorAll('.sq.src').forEach(q=>q.classList.remove('src'))}
 document.addEventListener('click',e=>{
   if(S&&S.prof.sound&&!AC){try{AC=window.KB_AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();sndWarm()}catch(err){}}
   if(skipClick){skipClick=false;return}
-  if(Date.now()-lastDrag<350)return;
+  if(Date.now()-lastDrag<350||drag&&drag.on)return;
   let x=e.target.closest('[data-a]');
   if(x&&x.dataset.a==='close'&&x.classList.contains('modal')&&e.target!==x)x=e.target.closest('[data-stop]')?null:x;
   if(e.target.closest('[data-stop]')&&!e.target.closest('[data-stop] [data-a]'))return;
@@ -3449,7 +3451,10 @@ let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-help]'))e.preventDefault()});
+/* Only one piece can be dragged at a time. A second finger is ignored while a piece is in the air. A first finger while one
+   is still in the air means that the phone never told us about the last lift, so that drag is cleaned up first. */
 document.addEventListener('pointerdown',e=>{
+  if(drag&&drag.on){if(!e.isPrimary)return;dropDrag()}
   const sq=e.target.closest('[data-board] .sq');if(!sq||e.button>0)return;
   const r=+sq.dataset.r,c=+sq.dataset.c;if(!canDrag(r,c))return;
   drag={r,c,x:e.clientX,y:e.clientY,on:false,w:sq.getBoundingClientRect().width,html:(sq.querySelector('.pc')||{}).outerHTML||'',id:e.pointerId}});
@@ -3473,6 +3478,8 @@ function drop(e){
   drag=null}
 document.addEventListener('pointerup',drop);
 document.addEventListener('pointercancel',drop);
+/* The game went to the background: nothing can still be in the air. */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dropDrag()});
 addEventListener('hashchange',()=>{frLink();if(location.hash==='#studio'&&(!NET.on||NET.admin)){S.scr='studio';S.sheet=null;render()}});
 addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav()});
 /* the title font arrives a moment after the first draw: fit the tiles again then */
