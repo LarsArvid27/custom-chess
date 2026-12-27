@@ -2247,17 +2247,12 @@ const STK={
   gg:{n:'GG',svg:word('GG!','#7b4bd1','#ffd23f',40,58,star(92,4,7)+star(6,84,5))},
   oops:{n:'Oops',svg:word('OOPS!','#ff7a45','#fff',30,54,tear(90,10,1))},
   check:{n:'Check!',svg:word('CHECK!','#ff4d6d','#fff',30,52,star(92,4,7,'#ffe14d')+star(4,84,5))},
-  nice:{n:'Nice move',svg:word('NICE!','#22b573','#fff',30,54,star(92,6,7)+star(98,30,4))},
-  /* Piece pals pack (new) */
-  horse:{n:'Happy horse',svg:piece('N',`<circle cx="56" cy="38" r="3.8" fill="${K}"/><circle cx="57.3" cy="36.6" r="1.4" fill="#fff"/><path d="M36 58q4 3 8 0" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="54" cy="48" rx="4" ry="2.5" fill="#ff7f8f" opacity=".6"/>`,'','#ffe1b8',heart(88,16,1)+`<path d="M8 74h12M4 84h14" ${W3} stroke-width="3"/>`,'#ff7a7a')},
-  pawnup:{n:'Promote me',svg:piece('P',pEyes(43,57,30,4.6)+`<path d="M45 39q5 4 10 0" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>`,'','#e9f6ff',`<g transform="translate(80 18) scale(.5)"><path d="M-26 20l-6-30 16 12 16-26 16 26 16-12-6 30z" fill="#ffc83a" ${W3} stroke-width="6"/></g><path d="M66 28q6-2 8-8" fill="none" ${W3} stroke-width="2.5" stroke-dasharray="3 4"/>`+star(12,20,6),'#7b4bd1')},
-  rookwall:{n:'Rock solid',svg:piece('R',`<path d="M38 50l10 2M62 50l-10 2" stroke="${K}" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="56" r="3.6" fill="${K}"/><circle cx="56" cy="56" r="3.6" fill="${K}"/><path d="M44 66h12" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,`<path d="M4 40h12M2 52h14M4 64h12M84 40h12M84 52h14M84 64h12" ${W3} stroke-width="3"/>`,'#d7dbe6','','#5d6c8c')},
-  kingrun:{n:'Run away',svg:piece('K',pEyes(40,56,47,6)+`<ellipse cx="48" cy="63" rx="5" ry="6" fill="#8c2316" stroke="${K}" stroke-width="2.5"/>`,`<path d="M88 30h12M84 46h16M88 62h12" ${W3} stroke-width="3"/>`,'#fff3d6',tear(70,26,1)+tear(24,30,.7),'#ff8a3d')}};
+  nice:{n:'Nice move',svg:word('NICE!','#22b573','#fff',30,54,star(92,6,7)+star(98,30,4))}};
 const STARTER_STK=['happy','laugh','cry','angry','wow','think'];
 const stkSvg=id=>`<svg class="stks" viewBox="-8 -10 116 116" aria-label="${STK[id]?tx(STK[id].n):''}"><g filter="url(#stkcut)">${STK[id]?typeof STK[id].svg==='function'?STK[id].svg():STK[id].svg:''}</g></svg>`;
 /* Which stickers each bot personality sends, and how it answers yours */
 const BOTSTK={
-  duck:{start:['happy'],capture:['laugh','happy'],lost:['cry','angry'],check:['wow'],checked:['sweat','wow'],promote:['party'],win:['party','happy'],lose:['cry'],draw:['think'],reply:{happy:'happy',laugh:'laugh',cry:'laugh',angry:'cry',wow:'happy',think:'think',love:'love',sweat:'laugh',party:'party',sleep:'angry',trophy:'happy',crown:'wow',clap:'bow',bow:'love',cool:'cool',facepalm:'laugh',dance:'dance',cake:'party',gg:'clap',oops:'laugh',check:'sweat',nice:'bow',horse:'love',pawnup:'wow',rookwall:'think',kingrun:'laugh'},any:'happy'},
+  duck:{start:['happy'],capture:['laugh','happy'],lost:['cry','angry'],check:['wow'],checked:['sweat','wow'],promote:['party'],win:['party','happy'],lose:['cry'],draw:['think'],reply:{happy:'happy',laugh:'laugh',cry:'laugh',angry:'cry',wow:'happy',think:'think',love:'love',sweat:'laugh',party:'party',sleep:'angry',trophy:'happy',crown:'wow',clap:'bow',bow:'love',cool:'cool',facepalm:'laugh',dance:'dance',cake:'party',gg:'clap',oops:'laugh',check:'sweat',nice:'bow'},any:'happy'},
   duckling:{start:['peep'],capture:['peep'],lost:['think'],check:['peep'],checked:['think'],promote:['peep'],win:['peep','crown'],lose:['wow'],draw:['think'],reply:{laugh:'peep',angry:'peep',cry:'peep',wow:'peep'},any:'peep'},
   scared:{start:['scared','sweat'],capture:['sweat'],lost:['cry','scared'],check:['sweat'],checked:['scared'],promote:['scared'],win:['wow','happy'],lose:['cry'],draw:['happy'],reply:{angry:'scared',laugh:'cry',happy:'sweat',think:'scared'},any:'scared',always:1},
   zoo:{start:['giraffe'],capture:['giraffe','happy'],lost:['cry'],check:['giraffe'],checked:['sweat'],promote:['giraffe'],win:['giraffe','party'],lose:['sleep'],draw:['think'],reply:{},any:'giraffe'},
@@ -2298,7 +2293,7 @@ const COS=[
  {id:'dinos',k:'skin',n:'Dinos',p:600,art:null,w:['#43342a','#f4e6c8','#e0c998','#b08a55'],b:['#1f2a24','#4f8f6a','#38684d','#274a38']},
  {id:'plain',k:'border',n:'Plain',p:0,c:'#8b8380'},{id:'gold',k:'border',n:'Gold',p:0,c:'#f6bd3c',reward:1},{id:'ruby',k:'border',n:'Ruby',p:200,c:'#ff5470'},{id:'sapphire',k:'border',n:'Sapphire',p:200,c:'#3d6bff'},{id:'rainbow',k:'border',n:'Rainbow',p:600,c:'rainbow'},
  {id:'gg',k:'emote',n:'Good game',p:150,st:['trophy','crown','clap','bow']},{id:'duckpack',k:'emote',n:'Duck moods',p:150,st:['love','sweat','cool','facepalm']},{id:'think',k:'emote',n:'Party time',p:200,st:['party','sleep','dance','cake']},
- {id:'chesstalk',k:'emote',n:'Chess talk',p:250,st:['gg','oops','check','nice']},{id:'piecepals',k:'emote',n:'Piece pals',p:250,st:['horse','pawnup','rookwall','kingrun']}];
+ {id:'chesstalk',k:'emote',n:'Chess talk',p:250,st:['gg','oops','check','nice']}];
 /* More boards (December 2026). Own designs. ltx / dkx = a picture on each light / dark square, fx = a picture over the whole
    board (under the pieces). Prices are guesses; the server's cosmetics table has the real ones (new-boards.sql). */
 const svgu=s=>`url('data:image/svg+xml,${encodeURIComponent(s).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')}')`;
