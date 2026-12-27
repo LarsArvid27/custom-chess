@@ -2623,7 +2623,7 @@ ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})
 ${koOn()?'':duelBox()}</div>
 <div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
-${G.pick&&hum?`<div class="modal"><div class="panel"><h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
+${G.pick&&hum?`<div class="modal" data-a="promoX"><div class="panel" data-stop>${xBtn('promoX')}<h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
 /* ===== Sheets: piece help, daily, profile, settings, mode ===== */
 const HELP={L:'Up to 3 squares straight forward, moving or capturing. One square sideways or back, moving only (no capture). Worth 2, so it can stand on the front row.',
@@ -2835,6 +2835,10 @@ function useAb(m,byBot){
   commit(botPlay(e,m));
   G.last=m.from?[[m.from.r,m.from.c],[m.to.r,m.to.c]]:[[m.to.r,m.to.c]];sfx('move');
   G.note=G.e.passed?passNote():note}
+/* The red X that closes a menu. */
+function xBtn(a){return `<button class="xb" data-a="${a}" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`}
+/* Backing out of the promotion menu: nothing was played yet, so the pawn is still on its square and it is still your turn. */
+function promoBack(){const G=S.G;G.pick=null;G.sel=null;G.mv=[]}
 function tapPlay(r,c,start){
   const G=S.G,e=G.e,me=e.turn,p=e.board[r][c],fz=p&&CCE.isFrozen(e,p)?p.id:-1;
   if(G.view!=null){if(!start)G.view=null;return}
@@ -2862,7 +2866,7 @@ function tapPlay(r,c,start){
     if(!CCE.canSwap(e,{r:sr,c:sc},{r,c})){S.msg=tx("A pawn or soldier can't be swapped onto its promotion row.");G.sel=null;return}
     if(S.net)netSend({t:'swap',a:{r:sr,c:sc},b:{r,c}});commit(CCE.applySwap(e,{r:sr,c:sc},{r,c}));G.last=[[sr,sc],[r,c]];sfx('move');G.note=G.e.passed?passNote():tx('{p} used {a}.',{p:nmC(me),a:abN('swap')});return}
   const cands=G.sel?G.mv.filter(m=>m.to.r===r&&m.to.c===c):[];
-  if(cands.length){if(cands[0].kind==='push')useAb(cands[0]);else if(cands.length>1)G.pick=cands;else play(cands[0]);return}
+  if(cands.length){if(cands[0].kind==='push')useAb(cands[0]);else if(cands.length>1){G.pick=cands;G.pickAt=Date.now()}else play(cands[0]);return}
   if(p&&p.s===me){
     if(!start&&G.sel&&G.sel[0]===r&&G.sel[1]===c){G.sel=null;G.mv=[];return}
     if(CCE.isFrozen(e,p)){S.msg=tx('That piece is frozen this turn.');return}
@@ -2969,7 +2973,7 @@ function sndWarm(){woodLoad();const L=[];for(const k of Object.keys(SND_PEAK))fo
   const step=()=>{if(!AC||!L.length)return;try{sndBuf(...L.shift())}catch(err){return}setTimeout(step,25)};step()}
 /* Menu sounds: a soft "bong" when a button is tapped (Lars's pick, Kenney "Interface Sounds", CC0, in public/sounds). Opening a
    sheet sounds a little higher, closing a little lower; turning a switch off a little lower. Buttons that already make their own sound are skipped. */
-const UI_KIND={tab:'tab',shopTab:'tab',deckTab:'tab',bmode:'tab',sheet:'open',pview:'open',skinPrev:'open',help:'open',avatar:'open',close:'close',netBack:'close',anaBack:'close',toggle:'toggle'};
+const UI_KIND={tab:'tab',shopTab:'tab',deckTab:'tab',bmode:'tab',sheet:'open',pview:'open',skinPrev:'open',help:'open',avatar:'open',close:'close',promoX:'close',netBack:'close',anaBack:'close',toggle:'toggle'};
 const UI_SKIP=['promo','say','claim','hv','ready'];
 /* Menu sounds are played quieter than the game sounds (Lars: menu sound should be lower than the rest). */
 const UI_VOL=.25;
@@ -3316,6 +3320,8 @@ function act(a,d){
     case'ab':S.G.peek=null;S.ab=S.ab===d.k?null:d.k;S.revT=null;S.G.sel=null;S.G.mv=[];break;
     case'revT':S.revT=d.t;break;
     case'promo':{const G=S.G;if(G.pick&&G.pick[+d.i])play(G.pick[+d.i]);break}
+    /* a quick double tap on the last row opens the menu and must not close it again */
+    case'promoX':if(Date.now()-S.G.pickAt>300)promoBack();break;
     case'flip':S.flip=!S.flip;break;
     case'drawOffer':case'drawYes':if(S.net&&S.G&&!S.G.over)netSend({t:'draw'});return;
     case'drawNo':if(S.net&&S.G&&!S.G.over)netSend({t:'drawNo'});return;
@@ -3438,7 +3444,7 @@ function timeKey(e){const K={ArrowLeft:-1,ArrowRight:1,Home:-1e4,End:1e4}[e.key]
     if(L)act('exK',{v:Math.max(0,Math.min(L.length-1,X.k+K))});else act('anaGo',{v:Math.max(0,Math.min(S.anaG.hist.length-1,A.i+K))})}
   else return false;
   e.preventDefault();if(e.repeat||Math.abs(K)>1)S.fx=null;render();return true}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;render()}if(timeKey(e))return;if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.sheet){S.sheet=null;render()}else if(S.scr==='game'&&S.G&&S.G.pick){promoBack();render()}}if(timeKey(e))return;if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
 let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
@@ -4186,7 +4192,7 @@ const vThPrev=()=>{const c=COS.find(x=>x.id===S.thId&&x.k==='theme');if(!c)retur
   return `<h2>${esc(tx(c.n))}</h2><div class="thbig" style="background:${T?`linear-gradient(${T.m[3]},${T.m[1]})`:'linear-gradient(#8a35c4,#2a0b4c)'}"><img src="art/${T?`t/${c.id}/`:''}${stPic(S.art)}.webp" alt=""></div><p class="thtx">${tx('New stages, icons, buttons and background for the whole game.')}</p>${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}<div class="thbt">${use||cosOwn(c.id)||S.scr!=='shop'?'':`<button class="btn" data-a="thTry" data-v="${c.id}">${on?tx('Stop trying'):tx('Try it here')}</button>`}${cosBtn(c)}</div>`};
 /* ----- pop-ups: coloured title bar and a red close button ----- */
 const vSheet0=vSheet;
-vSheet=()=>{const X=`<button class="xb" data-a="close" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`;
+vSheet=()=>{const X=xBtn('close');
   if(S.sheet==='amode')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vMode()}</div></div>`;
   if(S.sheet==='theme')return `<div class="modal" data-a="close"><div class="panel" data-stop>${X}${vThPrev()}</div></div>`;
   if(S.sheet==='art'){const A=ARTS[S.art];return `<div class="modal" data-a="close"><div class="panel gmart" data-stop>${X}<h2>${esc(tx(A.plaque))}</h2>${artBoard(S.art)}<p>${esc(tx(A.cap))}</p><div class="row"><button class="btn" data-a="artStep" data-v="-1">${tx('Previous game')}</button><button class="btn pri" data-a="artStep" data-v="1">${tx('Next game')}</button></div></div></div>`}
@@ -4583,7 +4589,7 @@ img.cs{width:38px;height:38px;object-fit:contain}
 .srch{min-height:calc(100dvh - 60px);display:grid;place-content:center;grid-template-columns:min(100%,460px)}.srch .panel{margin:0;padding:26px 18px;display:grid;justify-items:center;gap:10px}
 .addf .btn{justify-content:center;padding-inline:18px}
 @media(min-width:900px){.bcol{max-width:min(620px,calc(100dvh - 215px))}}
-.modal>.panel>.xb+:not(h2):not(.bsh){margin-top:18px}.modal>.panel h2:not(:first-of-type),.modal>.panel .pvh h2,.modal>.panel h3,.modal .pvm b{color:#35105a;-webkit-text-stroke:0;text-shadow:none}
+.modal>.panel>.xb+:not(h2):not(.bsh){margin-top:18px}.modal .xb~.promo{margin-top:24px}.modal>.panel h2:not(:first-of-type),.modal>.panel .pvh h2,.modal>.panel h3,.modal .pvm b{color:#35105a;-webkit-text-stroke:0;text-shadow:none}
 .modal .rpb{color:#6d4390;-webkit-text-stroke:0;text-shadow:none}
 .modal .road .sw8{border:0;background:none;box-shadow:none}
 .addf .btn{flex:none;min-width:84px}
