@@ -79,10 +79,14 @@ async function apple(main) {
 /* ===== The Fish (chess engine) =====
    Android: the engine files are inside the app. iPhone: they are not (the engine's GPL license does not fit the
    App Store's terms), so they come from kingbreak.app the first time. A worker must start from the app's own address,
-   so a one-line worker loads the real one. */
+   and iPhones don't let it run scripts from another one, so a small worker downloads each script and runs its own copy. */
 function fishWorker() {
   if (platform !== 'ios') return new Worker('fish/fish-worker.js');
-  const src = `self.KB_FISH=${JSON.stringify(SITE + 'fish/')};importScripts(self.KB_FISH+'fish-worker.js');`;
+  const src = `self.KB_FISH=${JSON.stringify(SITE + 'fish/')};
+const run=self.importScripts.bind(self);
+self.importScripts=(u)=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();if(x.status!==200)throw Error('engine download '+x.status);
+const b=URL.createObjectURL(new Blob([x.responseText],{type:'text/javascript'}));run(b);URL.revokeObjectURL(b)};
+self.importScripts(self.KB_FISH+'fish-worker.js');`;
   return new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
 }
 

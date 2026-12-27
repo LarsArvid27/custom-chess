@@ -11,7 +11,7 @@ done
 bad=0; need() { echo "$r" | grep -qE "$1" || { echo "::error::Missing: $1"; bad=1; }; }
 need "KBTEST platform \"$1\""; need 'KBTEST font true'; need 'KBTEST signIn \["'; need 'KBTEST screen2 "home"'
 need 'KBTEST back \[false,"bots",true,"home"\]'; need 'KBTEST done true'
-# The iPhone app loads the engine from the website, so there it is only a warning.
-if [ "$1" = android ]; then need 'KBTEST engine "ok"'; else echo "$r" | grep -q 'engine "ok"' || echo "::warning::The chess engine did not load from kingbreak.app"; fi
+need 'KBTEST engine "ok"'; need 'KBTEST server "answered"'; grep -o 'KBINFO .*' out/log.txt | sort -u
+if grep -q 'ANR in app.kingbreak' out/log.txt; then echo "::error::The app stopped answering"; bad=1; fi
 if echo "$r" | grep -q 'KBTEST error'; then echo "::error::The game reported an error"; bad=1; fi
 exit $bad

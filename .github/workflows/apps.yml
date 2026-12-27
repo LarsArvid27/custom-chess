@@ -46,6 +46,11 @@ jobs:
       - run: npm ci
       - run: npm run ios
       - run: node test/add-selftest.mjs ios/App/App/public
+      # Only in this test: the chess engine comes from this branch, not from the live website.
+      - run: |
+          grep -q 'https://kingbreak.app/' ios/App/App/public/native.js
+          sed -i '' 's#https://kingbreak.app/#http://localhost:8200/#g' ios/App/App/public/native.js
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
       - name: Build for the virtual iPhone
         run: >
           set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug

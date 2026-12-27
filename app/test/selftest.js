@@ -18,6 +18,9 @@
       const cs = getComputedStyle(probe);
       say('safeArea', [cs.paddingTop, cs.paddingBottom, innerWidth, innerHeight, screen.width, screen.height]);
       say('font', document.fonts.check('16px "Lilita One"') && [...document.fonts].some((f) => /Lilita/.test(f.family) && f.status === 'loaded'));
+      const t0 = Date.now();
+      say('server', await fetch('https://eydseutrzihmlvllopwh.supabase.co/auth/v1/health', { signal: AbortSignal.timeout(20000) }).then((r) => 'answered', (e) => String(e.message)));
+      console.log('KBINFO server ms ' + (Date.now() - t0));
       const auth = await until(() => document.querySelector('[data-a=auOAuth],[data-a=netOffline]'), 30000);
       say('signIn', [...document.querySelectorAll('[data-a=auOAuth],[data-a=netOffline]')].map((b) => b.dataset.v || b.dataset.a));
       if (!auth) return say('done', false);

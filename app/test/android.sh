@@ -16,6 +16,11 @@ sleep 5; kill -0 $emu || { cat out/emulator.txt; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 out/emulator.txt; exit 1; }
 sleep 5
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+# The first start on a fresh virtual phone is very slow, so open the app once before the real test.
+adb logcat -c
+adb shell am start -W -n app.kingbreak.game/.MainActivity; sleep 50
+adb logcat -d | grep -A12 'ANR in' | head -30
+adb shell am force-stop app.kingbreak.game; sleep 3
 adb logcat -c
 adb shell am start -W -n app.kingbreak.game/.MainActivity
 sleep 1; adb exec-out screencap -p > out/0-start.png
@@ -31,5 +36,5 @@ adb shell settings put system user_rotation 0
 # The address that Google sign-in uses must open the app.
 adb shell input keyevent HOME; sleep 1
 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'app.kingbreak.game://auth?error=test' | tee out/link.txt
-adb logcat -d > out/log.txt
+adb logcat -d > out/log.txt; grep -A12 'ANR in' out/log.txt | head -30; adb shell dumpsys webviewupdate | grep -i 'current webview'
 bash test/check.sh android
