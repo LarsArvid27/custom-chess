@@ -2491,14 +2491,25 @@ function shopPick(k,slot=rotSlot()){const a=COS.filter(c=>c.k===k&&c.p>0&&!c.rew
   for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,ROT_N)}
 const rotLeft=()=>{const m=Math.max(1,Math.ceil(((rotSlot()+1)*ROT_MS-Date.now())/60000)),hh=Math.floor(m/60),mm=m%60;return hh?tx('{h} h {m} min',{h:hh,m:mm}):tx('{m} min',{m:mm})};
 let SHOP_SLOT=rotSlot();
+/* Full shop (27 Dec 2026, Lars): kingbreak.app/#shop-all shows every item with its price for 10 minutes, to check sets and prices.
+   Only in the browser tab that opened the link. Everyone else keeps the normal shop. The end time survives a reload. */
+const ALL_MS=10*60e3,ALL_KEY='customChess.shopAll';
+let ALL_END=0;try{ALL_END=+sessionStorage.getItem(ALL_KEY)||0}catch(e){}
+const shopAll=()=>ALL_END>Date.now();
+const allLeft=()=>tx('{m} min',{m:Math.max(1,Math.ceil((ALL_END-Date.now())/60000))});
+const shopItems=k=>shopAll()?COS.filter(c=>c.k===k&&c.p>0&&!c.reward):shopPick(k);
+function shopLink(){if(location.hash!=='#shop-all'||!NET.user||BUSY_SCR.includes(S.scr))return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  ALL_END=Date.now()+ALL_MS;try{sessionStorage.setItem(ALL_KEY,ALL_END)}catch(e){}
+  S.scr='shop';S.sheet=null;S.confirm=null;render()}
 /* Keep the countdown right, and show the new items when the 4 hours are over. */
-setInterval(()=>{if(S.scr!=='shop')return;if(rotSlot()!==SHOP_SLOT){S.confirm=null;render();return}const e=document.getElementById('shopCd');if(e)e.textContent=rotLeft()},15000);
+setInterval(()=>{const end=ALL_END&&!shopAll();if(end)ALL_END=0;if(S.scr!=='shop')return;if(end||rotSlot()!==SHOP_SLOT){S.confirm=null;render();return}const e=document.getElementById('shopCd');if(e)e.textContent=shopAll()?allLeft():rotLeft()},15000);
 const CLOCK_IC='<svg class="rclk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 /* Shop cards and group panels, shared by the shop and the Aesthetics tab in Board. mine=1: only things you own, so no theme trying. */
 const shopItem=(pic,name,btn,badge='',sub='')=>`<div class="item">${badge}<div class="sw8">${pic}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
-function cosCard(c,mine){const k=c.k,pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
-  if(k==='theme')return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thPrev" data-v="${c.id}" aria-label="${tx('See the theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`;
-  return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${cosBtn(c)}</div>`:shopItem(pic,esc(tx(c.n)),cosBtn(c))}
+function cosCard(c,mine){const k=c.k,pr=!mine&&shopAll()&&cosOwn(c.id)?`<small class="pr">${COIN}${fmt(c.p)}</small>`:'',pic=cosPreview(c).replace(/^<div class="sw8([^"]*)"[^>]*>|<\/div>$/g,'');
+  if(k==='theme')return `<div class="item${S.thTry===c.id?' deal':''}"><button class="sw8" data-a="thPrev" data-v="${c.id}" aria-label="${tx('See the theme')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${pr}${cosBtn(c)}</div>`;
+  return k==='skin'?`<div class="item"><button class="sw8" data-a="skinPrev" data-v="${c.id}" aria-label="${tx('See all pieces')}">${pic}<span class="zm">${ZOOM}</span></button><b>${esc(tx(c.n))}</b>${pr}${cosBtn(c)}</div>`:shopItem(pic,esc(tx(c.n)),pr+cosBtn(c))}
 function emptyArt(kind){
   if(kind==='tour')return `<svg viewBox="0 0 260 150"><g fill="none" stroke="#62303b" stroke-width="4"><path d="M20 20h40v30H20M20 100h40v30H20M60 35h30v80H60M90 75h30"/><path d="M240 20h-40v30h40M240 100h-40v30h40M200 35h-30v80h30M170 75h-30"/></g><path d="M110 50h40v12a20 20 0 0 1-40 0z" fill="#f6bd3c" stroke="#a8620d" stroke-width="3"/><path d="M110 54h-10a10 10 0 0 0 10 14M150 54h10a10 10 0 0 1-10 14" stroke="#f6bd3c" stroke-width="4" fill="none"/><rect x="122" y="82" width="16" height="10" fill="#c97a12"/><rect x="112" y="92" width="36" height="9" rx="2" fill="#f6bd3c"/></svg>`;
   return `<svg viewBox="0 0 260 150"><circle cx="90" cy="60" r="26" fill="#efd6a6"/><path d="M44 140a46 46 0 0 1 92 0z" fill="#efd6a6"/><circle cx="175" cy="66" r="22" fill="#b5774a"/><path d="M136 140a40 40 0 0 1 80 0z" fill="#b5774a"/><circle cx="218" cy="34" r="16" fill="#3fbf5a"/><path d="M218 26v16M210 34h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`}
@@ -3503,7 +3514,7 @@ document.addEventListener('pointerup',drop);
 document.addEventListener('pointercancel',drop);
 /* The game went to the background: nothing can still be in the air. */
 document.addEventListener('visibilitychange',()=>{if(document.hidden)dropDrag()});
-addEventListener('hashchange',()=>{frLink();if(location.hash==='#studio'&&(!NET.on||NET.admin)){S.scr='studio';S.sheet=null;render()}});
+addEventListener('hashchange',()=>{frLink();shopLink();if(location.hash==='#studio'&&(!NET.on||NET.admin)){S.scr='studio';S.sheet=null;render()}});
 addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav()});
 /* the title font arrives a moment after the first draw: fit the tiles again then */
 
@@ -3585,7 +3596,7 @@ async function netSignedIn(user){
     await bdSync({first:true});
     if(S.scr==='auth'||S.scr==='studio'&&!NET.admin){S.scr='home';if(canClaim())S.sheet='daily'}
     if(location.hash==='#studio'&&NET.admin){S.scr='studio';S.sheet=null}
-    render();netResume();frPoll();frLink()}
+    render();netResume();frPoll();frLink();shopLink()}
   catch(e){S.au={...S.au,busy:false,down:netDown(e),msg:netWhy(e)};S.scr='auth';render()}}
 
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
@@ -4154,11 +4165,11 @@ const dayPile=i=>`<svg class="cs dpile" viewBox="0 0 64 64" aria-hidden="true">$
 
 /* ----- shop ----- */
 function vShop(){SHOP_SLOT=rotSlot();const rb=(t,id)=>`<h3 class="rbn" id="sh-${id}"><span>${t}</span></h3>`;
-  return `<div class="inner ashop"><div class="shead">${im('i_t_bag')}<div><h2>${tx('Shop')}</h2><p>${CLOCK_IC}${tx('New items in')} <b id="shopCd">${rotLeft()}</b></p></div></div>
+  return `<div class="inner ashop"><div class="shead">${im('i_t_bag')}<div><h2>${tx('Shop')}</h2><p>${CLOCK_IC}${shopAll()?`${tx('All items shown for')} <b id="shopCd">${allLeft()}</b>`:`${tx('New items in')} <b id="shopCd">${rotLeft()}</b>`}</p></div></div>
 <div class="jump">${[...Object.entries(COSK),['coins','Coins'],['pro','Pro']].map(([k,n])=>`<button data-a="jump" data-v="${k}">${tx(n)}</button>`).join('')}</div>
 ${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}
 <button class="free${canClaim()?' go':''}" data-a="sheet" data-v="daily">${im('i_gift')}<span><b>${tx('Daily reward')}</b><small>${canClaim()?tx('Free! Tap to open'):tx('Come back tomorrow')}</small></span><i class="gtag">${canClaim()?tx('Free'):okI}</i></button>
-${Object.keys(COSK).map(k=>rb(tx(COSK[k]),k)+`<div class="sgrid">${shopPick(k).map(c=>cosCard(c)).join('')}</div>`).join('')}
+${Object.keys(COSK).map(k=>rb(tx(COSK[k]),k)+`<div class="sgrid">${shopItems(k).map(c=>cosCard(c)).join('')}</div>`).join('')}
 ${rb(tx('Coins'),'coins')}<div class="sgrid">${[500,1200,3000,7500].map((n,i)=>`<div class="item cn"><div class="sw8">${coinPile(i)}</div><b>${fmt(n)}</b><button class="pbtn" disabled>${tx('Soon')}</button></div>`).join('')}</div>
 ${rb('Pro','pro')}<div class="prot">${im('i_crown')}<div><b>${tx('Game analysis')}</b><small>${tx('See your best moves and your mistakes after every game.')} ${tx('Without Pro you get one free game analysis a day.')}</small></div><button class="btn" disabled>${tx('Soon')}</button></div></div>`};
 
@@ -4405,6 +4416,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .wide2 .item .sw8:not(:has(.bsw)){background:radial-gradient(circle at 50% 35%,#fff4dc,#e8c792)}.wide2 .item .sw8:has(.bsw){align-items:flex-start}.item .sw8 .bsw{width:100%;aspect-ratio:1!important;flex:none;border-radius:0}
 .item .zm{width:26px!important;height:26px!important}.item .zm svg{width:15px!important;height:15px!important}
 .pbtn{border:0;background:rgba(28,6,48,.55);min-height:40px;font:400 15px var(--hf);-webkit-text-stroke:2.5px var(--ol);paint-order:stroke fill;color:#fff;border-radius:11px}.wide2 .pbtn{font-size:18px;min-height:44px}.wide2 .pbtn .coin{width:22px;height:22px}.pbtn.ok{border:0}
+.item small.pr{display:flex;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:14px;font-weight:600}.item small.pr svg{width:16px;height:16px;flex:none}
 .item .av{border-width:4px}
 .item.cn .sw8{background:radial-gradient(circle at 50% 60%,#5fd8ff,#2a7de0)}.item.cn img{width:100%;height:100%;object-fit:contain}
 .prot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:linear-gradient(#ffd23a,#ffab08);box-shadow:0 0 0 3px var(--ol),inset 0 3px 0 rgba(255,255,255,.65),inset 0 -8px 0 var(--y3),0 5px 0 3px rgba(24,4,40,.4)}.prot img{width:72px}.prot div{flex:1;display:grid}.prot b{font-size:20px}.prot small{color:#4a2600;font-weight:700}
