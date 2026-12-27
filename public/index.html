@@ -1926,7 +1926,7 @@ const FISH_MS=1500;
    Every position of the finished game is searched for a short time. Each action (a move, or an ability with its move)
    is judged by how much it lowered the mover's winning chances. Abilities can't be suggested, only judged.
    Online, a game can only be analysed once the whole duel is over (so nobody gets help during the match). */
-const isPro=()=>!!(NET.admin||S.prof.pro);
+const isPro=()=>!!(NET.admin||S.prof.proTill>Date.now()); /* proTill comes from the server, see "Buying coins and Pro" */
 const ANA_MS=350,EXPL_MS=1500;
 /* Free players get one game analysis a day (a 2-game duel counts as one). Signed in, the server keeps count
    (free_analysis in schema.sql); offline, this device does. S.anaNext = when the next free one opens, once known. */
@@ -2757,7 +2757,7 @@ ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>${k==='sound'?`<div class="set vol${on?'':' off'}"><span>${tx('Volume')}</span><input type="range" id="svol" min="0" max="100" step="5" value="${p.vol==null?100:p.vol}" aria-label="${tx('Volume')}"${on?'':' disabled'}><b id="svolN">${p.vol==null?100:p.vol}%</b></div>`:''}`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
-<div style="margin:14px 0 12px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('Cats pieces by Maurizio Monge (MIT).')} <a href="skins/cats/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Gem Pixel pieces by Graciano Choc (CC0).')} ${tx('Dinos pieces based on ChessSkins by NikAgs (MIT).')} <a href="skins/dinos/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Heroes and skeletons by KayKit, farm and jungle animals by Kenney, carved wood pieces by Screaming Brain Studios (all CC0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
+<div style="margin:14px 0 12px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('Cats pieces by Maurizio Monge (MIT).')} <a href="skins/cats/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Gem Pixel pieces by Graciano Choc (CC0).')} ${tx('Dinos pieces based on ChessSkins by NikAgs (MIT).')} <a href="skins/dinos/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Heroes and skeletons by KayKit, farm and jungle animals by Kenney, carved wood pieces by Screaming Brain Studios (all CC0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}${p.proTill>Date.now()?` <b>${tx('Cancel Pro first: deleting your account does not stop the payments.')}</b>`:''}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
@@ -3663,7 +3663,7 @@ async function netSignedIn(user){
     await bdSync({first:true});
     if(S.scr==='auth'||S.scr==='studio'&&!NET.admin){S.scr='home';if(canClaim())S.sheet='daily'}
     if(location.hash==='#studio'&&NET.admin){S.scr='studio';S.sheet=null}
-    render();netResume();frPoll();frLink()}
+    render();netResume();frPoll();frLink();payLoad().then(payBack)}
   catch(e){S.au={...S.au,busy:false,down:netDown(e),msg:netWhy(e)};S.scr='auth';render()}}
 
 /* Copy the server's answer into the local profile. The server is always right about coins and items. */
@@ -4239,6 +4239,77 @@ const DAY_PILES=[()=>cFace(32,32,1.750),()=>stackAnd(2,-19),()=>stackAnd(3,-18),
  ()=>cStack(32,40,8)+cStack(14.500,47,6)+cStack(49.500,47,6)+cFace(24,49,1.020,-10)+cFace(42,50,1.020,10)];
 const dayPile=i=>`<svg class="cs dpile" viewBox="0 0 64 64" aria-hidden="true">${DAY_PILES[i]()}</svg>`;
 
+/* ===== Buying coins and Pro =====
+   Real money. No price is written here: the website asks our server, which reads them from Stripe, and the phone apps ask
+   Apple or Google. Nothing is given by this page either: the store tells our server about the payment, the server adds the
+   coins or Pro once, and this page only looks until it sees that (payWait).
+   Closed until the server says it's open (table shop_open), so the buttons then still say "Soon".
+   In the phone apps window.KBNative.pay does the buying:
+     products(ids) -> [{id, price: '€1.99'}]    buy(id, playerId) -> true, or false when cancelled    restore(playerId) */
+const PAY_IDS=['coins_500','coins_1200','coins_3000','coins_7500','pro_month','pro_year'],PAYKEY='customChess.paying.v1';
+const PAY_MANAGE={stripe:'https://app.link.com',app_store:'https://apps.apple.com/account/subscriptions',play_store:'https://play.google.com/store/account/subscriptions'};
+const payApp=()=>window.KBNative||null;
+const payOn=()=>!!(NET.user&&S.pay&&S.pay.user===NET.user.id&&S.pay.list.length);
+const payItem=id=>payOn()&&S.pay.list.find(x=>x.id===id);
+const payDate=t=>new Date(t).toLocaleDateString(LANG,{day:'numeric',month:'long',year:'numeric'});
+async function payCall(body){const{data,error}=await slow(NET.sb.functions.invoke('pay',{body}),20000);
+  if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw Error(m)}
+  return data}
+function payStore(m){const p=S.prof;p.proTill=m.pro?Date.parse(m.pro_until)+864e5:0;p.proEnd=m.pro_until?Date.parse(m.pro_until):0;p.proShop=m.pro_store||'';try{localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}}
+/* Is the shop open, what does everything cost here, and does this player have Pro? */
+async function payLoad(){const u=NET.user&&NET.user.id;if(!u)return;
+  try{const m=await rpc('my_store');if(!NET.user||NET.user.id!==u||!m)return;payStore(m);
+    const app=payApp(),open=m[app?app.platform:'web'];let list=[];
+    if(open&&app&&app.pay)list=await app.pay.products(PAY_IDS);
+    else if(open&&!app)list=(await payCall({t:'list'})).list.map(x=>({id:x.id,price:new Intl.NumberFormat(LANG,{style:'currency',currency:x.currency}).format(x.amount/100)}));
+    if(!NET.user||NET.user.id!==u)return;
+    S.pay={...S.pay,user:u,bought:m.bought,list}}
+  catch(e){console.warn('Shop prices failed:',e)}
+  if(S.scr==='shop'&&!S.sheet)render()}
+function paySay(msg,bad){S.pay={...S.pay,busy:'',msg,bad:!!bad};if(S.scr==='shop')render()}
+async function payBuy(id){if(!payItem(id)||S.pay.busy)return;
+  S.pay={...S.pay,busy:id,msg:''};render();const app=payApp(),u=NET.user.id;
+  try{
+    const had=(await rpc('my_store')).bought;
+    localStorage.setItem(PAYKEY,JSON.stringify({u,id,had,at:Date.now()}));
+    if(app){if(await app.pay.buy(id,u)){paySay(tx('Thank you! Adding it to your account...'));payWait(true)}else{localStorage.removeItem(PAYKEY);paySay('')}}
+    else location.href=(await payCall({t:'buy',product:id,lang:LANG})).url}
+  catch(e){try{localStorage.removeItem(PAYKEY)}catch(x){}paySay(netWhy(e),true)}}
+/* Look for the payment on the server. loud = the player surely paid, so say what is happening. */
+let payLook=0;
+async function payWait(loud){let w;try{w=JSON.parse(localStorage.getItem(PAYKEY))}catch(e){}
+  if(!w||!NET.user||w.u!==NET.user.id||Date.now()-w.at>864e5)return;
+  const me=++payLook;
+  for(let i=0;i<(loud?20:3);i++){
+    if(i)await new Promise(r=>setTimeout(r,i<8?2000:5000));
+    if(me!==payLook||!NET.user||NET.user.id!==w.u)return;
+    try{const m=await rpc('my_store');if(m.bought>w.had){
+      localStorage.removeItem(PAYKEY);payStore(m);netMerge(await rpc('me'));
+      const n=+w.id.split('_')[1];paySay(n?tx('Thank you! {n} coins were added.',{n:fmt(n)}):tx('Thank you! You have Pro now.'));
+      if(n)popCoins(n);if(TABS.includes(S.scr))$('#top').innerHTML=vTop();return}}catch(e){}}
+  if(loud)paySay(tx('Your payment is not here yet. It can take a few minutes, and it will be added by itself.'))}
+/* Back from the Stripe page: ?paid=<item> after paying, ?paid=no after going back. */
+function payBack(){const v=new URLSearchParams(location.search).get('paid');
+  if(!v)return payWait(false);
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  if(v==='no'){try{localStorage.removeItem(PAYKEY)}catch(e){}}
+  S.sheet=null;S.scr='shop';S.jump=v.startsWith('pro')?'pro':'coins';
+  S.pay={list:[],...S.pay,busy:'',msg:v==='no'?tx('Nothing was bought.'):tx('Thank you! Adding it to your account...'),bad:false};render();
+  if(v!=='no')payWait(true)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user){if(S.pay&&S.pay.busy&&!payApp())paySay('');payWait(false)}});
+addEventListener('pageshow',e=>{if(e.persisted&&S.pay&&S.pay.busy)paySay('')});
+const payBtn=(id,cls,label)=>{const x=payItem(id);return x?`<button class="${cls} ok" data-a="payBuy" data-v="${id}"${S.pay.busy?' disabled':''}>${S.pay.busy===id?'...':(label?label+' ':'')+esc(x.price)}</button>`:`<button class="${cls}" disabled>${tx('Soon')}</button>`};
+const payNote=()=>S.pay&&S.pay.msg?`<p class="${S.pay.bad?'msg':'okm'}" role="status">${esc(S.pay.msg)}</p>`:'';
+function payPro(){const p=S.prof;
+  if(p.proTill>Date.now())return `<span class="payon">${okI}<small>${tx('Pro until {d}',{d:payDate(p.proEnd)})}</small></span>`;
+  if(!payItem('pro_month')&&!payItem('pro_year'))return `<button class="btn" disabled>${tx('Soon')}</button>`;
+  return `<span class="paypro">${[['pro_month','/ month'],['pro_year','/ year']].filter(x=>payItem(x[0])).map(([id,per])=>`<button class="btn ok" data-a="payBuy" data-v="${id}"${S.pay.busy?' disabled':''}>${S.pay.busy===id?'...':`${esc(payItem(id).price)} <i>${tx(per)}</i>`}</button>`).join('')}</span>`}
+function payFoot(){const p=S.prof,pro=p.proTill>Date.now(),app=payApp();if(!payOn()&&!pro)return'';
+  return `<div class="payfoot">${pro?`<p>${tx('Pro renews by itself until you cancel it.')} ${PAY_MANAGE[p.proShop]?`<a href="${PAY_MANAGE[p.proShop]}" target="_blank" rel="noopener">${tx('Manage or cancel Pro')}</a>`:''}</p>`
+    :`<p>${tx('Pro renews by itself every month or year until you cancel it. You can cancel at any time, and Pro then stays on until the end of the time you paid for.')}</p>`}
+<p>${tx('Prices include tax. Under 18? Ask a parent before you buy.')}</p>
+<p class="legl">${legA('terms','Terms of use')}${legA('privacy','Privacy policy')}</p>${app&&app.pay&&app.pay.restore?`<button class="btn" data-a="payRestore">${tx('Restore purchases')}</button>`:''}</div>`}
+
 /* ----- shop ----- */
 function vShop(){SHOP_SLOT=rotSlot();const rb=(t,id)=>`<h3 class="rbn" id="sh-${id}"><span>${t}</span></h3>`;
   return `<div class="inner ashop"><div class="shead">${im('i_t_bag')}<div><h2>${tx('Shop')}</h2><p>${CLOCK_IC}${tx('New items in')} <b id="shopCd">${rotLeft()}</b></p></div></div>
@@ -4246,8 +4317,8 @@ function vShop(){SHOP_SLOT=rotSlot();const rb=(t,id)=>`<h3 class="rbn" id="sh-${
 ${S.msg?`<p class="okm">${esc(S.msg)}</p>`:''}
 <button class="free${canClaim()?' go':''}" data-a="sheet" data-v="daily">${im('i_gift')}<span><b>${tx('Daily reward')}</b><small>${canClaim()?tx('Free! Tap to open'):tx('Come back tomorrow')}</small></span><i class="gtag">${canClaim()?tx('Free'):okI}</i></button>
 ${Object.keys(COSK).map(k=>rb(tx(COSK[k]),k)+`<div class="sgrid">${shopPick(k).map(c=>cosCard(c)).join('')}</div>`).join('')}
-${rb(tx('Coins'),'coins')}<div class="sgrid">${[500,1200,3000,7500].map((n,i)=>`<div class="item cn"><div class="sw8">${coinPile(i)}</div><b>${fmt(n)}</b><button class="pbtn" disabled>${tx('Soon')}</button></div>`).join('')}</div>
-${rb('Pro','pro')}<div class="prot">${im('i_crown')}<div><b>${tx('Game analysis')}</b><small>${tx('See your best moves and your mistakes after every game.')} ${tx('Without Pro you get one free game analysis a day.')}</small></div><button class="btn" disabled>${tx('Soon')}</button></div></div>`};
+${rb(tx('Coins'),'coins')}<div class="sgrid">${[500,1200,3000,7500].map((n,i)=>`<div class="item cn"><div class="sw8">${coinPile(i)}</div><b>${fmt(n)}</b>${payBtn('coins_'+n,'pbtn')}</div>`).join('')}</div>${payNote()}
+${rb('Pro','pro')}<div class="prot">${im('i_crown')}<div><b>${tx('Game analysis')}</b><small>${tx('See your best moves and your mistakes after every game.')} ${tx('Without Pro you get one free game analysis a day.')}</small></div>${payPro()}</div>${payFoot()}</div>`};
 
 /* ----- board building: one card per saved board on top, then pieces as cards with their price ----- */
 function vDeck(){const aes=S.deckTab==='aes',tabs=`<div class="tabs3">${[['normal','Normal','i_k_normal'],['mayhem','Mayhem','i_k_mayhem']].map(([k,n,i])=>`<button class="${!aes&&bm()===k?'on':''}" data-a="bmode" data-v="${k}">${im(i)}${tx(n)}</button>`).join('')}<button class="${aes?'on':''}" data-a="deckTab">${im('i_crown')}${tx('My items')}</button></div>`;
@@ -4327,6 +4398,8 @@ act=(a,d)=>{const p=S.prof,from=S.scr;
   if(a==='thTry')S.sheet=null;
   if(a==='seeB'){S.G.seen=1;return}
   if(a==='jump'){S.jump=d.v;return}
+  if(a==='payBuy'){payBuy(d.v);return}
+  if(a==='payRestore'){payApp().pay.restore(NET.user.id).then(()=>payLoad()).then(()=>paySay(tx('Your purchases are up to date.'))).catch(e=>paySay(netWhy(e),true));return}
   if(a==='deckTab'&&d.go){S.scr='deck';if(!S.bm){S.bm=gmB();S.eid=deck().id}}
   if(a==='tab'&&d.st==='coins')S.jump='coins';
   act0(a,d)};
@@ -4494,6 +4567,9 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .pbtn{border:0;background:rgba(28,6,48,.55);min-height:40px;font:400 15px var(--hf);-webkit-text-stroke:2.5px var(--ol);paint-order:stroke fill;color:#fff;border-radius:11px}.wide2 .pbtn{font-size:18px;min-height:44px}.wide2 .pbtn .coin{width:22px;height:22px}.pbtn.ok{border:0}
 .item .av{border-width:4px}
 .item.cn .sw8{background:radial-gradient(circle at 50% 60%,#5fd8ff,#2a7de0)}.item.cn img{width:100%;height:100%;object-fit:contain}
+.paypro{display:grid;gap:8px}.paypro .btn{white-space:nowrap;padding:8px 12px}.paypro i{font-style:normal;font-size:.75em}
+.payon{display:grid;justify-items:center;text-align:center;max-width:110px}.payon .tk{width:30px;height:30px}
+.payfoot{margin-top:14px;font-size:13px;text-align:center}.payfoot .legl{justify-content:center}.payfoot p{margin:6px 0}
 .prot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:linear-gradient(#ffd23a,#ffab08);box-shadow:0 0 0 3px var(--ol),inset 0 3px 0 rgba(255,255,255,.65),inset 0 -8px 0 var(--y3),0 5px 0 3px rgba(24,4,40,.4)}.prot img{width:72px}.prot div{flex:1;display:grid}.prot b{font-size:20px}.prot small{color:#4a2600;font-weight:700}
 
 /* board building */
