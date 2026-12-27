@@ -11,11 +11,12 @@ sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 tools=$(dirname "$(find "$sdk/cmdline-tools" -name sdkmanager | sort -V | tail -1)")
 export PATH="$tools:$sdk/platform-tools:$sdk/emulator:$PATH"
 export ANDROID_AVD_HOME="$PWD/out-avd"; mkdir -p "$ANDROID_AVD_HOME"
-image="system-images;${PHONE:-android-36;google_apis};x86_64"
+image='system-images;android-36;google_apis;x86_64'
 yes | sdkmanager platform-tools emulator "$image" > out/tools.txt 2>&1 || { tail -20 out/tools.txt; exit 1; }
 echo no | avdmanager create avd -f -n test -k "$image" -d pixel_7 || exit 1
 ls -l /dev/kvm
-emulator -avd test -no-window ${PHONE_FLAGS:--gpu swiftshader_indirect} -no-snapshot -noaudio -no-boot-anim > out/emulator.txt 2>&1 &
+# swangle: with the other software graphics (swiftshader) the virtual phone itself crashes.
+emulator -avd test -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim > out/emulator.txt 2>&1 &
 emu=$!
 sleep 5; kill -0 $emu || { cat out/emulator.txt; exit 1; }
 timeout 420 "$(type -P adb)" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 out/emulator.txt; exit 1; }
