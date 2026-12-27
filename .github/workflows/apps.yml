@@ -10,7 +10,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +37,7 @@ jobs:
 
   iphone:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v7

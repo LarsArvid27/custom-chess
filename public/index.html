@@ -2757,7 +2757,7 @@ ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>${k==='sound'?`<div class="set vol${on?'':' off'}"><span>${tx('Volume')}</span><input type="range" id="svol" min="0" max="100" step="5" value="${p.vol==null?100:p.vol}" aria-label="${tx('Volume')}"${on?'':' disabled'}><b id="svolN">${p.vol==null?100:p.vol}%</b></div>`:''}`).join('')}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
-<div style="margin:14px 0 12px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('Cats pieces by Maurizio Monge (MIT).')} <a href="skins/cats/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Gem Pixel pieces by Graciano Choc (CC0).')} ${tx('Dinos pieces based on ChessSkins by NikAgs (MIT).')} <a href="skins/dinos/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Heroes and skeletons by KayKit, farm and jungle animals by Kenney, carved wood pieces by Screaming Brain Studios (all CC0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}${p.proTill>Date.now()?` <b>${tx('Cancel Pro first: deleting your account does not stop the payments.')}</b>`:''}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
+<div style="margin:14px 0 12px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('Cats pieces by Maurizio Monge (MIT).')} <a href="skins/cats/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Gem Pixel pieces by Graciano Choc (CC0).')} ${tx('Dinos pieces based on ChessSkins by NikAgs (MIT).')} <a href="skins/dinos/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Heroes and skeletons by KayKit, farm and jungle animals by Kenney, carved wood pieces by Screaming Brain Studios (all CC0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}${p.proTill>Date.now()&&!(S.pay&&S.pay.ends)?` <b>${tx('Cancel Pro first: deleting your account does not stop the payments.')}</b>`:''}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
   if(S.sheet==='mode')h=`<h2>${tx('Game mode')}</h2><div class="abs">
 <button class="ab${vs()?' on':''}" data-a="mode" data-v="bot">${icon('bot')}<span><b>${tx('Against a bot')}</b></span></button>
 <button class="ab${p.mode==='2p'?' on':''}" data-a="mode" data-v="2p">${icon('duo')}<span><b>${tx('Two players, one device')}</b></span></button></div>
@@ -4247,7 +4247,8 @@ const dayPile=i=>`<svg class="cs dpile" viewBox="0 0 64 64" aria-hidden="true">$
    In the phone apps window.KBNative.pay does the buying:
      products(ids) -> [{id, price: '€1.99'}]    buy(id, playerId) -> true, or false when cancelled    restore(playerId) */
 const PAY_IDS=['coins_500','coins_1200','coins_3000','coins_7500','pro_month','pro_year'],PAYKEY='customChess.paying.v1';
-const PAY_MANAGE={stripe:'https://app.link.com',app_store:'https://apps.apple.com/account/subscriptions',play_store:'https://play.google.com/store/account/subscriptions'};
+/* Pro from the website is managed on a Stripe page that our server opens for this player (payManage). */
+const PAY_MANAGE={app_store:'https://apps.apple.com/account/subscriptions',play_store:'https://play.google.com/store/account/subscriptions'};
 const payApp=()=>window.KBNative||null;
 const payOn=()=>!!(NET.user&&S.pay&&S.pay.user===NET.user.id&&S.pay.list.length);
 const payItem=id=>payOn()&&S.pay.list.find(x=>x.id===id);
@@ -4265,7 +4266,13 @@ async function payLoad(){const u=NET.user&&NET.user.id;if(!u)return;
     if(!NET.user||NET.user.id!==u)return;
     S.pay={...S.pay,user:u,bought:m.bought,list}}
   catch(e){console.warn('Shop prices failed:',e)}
-  if(S.scr==='shop'&&!S.sheet)render()}
+  if(S.scr==='shop'&&!S.sheet)render();
+  if(S.prof.proTill>Date.now()&&S.prof.proShop==='stripe')payCall({t:'sub'}).then(r=>{if(!NET.user||NET.user.id!==u||typeof r.ends!=='boolean')return;S.pay={list:[],...S.pay,ends:r.ends};if(S.scr==='shop'&&!S.sheet)render()}).catch(()=>{})}
+async function payManage(){if(S.pay&&S.pay.busy)return;S.pay={list:[],...S.pay,busy:'manage',msg:''};render();
+  try{const{url}=await payCall({t:'manage',lang:LANG});
+    if(payApp()){const a=document.createElement('a');a.href=url;a.target='_blank';document.body.append(a);a.click();a.remove();paySay('')} /* the app opens such links in the phone's browser */
+    else location.href=url}
+  catch(e){console.warn('Manage Pro failed:',e);paySay(tx('The page to manage Pro did not open. Try again later, or cancel with the link in your receipt email.'),true)}}
 function paySay(msg,bad){S.pay={...S.pay,busy:'',msg,bad:!!bad};if(S.scr==='shop')render()}
 async function payBuy(id){if(!payItem(id)||S.pay.busy)return;
   S.pay={...S.pay,busy:id,msg:''};render();const app=payApp(),u=NET.user.id;
@@ -4293,7 +4300,7 @@ function payBack(){const v=new URLSearchParams(location.search).get('paid');
   if(!v)return payWait(false);
   try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
   if(v==='no'){try{localStorage.removeItem(PAYKEY)}catch(e){}}
-  S.sheet=null;S.scr='shop';S.jump=v.startsWith('pro')?'pro':'coins';
+  S.sheet=null;S.scr='shop';S.jump=v.startsWith('pro')||v==='manage'?'pro':'coins';if(v==='manage'){render();return}
   S.pay={list:[],...S.pay,busy:'',msg:v==='no'?tx('Nothing was bought.'):tx('Thank you! Adding it to your account...'),bad:false};render();
   if(v!=='no')payWait(true)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user){if(S.pay&&S.pay.busy&&!payApp())paySay('');payWait(false)}});
@@ -4301,11 +4308,11 @@ addEventListener('pageshow',e=>{if(e.persisted&&S.pay&&S.pay.busy)paySay('')});
 const payBtn=(id,cls,label)=>{const x=payItem(id);return x?`<button class="${cls} ok" data-a="payBuy" data-v="${id}"${S.pay.busy?' disabled':''}>${S.pay.busy===id?'...':(label?label+' ':'')+esc(x.price)}</button>`:`<button class="${cls}" disabled>${tx('Soon')}</button>`};
 const payNote=()=>S.pay&&S.pay.msg?`<p class="${S.pay.bad?'msg':'okm'}" role="status">${esc(S.pay.msg)}</p>`:'';
 function payPro(){const p=S.prof;
-  if(p.proTill>Date.now())return `<span class="payon">${okI}<small>${tx('Pro until {d}',{d:payDate(p.proEnd)})}</small></span>`;
+  if(p.proTill>Date.now())return `<span class="payon">${okI}<small>${tx(S.pay&&S.pay.ends?'Pro ends on {d}':'Pro until {d}',{d:payDate(p.proEnd)})}</small></span>`;
   if(!payItem('pro_month')&&!payItem('pro_year'))return `<button class="btn" disabled>${tx('Soon')}</button>`;
   return `<span class="paypro">${[['pro_month','/ month'],['pro_year','/ year']].filter(x=>payItem(x[0])).map(([id,per])=>`<button class="btn ok" data-a="payBuy" data-v="${id}"${S.pay.busy?' disabled':''}>${S.pay.busy===id?'...':`${esc(payItem(id).price)} <i>${tx(per)}</i>`}</button>`).join('')}</span>`}
 function payFoot(){const p=S.prof,pro=p.proTill>Date.now(),app=payApp();if(!payOn()&&!pro)return'';
-  return `<div class="payfoot">${pro?`<p>${tx('Pro renews by itself until you cancel it.')} ${PAY_MANAGE[p.proShop]?`<a href="${PAY_MANAGE[p.proShop]}" target="_blank" rel="noopener">${tx('Manage or cancel Pro')}</a>`:''}</p>`
+  return `<div class="payfoot">${pro?`<p>${S.pay&&S.pay.ends?tx('You cancelled Pro. It ends on {d} and you will not be charged again.',{d:payDate(p.proEnd)}):tx('Pro renews by itself until you cancel it.')}</p><p>${p.proShop==='stripe'?`<button class="btn" data-a="payManage"${S.pay&&S.pay.busy?' disabled':''}>${S.pay&&S.pay.busy==='manage'?'...':tx(S.pay&&S.pay.ends?'Manage Pro':'Manage or cancel Pro')}</button>`:PAY_MANAGE[p.proShop]?`<a href="${PAY_MANAGE[p.proShop]}" target="_blank" rel="noopener">${tx('Manage or cancel Pro')}</a>`:''}</p>`
     :`<p>${tx('Pro renews by itself every month or year until you cancel it. You can cancel at any time, and Pro then stays on until the end of the time you paid for.')}</p>`}
 <p>${tx('Prices include tax. Under 18? Ask a parent before you buy.')}</p>
 <p class="legl">${legA('terms','Terms of use')}${legA('privacy','Privacy policy')}</p>${app&&app.pay&&app.pay.restore?`<button class="btn" data-a="payRestore">${tx('Restore purchases')}</button>`:''}</div>`}
@@ -4399,6 +4406,7 @@ act=(a,d)=>{const p=S.prof,from=S.scr;
   if(a==='seeB'){S.G.seen=1;return}
   if(a==='jump'){S.jump=d.v;return}
   if(a==='payBuy'){payBuy(d.v);return}
+  if(a==='payManage'){payManage();return}
   if(a==='payRestore'){payApp().pay.restore(NET.user.id).then(()=>payLoad()).then(()=>paySay(tx('Your purchases are up to date.'))).catch(e=>paySay(netWhy(e),true));return}
   if(a==='deckTab'&&d.go){S.scr='deck';if(!S.bm){S.bm=gmB();S.eid=deck().id}}
   if(a==='tab'&&d.st==='coins')S.jump='coins';
