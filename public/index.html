@@ -1876,7 +1876,7 @@ const FISH={w:null,ready:null,q:Promise.resolve(),job:null,vars:new Set(),n:0,fa
 function fishStart(){
   if(FISH.ready)return FISH.ready;
   FISH.ready=new Promise((res,rej)=>{
-    let w;try{w=new Worker('fish/fish-worker.js')}catch(err){rej(err);return}
+    let w;try{w=NAT?NAT.fishWorker():new Worker('fish/fish-worker.js')}catch(err){rej(err);return}
     FISH.w=w;FISH.job={re:/^uciok/,lines:[],res,rej};
     w.onmessage=ev=>{const d=ev.data,j=FISH.job;if(d&&d.err){fishStop(d.err);return}if(!j)return;j.lines.push(String(d));if(j.re.test(String(d))){FISH.job=null;j.res(j.lines)}};
     w.onerror=ev=>fishStop(ev.message||'worker error');
@@ -3533,6 +3533,13 @@ function timeKey(e){const K={ArrowLeft:-1,ArrowRight:1,Home:-1e4,End:1e4}[e.key]
   else return false;
   e.preventDefault();if(e.repeat||Math.abs(K)>1)S.fx=null;render();return true}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.sheet){S.sheet=null;render()}else if(S.scr==='game'&&S.G&&S.G.pick){promoBack();render()}}if(timeKey(e))return;if(e.key==='Enter'&&e.target.id==='frcode'){act('frAdd',{});render()}});
+/* The Android app's back button. True = the game used it; false = nothing to go back to, so the app steps aside.
+   In a running game it does nothing, so a wrong tap can't lose the game (the Leave button is there for that). */
+window.KBBack=()=>{if(!S)return false;
+  if(S.sheet){S.sheet=null;S.reset=false;render();return true}
+  if(S.scr==='game'&&S.G){if(S.G.pick){promoBack();render()}else if(S.G.over){act('leave',{});render()}return true}
+  if(S.scr!=='home'&&TABS.includes(S.scr)){act('tab',{v:'home'});render();return true}
+  return S.scr!=='home'&&S.scr!=='auth'};
 let lp=null,skipClick=false;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-help]');if(h){clearTimeout(lp);lp=setTimeout(()=>{skipClick=true;S.sheet='help';S.helpT=h.dataset.help;render()},450)}},true);
 for(const ev of['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(ev,e=>{if(ev!=='pointermove'||e.movementX**2+e.movementY**2>16)clearTimeout(lp);if(ev==='pointerup'&&skipClick)setTimeout(()=>skipClick=false,0)},true);
@@ -3578,7 +3585,9 @@ addEventListener('resize',()=>{if(TABS.includes(S.scr))$('#nav').innerHTML=vNav(
 let INST=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(S.sheet==='settings'||S.sheet==='install')render()});
 window.addEventListener('appinstalled',()=>{INST=null;if(S.sheet==='install')S.sheet=null;render()});
-const isApp=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')}catch(e){return false}};
+/* The iPhone and Android apps (folder app/ in the project) load native.js first, which makes window.KBNative. On the website NAT is null. */
+const NAT=window.KBNative||null;
+const isApp=()=>{if(NAT)return true;try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')}catch(e){return false}};
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function install(){if(INST){const e=INST;INST=null;e.prompt();(e.userChoice||Promise.resolve()).then(()=>render()).catch(()=>{});return}S.sheet='install';render()}
 function vInstall(){const ios=isIOS(),and=/Android/.test(navigator.userAgent);
@@ -3586,7 +3595,7 @@ const steps=ios?[tx('Open kingbreak.app in Safari.'),tx('Tap the Share button (t
 :and?[tx('Open kingbreak.app in Chrome.'),tx('Tap the menu (three dots, top right).'),tx('Tap "Install app" or "Add to Home screen".'),tx('Tap "Install". Kingbreak is now on your home screen.')]
 :[tx('Open kingbreak.app in Chrome or Edge.'),tx('Click the install icon at the right end of the address bar.'),tx('Click "Install". Kingbreak opens in its own window.')];
 return `<h2>${tx('Install the app')}</h2><p>${tx('Kingbreak works like a normal app: its own icon, full screen, and it still opens with a bad connection.')}</p><ol class="inst">${steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${ios?`<p class="mute" style="font-size:13px">${tx('You need to sign in again inside the app the first time.')}</p>`:''}`}
-const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=['google'];
+const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV',SB_LOGIN=NAT?NAT.logins:['google'];
 const netTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}};
 /* Shown when the server can't be reached (for example LaLiga's football-match blocking of Cloudflare in Spain). */
 const BLOCKED_MSG="We couldn't connect to the server.";
@@ -3602,7 +3611,7 @@ function later(k,ms,f){clearTimeout(NET.t[k]);NET.t[k]=setTimeout(f,ms)}
 async function netInit(){
   if(!SB_URL||!SB_KEY)return;
   NET.on=true;S.scr='auth';S.sheet=null;S.au={mode:'in',email:'',pw:'',msg:'',busy:true};render();
-  try{const{createClient}=await slow(import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),15000);
+  try{const{createClient}=NAT||await slow(import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'),15000);
     NET.sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
   catch(e){S.au={...S.au,busy:false,down:true,msg:netWhy(e)};render();return}
   netLoadArt();
@@ -3628,7 +3637,12 @@ function googleWhy(e){const m=(e&&(e.message||e))+'';
   if(/already (linked|exists)|identity_already_exists|already been registered/i.test(m))return tx('This Google account already belongs to another Kingbreak account.');
   if(/access_denied|cancel/i.test(m))return tx('Google sign-in was cancelled.');
   return typeof e==='string'?tx("Google sign-in didn't work: {m}",{m}):netWhy(e)}
+function appleWhy(e){const m=(e&&(e.message||e))+'';
+  if(/provider is not enabled|not enabled|Unsupported provider/i.test(m))return tx("Apple sign-in isn't switched on yet. Please use email for now.");
+  if(/cancel/i.test(m))return tx('Apple sign-in was cancelled.');
+  return netWhy(e)}
 async function linkGoogle(){S.linkBusy=true;S.linkMsg='';render();
+  if(NAT){try{const{user}=await NAT.oauth(NET.sb,SB_URL,SB_KEY,'google',true);if(user)NET.user=user}catch(e){S.linkMsg=googleWhy(e)}S.linkBusy=false;render();return}
   try{const{error}=await NET.sb.auth.linkIdentity({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
   catch(e){S.linkBusy=false;S.linkMsg=googleWhy(e);render()}}
 /* When Google sends the player back with an error, it is in the address. Read it, then clean the address. */
@@ -3785,10 +3799,11 @@ ${SB_LOGIN.length?`<div class="aor"><span>${tx('or')}</span></div>`:''}
   return `<div class="auth"><div class="auc"><h1 class="aut"><img src="kingbreak-wide.svg" alt="Kingbreak" width="320" height="100"></h1>${lg}${a.msg?`<p class="aumsg${a.down?' down':''}" role="status">${esc(a.msg)}</p>`:''}${body}</div></div>`}
 
 async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
-  const em=(au.email||'').trim(),back=location.origin+location.pathname;
+  const em=(au.email||'').trim(),back=NAT?NAT.site:location.origin+location.pathname;
   const say=msg=>{au.busy=false;au.msg=msg;render()};
   au.busy=true;au.msg='';render();
   try{
+    if(a==='auOAuth'&&NAT){await NAT.oauth(sb,SB_URL,SB_KEY,d.v);return}
     if(a==='auOAuth'){const{error}=await sb.auth.signInWithOAuth({provider:d.v,options:{redirectTo:back}});if(error)throw error;return}
     if(a==='auEmail'){
       if(!/^\S+@\S+\.\S+$/.test(em))return say(tx('Enter your email address.'));
@@ -3802,7 +3817,7 @@ async function auAct(a,d){const au=S.au,sb=NET.sb;if(!sb)return;
     if(a==='auNewPw'){if((au.pw||'').length<8)return say(tx('Passwords need at least 8 characters.'));
       const{error}=await sb.auth.updateUser({password:au.pw});if(error)throw error;au.pw='';au.mode='in';
       const{data}=await sb.auth.getSession();if(data.session)return netSignedIn(data.session.user);return say(tx('Password saved. Sign in with it now.'))}
-  }catch(e){say(/Invalid login/i.test(e.message||'')?tx("That email and password don't match."):a==='auOAuth'?googleWhy(e):netWhy(e))}}
+  }catch(e){say(/Invalid login/i.test(e.message||'')?tx("That email and password don't match."):a==='auOAuth'?(d.v==='apple'?appleWhy(e):googleWhy(e)):netWhy(e))}}
 
 /* ===== Online duels =====
    The server runs the real game; this page shows it and sends what the player does.
@@ -3969,7 +3984,8 @@ function frAct(a,d){const f=NET.fr;S.frMsg='';
     case'frUndo':frSet(rpc('friend_remove',{p_id:d.id}));return;
     case'frCopy':{if(!f)return;const done=()=>{S.frCopied=true;render();setTimeout(()=>{S.frCopied=false;if(S.scr==='friends')render()},1800)};
       try{navigator.clipboard.writeText(f.code).then(done,()=>{})}catch(e){}return}
-    case'frShare':{if(!f)return;const url=location.origin+location.pathname+'#add='+f.code,text=tx('Add me as a friend on Kingbreak! My friend code is {c}.',{c:f.code});
+    case'frShare':{if(!f)return;const url=(NAT?NAT.site:location.origin+location.pathname)+'#add='+f.code,text=tx('Add me as a friend on Kingbreak! My friend code is {c}.',{c:f.code});
+      if(NAT){NAT.share({title:'Kingbreak',text,url}).catch(()=>{});return}
       if(navigator.share){navigator.share({title:'Kingbreak',text,url}).catch(()=>{});return}
       try{navigator.clipboard.writeText(text+' '+url).then(()=>{S.frOk=true;S.frMsg=tx('Link copied. Send it to your friend.');render()},()=>{})}catch(e){}return}
     case'chal':S.chTo=d.id;S.chChaos=false;S.sheet='chal';return;
@@ -4102,7 +4118,7 @@ const start0=d=>{
   if(S.scr==='home'&&canClaim())S.sheet='daily';
   render();if(S.scr==='place')startTick();maybeBot();if(!NET.sb)netInit();
   /* Keep a copy of the game on the device, so it still opens when the site can't be reached. */
-  try{if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))&&SB_URL)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}};
+  try{if(!NAT&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))&&SB_URL)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}};
 /* ===== Arcade look (26 Dec 2026, Lars) =====
    The screens of the menu (Play, Shop, Board, Bots, Friends), the VS screen, the result screen and the frame around every pop-up.
    Styles: the #arcade block at the end of the page. Pictures: art/ (st_* = the ten famous games on stage, i_* = icons). */

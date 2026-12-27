@@ -1,0 +1,69 @@
+# Builds the iPhone and Android apps (folder app/) and opens each one on a virtual phone.
+# Runs when the app folder changes, or by hand: Actions > Phone apps > Run workflow.
+name: Phone apps
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/**', '.github/workflows/apps.yml']
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run android
+      - name: Android tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" > /dev/null || true
+      - name: Build the store version (not signed here)
+        working-directory: app/android
+        run: ./gradlew --no-daemon bundleRelease && ls -l app/build/outputs/bundle/release
+      - name: Build the test version
+        run: node test/add-selftest.mjs android/app/src/main/assets/public && cd android && ./gradlew --no-daemon assembleDebug
+      - name: Let the virtual phone run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          working-directory: app
+          script: bash test/android.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android, path: app/out }
+
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run ios
+      - run: node test/add-selftest.mjs ios/App/App/public
+      - name: Build for the virtual iPhone
+        run: >
+          set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          | grep -E "error|warning: .*App/|BUILD" 
+      - run: bash test/iphone.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: iphone, path: app/out }
