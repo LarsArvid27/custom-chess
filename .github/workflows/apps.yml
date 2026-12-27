@@ -7,10 +7,6 @@ on:
     paths: ['app/**', '.github/workflows/apps.yml']
 permissions:
   contents: read
-concurrency:
-  group: apps-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -33,6 +29,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get install -y -qq imagemagick > /dev/null
       - run: bash test/android.sh
       - uses: actions/upload-artifact@v7
         if: always()

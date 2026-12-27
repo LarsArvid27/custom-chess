@@ -5,11 +5,14 @@ mkdir -p out
 sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 tools=$(dirname "$(find "$sdk/cmdline-tools" -name sdkmanager | sort -V | tail -1)")
 export PATH="$tools:$sdk/platform-tools:$sdk/emulator:$PATH"
+export ANDROID_AVD_HOME="$PWD/out-avd"; mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-36;google_apis;x86_64'
 yes | sdkmanager platform-tools emulator "$image" > out/tools.txt 2>&1 || { tail -20 out/tools.txt; exit 1; }
 echo no | avdmanager create avd -f -n test -k "$image" -d pixel_7 || exit 1
 ls -l /dev/kvm
 emulator -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim > out/emulator.txt 2>&1 &
+emu=$!
+sleep 5; kill -0 $emu || { cat out/emulator.txt; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 out/emulator.txt; exit 1; }
 sleep 5
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
