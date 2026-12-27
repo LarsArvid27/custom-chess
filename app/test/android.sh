@@ -10,11 +10,13 @@ image='system-images;android-36;google_apis;x86_64'
 yes | sdkmanager platform-tools emulator "$image" > out/tools.txt 2>&1 || { tail -20 out/tools.txt; exit 1; }
 echo no | avdmanager create avd -f -n test -k "$image" -d pixel_7 || exit 1
 ls -l /dev/kvm
-emulator -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim > out/emulator.txt 2>&1 &
+emulator -avd test -memory 4096 -cores 4 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim > out/emulator.txt 2>&1 &
 emu=$!
 sleep 5; kill -0 $emu || { cat out/emulator.txt; exit 1; }
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -20 out/emulator.txt; exit 1; }
-sleep 5
+# A fresh phone is busy for a while after it starts; wait until it calms down.
+for _ in $(seq 30); do l=$(adb shell cat /proc/loadavg | cut -d. -f1); [ "$l" -lt 4 ] && break; sleep 5; done; echo "load $(adb shell cat /proc/loadavg)"
+adb root > /dev/null; sleep 2
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 # The first start on a fresh virtual phone is very slow, so open the app once before the real test.
 adb logcat -c
@@ -37,4 +39,7 @@ adb shell settings put system user_rotation 0
 adb shell input keyevent HOME; sleep 1
 adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'app.kingbreak.game://auth?error=test' | tee out/link.txt
 adb logcat -d > out/log.txt; grep -A12 'ANR in' out/log.txt | head -30; adb shell dumpsys webviewupdate | grep -i 'current webview'
+# If the app hung, show what its main thread was doing.
+adb shell 'cat /data/anr/anr_* 2>/dev/null' | grep -A40 '"main" prio' | head -90
+adb logcat -d | grep -E 'Skipped [0-9]+ frames|Displayed app.kingbreak' | tail -12
 bash test/check.sh android
