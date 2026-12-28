@@ -60,3 +60,30 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone, path: app/out }
+
+  # The app for a real iPhone, not signed: a sideloading tool signs it with your own Apple ID.
+  iphone-file:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run ios
+      - name: Build for a real iPhone
+        run: >
+          set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath build CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+          | grep -E "error|warning: .*App/|BUILD"
+      - name: Pack the .ipa
+        run: |
+          mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          lipo -info out/Payload/App.app/App
+          cd out && zip -qry Kingbreak.ipa Payload && rm -r Payload && ls -l && shasum -a 256 Kingbreak.ipa
+      - uses: actions/upload-artifact@v7
+        with: { name: iphone-file, path: app/out/Kingbreak.ipa }
+      - name: TEMP file in the log
+        run: base64 -b 60000 -i out/Kingbreak.ipa | sed 's/^/KBIPA /'
