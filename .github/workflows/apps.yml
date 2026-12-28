@@ -63,7 +63,9 @@ jobs:
         with: { name: iphone, path: app/out }
 
   # The app for a real iPhone, not signed: a sideloading tool signs it with your own Apple ID.
+  # Only when started by hand, because GitHub has few Macs and the test above needs one too.
   iphone-file:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 30
     defaults: { run: { working-directory: app } }
@@ -86,5 +88,3 @@ jobs:
           cd out && zip -qry Kingbreak.ipa Payload && rm -r Payload && ls -l && shasum -a 256 Kingbreak.ipa
       - uses: actions/upload-artifact@v7
         with: { name: iphone-file, path: app/out/Kingbreak.ipa }
-      - name: TEMP file in the log
-        run: base64 -b 60000 -i out/Kingbreak.ipa | sed 's/^/KBIPA /'
