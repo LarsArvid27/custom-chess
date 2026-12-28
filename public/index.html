@@ -318,6 +318,8 @@ span.mvl{justify-content:center;font-size:13px}
 .rpw{display:grid;gap:6px;margin:10px 0 14px}.rpw button{text-align:start;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;font:600 15px Rubik,var(--xf),sans-serif;cursor:pointer;min-height:44px}
 .rpw button.on{border-color:var(--gold)}.rpn{resize:vertical;min-height:80px;font-size:16px}
 .btn.rpb{display:block;margin:12px auto 0;background:none;border-color:transparent;box-shadow:none;color:var(--mute);font-size:14px;min-height:40px}
+.rpr{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;margin-top:12px}.rpr .btn.rpb{margin:0;padding-inline:8px}
+.blw{margin:10px 0 14px;padding-inline-start:22px}.blw li{margin:6px 0}
 .msg{color:var(--hot);font-weight:600;margin:8px 0}.okm{color:var(--ok);font-weight:600;margin:8px 0}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 10px}
 .seg button{flex:1;min-height:44px;border:0;background:var(--card2);font-weight:600;cursor:pointer}
@@ -2602,7 +2604,7 @@ function duelBox(){
   const lines=S.duel.map((r,i)=>`<li>${vs()?tx('Game {n}, you as {c}: {r}',{n:i+1,c:nmC(i^(S.bside||0)),r:won(r.w)}):tx('Game {n}, {p} as {c}: {r}',{n:i+1,p:pn(0),c:nmC(i),r:won(r.w)})}</li>`).join('');
   if(S.dg+1<dn())return `<div class="panel duel"><b>${tx('Game 1 of 2 is over.')}</b> ${vs()?tx('Now the colours swap: you play Black.'):tx('Now the colours swap: {p} plays Black.',{p:pn(0)})}<ol>${lines}</ol><div class="row"><button class="btn pri" data-a="next">${tx('Play game 2')}</button><button class="btn" data-a="leave">${tx('Leave the duel')}</button></div>${anaBtn()}</div>`;
   const r=duelResult(),one=dn()===1,t=r.w<0?(one?tx('Draw'):tx('The duel is a tie')):vs()?(r.w?(one?tx('{p} wins',{p:curBot().name}):tx('{p} wins the duel',{p:curBot().name})):(one?tx('You win!'):tx('You win the duel!'))):(one?tx('Player {n} wins!',{n:r.w+1}):tx('Player {n} wins the duel!',{n:r.w+1}));
-  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}${S.net&&S.net.opp.uid?`<button class="btn wide" style="margin:0 0 8px" data-a="pview" data-id="${S.net.opp.uid}">${tx('See {p}\'s profile',{p:esc(S.net.opp.name)})}</button>${rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id)}`:''}<div class="row"><button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
+  return `<div class="panel duel"><h3>${t}</h3>${r.how?`<p class="mute">${r.how}</p>`:''}${S.net?netResultLine():''}${one?'':`<ol>${lines}</ol>`}${S.net&&S.net.opp.uid?`${isBlk(S.net.opp.uid)?'':`<button class="btn wide" style="margin:0 0 8px" data-a="pview" data-id="${S.net.opp.uid}">${tx('See {p}\'s profile',{p:esc(S.net.opp.name)})}</button>`}${safeBtns(S.net.opp.uid,S.net.opp.name,S.net.id)}`:''}<div class="row">${canAgain()?`<button class="btn pri" data-a="again">${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</button>`:''}<button class="btn" data-a="leave">${tx('Back to menu')}</button></div>${anaBtn()}</div>`}
 function vPlace(){
   const s=S.pside,L=S.pl[s],fr=frontRow(s),zone=r=>r===fr||r===backRow(s),at=(r,c)=>L.find(p=>p.r===r&&p.c===c),sp=S.psel&&at(...S.psel);
   const ok=(r,c)=>{if(!sp||!zone(r)||(r===S.psel[0]&&c===S.psel[1]))return false;if(r===fr&&PC[sp.t].v>2)return false;const q=at(r,c);return!(q&&S.psel[0]===fr&&PC[q.t].v>2)};
@@ -2691,7 +2693,7 @@ function vGame(){
   return `<div class="inner lay"><div class="bcol"><div class="stb" id="stb"><p class="st">${st}</p>${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}${!pk&&(G.note||evTxt)?`<p class="mute">${G.note}${G.note&&evTxt?' ':''}${evTxt}</p>`:''}</div>
 ${tray(top)}${board({rows:ord(flip),cols:ord(flip),cell,cls:vi!=null?'past':''})}${tray(top^1)}${G.over&&!koOn()?'':cards(cardSide)}${vHist(G)}${S.chatOpen&&!G.over?`<div class="qc">${stickers().map(t=>`<button class="qcs" data-a="say" data-t="${t}" aria-label="${tx(STK[t].n)}">${stkSvg(t)}</button>`).join('')}</div>`:''}
 ${koOn()?'':duelBox()}</div>
-<div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?rpBtn(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
+<div class="side">${vHist(G,1)}${G.over?'':`${drawBox()}<div class="row">${bot?'':`<button class="btn" data-a="flip">${tx('Flip board')}</button>`}${S.net?drawBtn():''}<button class="btn" data-a="resign">${S.resign?tx('Tap again to resign'):tx('Resign')}</button></div>${S.net&&S.net.opp.uid?safeBtns(S.net.opp.uid,S.net.opp.name,S.net.id):''}`}${RULES()}</div></div>
 ${hum&&S.ab==='revive'&&!S.revT&&!G.over?`<div class="modal" data-a="ab" data-k="revive"><div class="panel" data-stop><h3>${tx('Bring back')}</h3><div class="promo">${CCE.reviveOptions(e).types.map(t=>`<button class="pb" data-a="revT" data-t="${t}">${pz(t,me)}<small>${pcN(t)}</small></button>`).join('')}</div></div></div>`:''}
 ${G.pick&&hum?`<div class="modal" data-a="promoX"><div class="panel" data-stop>${xBtn('promoX')}<h3>${tx('Promote to')}</h3><div class="promo">${G.pick.map((m,i)=>`<button class="pb" data-a="promo" data-i="${i}">${pz(m.promotion,me)}<small>${pcN(m.promotion)}</small></button>`).join('')}</div></div></div>`:''}`}
 
@@ -2737,6 +2739,8 @@ ${vLevel()}`;
   if(S.sheet==='player')h=vPlayer();
   if(S.sheet==='elo')h=vEloHist();
   if(S.sheet==='report')h=vReport();
+  if(S.sheet==='block')h=vBlock();
+  if(S.sheet==='blocked')h=vBlocked();
   if(S.sheet==='flag')h=`<h2>${tx('Your flag')}</h2><input class="inp" id="fq" placeholder="${tx('Search')}" value="${esc(S.fq||'')}" autocomplete="off"><div class="flags">${flagList()}</div>`;
   if(S.sheet==='level')h=`<h2>${tx('Levels')}</h2>${vLevel()}`;
   if(S.sheet==='lang')h=`<h2>${tx('Language')}</h2><div class="flags langs">${LANGS.map(([c,n])=>`<button class="${LANG===c?'on':''}" data-a="setLang" data-v="${c}" lang="${c}" dir="${RTL.includes(c)?'rtl':'ltr'}"><span>${n}</span></button>`).join('')}</div>`;
@@ -2755,6 +2759,7 @@ ${vLevel()}`;
 ${isApp()?'':`<div class="set"><span>${tx('Install Kingbreak as an app')}</span><button class="btn pri" data-a="install">${tx('Install')}</button></div>`}
 <div class="set"><span>${tx('Language')}</span><button class="btn" data-a="sheet" data-v="lang" aria-label="${tx('Language')}">${(LANGS.find(L=>L[0]===LANG)||LANGS[0])[1]}</button></div>
 ${[['sound','Sounds',p.sound],['coords','Board coordinates',p.coords],['hints','Show possible moves',p.hints],['photos',"Show other players' photos",p.photos!==false]].map(([k,n,on])=>`<div class="set"><span>${tx(n)}</span><button class="sw" data-a="toggle" data-v="${k}" aria-pressed="${on}" aria-label="${tx(n)}"></button></div>${k==='sound'?`<div class="set vol${on?'':' off'}"><span>${tx('Volume')}</span><input type="range" id="svol" min="0" max="100" step="5" value="${p.vol==null?100:p.vol}" aria-label="${tx('Volume')}"${on?'':' disabled'}><b id="svolN">${p.vol==null?100:p.vol}%</b></div>`:''}`).join('')}
+${NET.user&&NET.blk?`<div class="set"><span>${tx('Blocked players')}${NET.blk.length?` <span class="mute">${NET.blk.length}</span>`:''}</span><button class="btn" data-a="blList" aria-label="${tx('Blocked players')}">${tx('See list')}</button></div>`:''}
 ${NET.user?`<div class="set"><span>${tx('Signed in as {e}',{e:esc(NET.user.email||tx('your account'))})}</span><button class="btn" data-a="signOut">${tx('Sign out')}</button></div>${SB_LOGIN.includes('google')?`<div class="set"><span>${hasGoogle()?tx('Google is linked. You can sign in with Google or your email.'):tx('Link Google to sign in with one tap')}</span>${hasGoogle()?'':`<button class="btn" data-a="linkGoogle"${S.linkBusy?' disabled':''}>${tx('Link Google')}</button>`}</div>${S.linkMsg?`<p class="msg">${esc(S.linkMsg)}</p>`:''}`:''}`:''}
 <div class="set"><span>${tx('Reset boards to the three starters')}</span><button class="btn" data-a="resetDecks">${S.reset?tx('Tap again'):tx('Reset')}</button></div>
 <div style="margin:14px 0 12px">${RULES()}</div><p class="mute" style="font-size:12px">${tx('Credits: Kiwen Suwi pieces by neverRare (CC BY 4.0).')} ${tx('Cats pieces by Maurizio Monge (MIT).')} <a href="skins/cats/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Gem Pixel pieces by Graciano Choc (CC0).')} ${tx('Dinos pieces based on ChessSkins by NikAgs (MIT).')} <a href="skins/dinos/LICENSE.txt" target="_blank" rel="noopener">${tx('License')}</a> ${tx('Heroes and skeletons by KayKit, farm and jungle animals by Kenney, carved wood pieces by Screaming Brain Studios (all CC0).')} ${tx('The Fish and game analysis use Fairy-Stockfish (GPL-3).')} <a href="fish/SOURCE.txt" target="_blank" rel="noopener">${tx('Engine source and license')}</a> ${tx('Wood and menu sounds by Kenney (kenney.nl, CC0).')}</p><div class="legl mute">${legA('privacy','Privacy policy')}${legA('terms','Terms of use')}${legA('legal','Legal notice')}</div>${NET.user?`<div class="set dang"><span>${tx('Delete my account and everything in it')}${p.proTill>Date.now()&&!(S.pay&&S.pay.ends)?` <b>${tx('Cancel Pro first: deleting your account does not stop the payments.')}</b>`:''}</span><button class="btn" data-a="delAcct">${S.delA?tx('Tap again to delete'):tx('Delete account')}</button></div>`:''}`;
@@ -2854,8 +2859,11 @@ function ready(){
   S.flip=botSide()===0;S.ab=null;S.scr='game';sfx('start')}
 function syncOver(flaggedSide){
   const G=S.G,res=G.e.result;if(!res||G.over)return;
-  const w=res.winner===null?-1:res.winner,bot=vs();let txt='';
-  const l=w<0?flaggedSide:w^1;
+  const w=res.winner===null?-1:res.winner,bot=vs(),l=w<0?flaggedSide:w^1;
+  G.over={w,l,txt:overTxt(res,w,l)};const end=()=>{if(bot)botSay(w<0?'draw':w===botSide()?'win':'lose');sfx(w<0?'draw':(!bot||human(w))?'win':'lose')};
+  if(!koStart(G,bot&&!human(w),end))end()}
+/* How the game ended, in words. w = the side that won (-1 = draw), l = the side that lost or ran out of time. */
+function overTxt(res,w,l){const bot=vs();let txt='';
   switch(res.reason){
     case'kingCaptured':txt=bot?(human(w)?tx('You captured the king and win!'):tx('{p} captured your king.',{p:curBot().name})):tx('{p} ({c}) captured the king and wins this game!',{p:who(w),c:nmC(w)});break;
     case'noLegalMoves':txt=yo(l,'You ({c}) have no legal moves and lose.','{p} ({c}) has no legal moves and loses.',{c:nmC(l)});break;
@@ -2865,8 +2873,7 @@ function syncOver(flaggedSide){
     case'timeout':txt=yo(l,'You ran out of time.','{p} ran out of time.')+' '+(bot?yo(w,'You win.','{p} wins.'):tx('{p} wins this game.',{p:who(w)}));break;
     case'timeoutInsufficientMaterial':txt=isYou(l)?tx('You ran out of time, but {p} has only a king left: draw.',{p:lc(who(l^1))}):isYou(l^1)?tx('{p} ran out of time, but you have only a king left: draw.',{p:who(l)}):tx('{p} ran out of time, but {q} has only a king left: draw.',{p:who(l),q:who(l^1)});break;
     case'resignation':txt=bot?(human(l)?tx('You resigned this game. {p} wins it.',{p:curBot().name}):tx('{p} resigned.',{p:curBot().name})):tx('{p} resigned this game. {q} wins it.',{p:who(l),q:who(w)});break}
-  G.over={w,txt};const end=()=>{if(bot)botSay(w<0?'draw':w===botSide()?'win':'lose');sfx(w<0?'draw':(!bot||human(w))?'win':'lose')};
-  if(!koStart(G,bot&&!human(w),end))end()}
+  return txt}
 function commit(n){
   const G=S.G,old=G.e,now=Date.now();
   if(n.turn!==old.turn||n.passed||n.result){G.clk[old.turn]-=now-G.at;G.at=now}
@@ -3368,13 +3375,17 @@ function act(a,d){
       if(vs()){if(curBot().id==='fish')fishStart().catch(()=>{});netDuelStart(curBot().id);S.decks[1]=armyFor(curBot());setArmies();S.scr='reveal'}else{S.pickSide=1;S.scr='pick'}break}
     case'shopTab':S.shopTab=d.v;break;
     case'skinPrev':S.skinId=d.v;S.sheet='skin';break;
-    case'pview':pvOpen(d.id);return;
+    case'pview':S.blMsg='';pvOpen(d.id);return;
     case'eloHist':ehOpen(d.v);break;
     case'ehAll':S.eh.all=!!d.v;S.eh.i=null;break;
     case'pvAdd':pvFriend();return;
     case'rpOpen':rpOpen(d);break;
     case'rpWhy':if(S.rp){S.rp.why=d.v;S.rp.msg=''}break;
     case'rpSend':rpSend();break;
+    case'blOpen':blOpen(d);break;
+    case'blSend':blSend();break;
+    case'blUn':blUnblock(d.id);break;
+    case'blList':S.blMsg='';S.sheet='blocked';blkLoad();break;
     case'thTry':{S.thTry=S.thTry===d.v||cosOwn(d.v)&&p.cos.theme===d.v?null:d.v;applyTheme();break}
     case'useCos':{const c=COS.find(x=>x.id===d.v);if(c&&cosOwn(c.id)){p.cos[c.k]=c.id;saveProf();applyCos()}break}
     case'buy':{if(needServer())break;if(S.confirm!==d.v){S.confirm=d.v;return}S.confirm=null;
@@ -3618,7 +3629,7 @@ async function netInit(){
   netLoadArt();
   NET.sb.auth.onAuthStateChange((ev,ses)=>{
     if(ev==='PASSWORD_RECOVERY'){S.scr='auth';S.au={mode:'newpw',email:'',pw:'',msg:tx('Choose a new password.'),busy:false};render();return}
-    if(ev==='SIGNED_OUT'){NET.user=null;NET.admin=false;NET.fr=null;clearTimeout(NET.t.fr);stopTick();S.G=null;S.sheet=null;S.scr='auth';S.au={mode:'in',email:'',pw:'',msg:'',busy:false};render();return}
+    if(ev==='SIGNED_OUT'){NET.user=null;NET.admin=false;NET.fr=null;NET.blk=null;clearTimeout(NET.t.fr);clearTimeout(NET.t.blk);stopTick();S.G=null;S.sheet=null;S.scr='auth';S.au={mode:'in',email:'',pw:'',msg:'',busy:false};render();return}
     if(ses&&ses.user&&NET.user&&NET.user.id===ses.user.id){NET.user=ses.user;return}
     if(ses&&ses.user&&(!NET.user||NET.user.id!==ses.user.id))setTimeout(()=>netSignedIn(ses.user),0)});
   const urlErr=authUrlError();
@@ -3656,6 +3667,7 @@ async function netExpired(){const was=NET.user;try{await NET.sb.auth.signOut({sc
   if(was){NET.user=null;S.q=null;S.scr='auth';S.sheet=null;S.au={mode:'in',email:'',pw:'',busy:false,msg:tx('Your sign-in has expired. Please sign in again.')};render()}}
 async function netSignedIn(user){
   NET.user=user;S.au={...(S.au||{}),busy:true,msg:''};
+  NET.blk=null;const bl=blkLoad();
   try{const m=await rpc('me');netMerge(m,true);
     /* A language picked on the sign-in screen wins over the one saved on the account. */
     if(S.auLang){S.prof.lang=S.auLang;S.auLang=null;netSaveProf()}else if(S.prof.lang&&S.prof.lang!==LANG)await loadLang(S.prof.lang);syncLang();
@@ -3663,6 +3675,8 @@ async function netSignedIn(user){
     await bdSync({first:true});
     if(S.scr==='auth'||S.scr==='studio'&&!NET.admin){S.scr='home';if(canClaim())S.sheet='daily'}
     if(location.hash==='#studio'&&NET.admin){S.scr='studio';S.sheet=null}
+    /* Know who is blocked before a running match or the friends list is shown. */
+    await slow(bl,3000).catch(()=>{});
     render();netResume();frPoll();frLink();payLoad().then(payBack)}
   catch(e){S.au={...S.au,busy:false,down:netDown(e),msg:netWhy(e)};S.scr='auth';render()}}
 
@@ -3853,6 +3867,7 @@ function netOpen(m){
   clearTimeout(NET.t.q);S.q=null;const me=m.p0===NET.user.id?0:1;
   S.net={id:m.id,me,m:null,prevMode:S.net?S.net.prevMode:S.prof.mode,opp:{id:'net',kind:'net',...m.info[me^1],name:m.info[me^1].name,elo:m.info[me^1].elo}};
   if(m.info[me^1].bot){S.net.opp.isBot=true;if(S.net.opp.bot==='fill')duckSeen(S.net.opp.name,S.net.opp.seed=m.id)}else S.net.opp.uid=me?m.p0:m.p1;
+  blkMask();
   S.prof.mode='net';S.decks=[netArmy(m.armies[me]),netArmy(m.armies[me^1])];S.duel=[];S.G=null;S.dn=m.ranked?2:1;
   netWatch(m.id);netApply(m)}
 function netWatch(id){netUnwatch();
@@ -3959,7 +3974,7 @@ function frPoll(){clearTimeout(NET.t.fr);if(!NET.user)return;
   rpc('friends_list').then(frGot).catch(e=>{if(!netDown(e))console.warn('Friends:',e.message||e)}).finally(next)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.user)frPoll()});
 /* New data from the server: update the badge and the Friends tab, and show a new duel challenge. */
-function frGot(f){if(!f||!NET.user)return;f.challenges=f.challenges.filter(c=>c.mode!=='competitive');NET.fr=f;NET.chSeen=NET.chSeen||{};
+function frGot(f){if(!f||!NET.user)return;f.challenges=f.challenges.filter(c=>c.mode!=='competitive'&&!isBlk(c.from.id));for(const k of['friends','incoming','outgoing'])f[k]=f[k].filter(p=>!isBlk(p.id));NET.fr=f;NET.chSeen=NET.chSeen||{};
   if(S.sheet==='inv'&&(!S.inv||!f.challenges.some(c=>c.id===S.inv.id))){S.sheet=null;S.inv=null;S.frMsg='';render();}
   const c=f.challenges.find(x=>!NET.chSeen[x.id]);
   if(c&&!S.net&&!BUSY_SCR.includes(S.scr)&&(!S.sheet||S.sheet==='inv')){f.challenges.forEach(x=>NET.chSeen[x.id]=1);S.inv=c;S.sheet='inv';sfx('notify');render();return}
@@ -4057,6 +4072,8 @@ function ago(t){const s=(Date.now()-new Date(t).getTime())/1000;let rt;try{rt=ne
   return s<3600?rt.format(-Math.max(1,Math.round(s/60)),'minute'):s<86400?rt.format(-Math.round(s/3600),'hour'):rt.format(-Math.round(s/86400),'day')}
 function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
   if(!d)return pv.msg?`<h2>${tx('Profile')}</h2><p class="msg">${esc(pv.msg)}</p>`:`<h2>${tx('Profile')}</h2><div class="spin" aria-hidden="true"></div><p class="mute" style="text-align:center">${tx('Loading…')}</p>`;
+  const mid=S.net&&S.net.opp.uid===d.id?S.net.id:null;
+  if(isBlk(d.id))return `<div class="pvh">${avBox(BLK_LOOK)}<div style="min-width:0"><h2>${tx('Blocked player')}</h2></div></div><p>${tx('You blocked this player, so their name and photo are hidden.')}</p>${S.blMsg?`<p class="msg" role="alert">${esc(S.blMsg)}</p>`:''}${safeBtns(d.id,tx('Blocked player'),mid,'player')}`;
   const me=d.rel==='me',L=lvlOf(d.xp),fr=frFind(d.id),pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
   const since=(()=>{try{return new Date(d.since).toLocaleDateString(LANG,{year:'numeric',month:'long'})}catch(e){return''}})();
   const st=d.rel!=='me'&&(fr&&fr.playing?`<i class="ond play"></i>${tx('Playing')}`:d.online?`<i class="ond on"></i>${tx('Online')}`:`<i class="ond"></i>${tx('Offline')}`);
@@ -4066,7 +4083,7 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
   else if(d.rel==='got')btn=`<button class="btn pri" data-a="frYes" data-id="${d.id}"${S.frBusy?' disabled':''}>${tx('Accept friend request')}</button>`;
   else if(d.rel==='sent')btn=`<button class="btn" disabled>${tx('Friend request sent')}</button>`;
   else btn=`<button class="btn pri" data-a="pvAdd"${pv.busy?' disabled':''}>${tx('Add friend')}</button>`;
-  const row=g=>{const o=g.opp||{},bot=o.bot&&(o.bot==='fill'?fillLook({...o,at:g.at}):BOTS.find(b=>b.id===o.bot)),lt=g.result==='win'?tx('W'):g.result==='loss'?tx('L'):tx('D');
+  const row=g=>{const o=blkHide(g.opp||{}),bot=o.bot&&(o.bot==='fill'?fillLook({...o,at:g.at}):BOTS.find(b=>b.id===o.bot)),lt=g.result==='win'?tx('W'):g.result==='loss'?tx('L'):tx('D');
     const art=bot?botArt(bot):avBox(o,o.id===NET.user.id),nm=`<b><span class="nt">${esc(o.name||'?')}</span>${o.bot?'':flagH(o.flag)}</b>`;
     const sub=`${esc(gmNameOf(g.mode))}${g.friendly?' · '+tx('Friend duel'):''}${g.mode==='competitive'&&g.score?` · ${g.score[0]}–${g.score[1]}`:''} · ${ago(g.at)}`;
     const who=o.id&&o.id!==d.id?`<button class="frp" data-a="pview" data-id="${o.id}" aria-label="${tx('See {p}\'s profile',{p:esc(o.name)})}">${art}<span class="frn">${nm}<small>${sub}</small></span></button>`:`<span class="frp">${art}<span class="frn">${nm}<small>${sub}</small></span></span>`;
@@ -4077,7 +4094,7 @@ function vPlayer(){const pv=S.pv;if(!pv)return'';const d=pv.d;
 ${vRates(d.elo,d.elo_mayhem||d.elo,d.rank,me)}
 <div class="stats"><div><b>${d.on_games}</b><small>${tx('Online games')}</small></div><div><b>${d.on_wins}</b><small>${tx('Online wins')}</small></div><div><b>${pct(d.on_wins,d.on_games)}</b><small>${tx('Win rate')}</small></div></div>
 <div class="stats"><div><b>${d.bot_games}</b><small>${tx('Bot games')}</small></div><div><b>${d.bot_wins}</b><small>${tx('Bot wins')}</small></div><div><b>${pct(d.bot_wins,d.bot_games)}</b><small>${tx('Win rate')}</small></div></div>
-<h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}${me?'':rpBtn(d.id,d.name,S.net&&S.net.opp.uid===d.id?S.net.id:null,'player')}`}
+<h3>${tx('Last 5 matches')}</h3>${d.recent.length?`<ul class="pvm">${d.recent.map(row).join('')}</ul>`:`<p class="mute">${tx('No online matches yet.')}</p>`}${me?'':safeBtns(d.id,d.name,mid,'player')}`}
 /* ===== Report a player: from a profile, during an online game, or at the end of it.
    The report goes to the server (report_player); only the owner can read reports in Supabase. */
 const RP_WHY=[['cheating','Cheating (using a chess engine or help)'],['name','Rude or offensive name'],['photo','Rude or offensive photo'],['stickers','Spamming or rude stickers'],['other','Something else']];
@@ -4091,14 +4108,49 @@ function rpSend(){const r=S.rp;if(!r||r.busy)return;
     .catch(e=>{r.msg=netWhy(e)}).finally(()=>{r.busy=false;if(S.rp===r&&S.sheet==='report')render()})}
 function vReport(){const r=S.rp;if(!r)return'';const nm=`<span class="nt">${esc(r.name)}</span>`;
   const back=r.back?`<button class="btn" data-a="sheet" data-v="${r.back}">${tx('Back')}</button>`:'';
-  if(r.done)return `<h2>🚩 ${tx('Report sent')}</h2><p class="okm" role="status">${tx('Thank you. We got your report and will look at it.')}</p><p class="mute">${tx('{p} will not know who reported them.',{p:nm})}</p>${back?`<div class="row">${back}</div>`:''}`;
+  if(r.done)return `<h2>🚩 ${tx('Report sent')}</h2><p class="okm" role="status">${tx('Thank you. We got your report and will look at it.')}</p><p class="mute">${tx('{p} will not know who reported them.',{p:nm})}</p>${isBlk(r.id)?'':`<div class="rpr">${blBtn(r.id,r.name,r.back)}</div>`}${back?`<div class="row">${back}</div>`:''}`;
   return `<h2>🚩 ${tx('Report {p}',{p:nm})}</h2><p class="mute">${tx('What did this player do? {p} will not know who reported them.',{p:nm})}</p>
 <div class="rpw" role="radiogroup" aria-label="${tx('Reason')}">${RP_WHY.map(([k,n])=>`<button role="radio" aria-checked="${r.why===k}" class="${r.why===k?'on':''}" data-a="rpWhy" data-v="${k}">${tx(n)}</button>`).join('')}</div>
 <label for="rpnote"><b>${r.why==='other'?tx('What happened?'):tx('What happened? (you can leave this empty)')}</b></label><textarea class="inp rpn" id="rpnote" maxlength="500" rows="3">${esc(r.note)}</textarea>
 ${r.msg?`<p class="msg" role="alert">${esc(r.msg)}</p>`:''}<div class="row"><button class="btn pri" data-a="rpSend"${r.busy?' disabled':''}>${r.busy?tx('Sending…'):tx('Send report')}</button>${back}</div>`}
+/* ===== Block a player: next to Report. The list is on the server (block_player, unblock_player, block_list), which also stops
+   friend requests, challenges and online matches between the two. This page hides the blocked player's name, photo and stickers.
+   NET.blk = the players I blocked, or null when the server has no block list yet: then there are no Block buttons. */
+const isBlk=id=>!!(id&&NET.blk&&NET.blk.some(x=>x.id===id));
+/* No rematch with a friend who was just blocked. */
+const canAgain=()=>!(S.net&&S.net.m&&S.net.m.friendly&&isBlk(S.net.opp.uid));
+const BLK_LOOK={avatar:'P',photo:'',flag:'',border:'plain'};
+const blkHide=o=>isBlk(o.id)?{...o,...BLK_LOOK,name:tx('Blocked player')}:o;
+const blBtn=(id,name,back)=>!NET.blk?'':isBlk(id)?`<button class="btn rpb" data-a="blUn" data-id="${id}"${S.blBusy?' disabled':''}>${tx('Unblock player')}</button>`
+  :`<button class="btn rpb" data-a="blOpen" data-id="${id}" data-n="${esc(name||'')}" data-v="${back||''}">🚫 ${tx('Block player')}</button>`;
+const safeBtns=(id,name,match,back)=>`<div class="rpr">${rpBtn(id,name,match,back)}${blBtn(id,name,back)}</div>`;
+/* A newer answer always wins over an older one that arrives late. */
+let blkN=0;
+function blkSet(p){const n=++blkN;return p.then(L=>{if(n!==blkN||!NET.user||!Array.isArray(L))return;NET.blk=L;blkMask();if(NET.fr)frGot(NET.fr)})}
+function blkLoad(){clearTimeout(NET.t.blk);const u=NET.user;if(!u)return Promise.resolve();
+  return blkSet(rpc('block_list')).then(()=>{if(NET.user===u&&S.sheet==='blocked')render()})
+    .catch(e=>{if(NET.user!==u||e.code==='PGRST202'||/could not find the function/i.test(e.message||''))return;if(!NET.blk)later('blk',20000,blkLoad)})}
+/* Hide or show the opponent of the open match, also in texts that are already on the screen. */
+function blkMask(){const N=S.net;if(!N||!N.opp.uid)return;const o=N.opp,on=isBlk(o.uid);if(on===!!o.real)return;
+  if(on){o.real={name:o.name,avatar:o.avatar,photo:o.photo,flag:o.flag,border:o.border};Object.assign(o,BLK_LOOK,{name:tx('Blocked player')});if(S.bub&&S.G)S.bub[botSide()]=null}
+  else{Object.assign(o,o.real);o.real=null}
+  const G=S.G;if(G){G.note='';if(G.over)G.over.txt=overTxt(G.e.result,G.over.w,G.over.l)}}
+function blOpen(d){if(!NET.user||!d.id||isBlk(d.id))return;S.bl={id:d.id,name:d.n||'?',back:d.v||null,busy:false,msg:'',done:false};S.sheet='block'}
+function blSend(){const b=S.bl;if(!b||b.busy)return;b.busy=true;b.msg='';
+  blkSet(rpc('block_player',{p_id:b.id})).then(()=>{b.done=true}).catch(e=>{b.msg=netWhy(e)}).finally(()=>{b.busy=false;render()})}
+function blUnblock(id){if(S.blBusy||!id)return;S.blBusy=true;S.blMsg='';
+  blkSet(rpc('unblock_player',{p_id:id})).catch(e=>{S.blMsg=netWhy(e)}).finally(()=>{S.blBusy=false;render()})}
+function vBlock(){const b=S.bl;if(!b)return'';const nm=`<span class="nt">${esc(b.name)}</span>`;
+  const back=n=>b.back?`<button class="btn" data-a="sheet" data-v="${b.back}">${n}</button>`:`<button class="btn" data-a="close">${n}</button>`;
+  if(b.done)return `<h2>🚫 ${tx('Player blocked')}</h2><p class="okm" role="status">${tx('You will not see this player\'s name, photo or stickers any more.')}</p><p class="mute">${tx('You can unblock players in Settings.')}</p><div class="row">${back(tx('Close'))}</div>`;
+  return `<h2>🚫 ${tx('Block {p}?',{p:nm})}</h2><ul class="blw">${['You will not see their name, photo or stickers.','They can\'t send you friend requests or duel challenges.','You will not meet in online search.',...(frFind(b.id)?['They will be removed from your friends.']:[])].map(t=>`<li>${tx(t)}</li>`).join('')}</ul>
+<p class="mute">${tx('We don\'t tell them. You can unblock them in Settings.')}</p>${b.msg?`<p class="msg" role="alert">${esc(b.msg)}</p>`:''}<div class="row"><button class="btn pri" data-a="blSend"${b.busy?' disabled':''}>${b.busy?tx('Blocking…'):tx('Block player')}</button>${back(tx('Cancel'))}</div>`}
+function vBlocked(){const L=NET.blk||[];
+  return `<h2>${tx('Blocked players')}</h2>${S.blMsg?`<p class="msg" role="alert">${esc(S.blMsg)}</p>`:''}${L.length?L.map(p=>`<div class="set"><b class="nt">${esc(p.name)}</b><button class="btn" data-a="blUn" data-id="${p.id}"${S.blBusy?' disabled':''} aria-label="${tx('Unblock {p}',{p:esc(p.name)})}">${tx('Unblock')}</button></div>`).join(''):`<p class="mute">${tx('You have not blocked anyone.')}</p>`}
+<div class="row"><button class="btn" data-a="sheet" data-v="settings">${tx('Back')}</button></div>`}
 /* Stickers in online games: sent to the server, which keeps each player's last sticker in the match's clock data. */
 function netSay(id){const N=S.net;if(!N)return;fnCall({t:'act',id:N.id,a:{t:'say',s:id}}).then(r=>r.match&&netApply(r.match)).catch(()=>{})}
-function netHeard(m){const N=S.net,x=m.clk&&m.clk.say&&m.clk.say[N.me^1];if(!x||m.status!=='play')return;const k=m.game+':'+x.n;
+function netHeard(m){if(S.net&&isBlk(S.net.opp.uid))return;const N=S.net,x=m.clk&&m.clk.say&&m.clk.say[N.me^1];if(!x||m.status!=='play')return;const k=m.game+':'+x.n;
   if(N.heard===k)return;N.heard=k;if(Date.now()-srvToLocal(x.at)<8000&&STK[x.s])speak(botSide(),x.s)}
 
 /* ===== Boot ===== */
@@ -4152,7 +4204,7 @@ function ehGeo(P){const B=ehBox(),v=P.map(p=>p.r);let lo=Math.min(...v),hi=Math.
 /* The line of text over the graph for the point under the finger (or the newest one). */
 function ehSay(P){const eh=S.eh,q=P[eh.i==null?P.length-1:eh.i];if(q.first)return `<b>${q.r}</b><span>${tx('Before these matches')}</span>`;
   const w=q.res==='win'?tx('Win'):q.res==='loss'?tx('Loss'):tx('Draw');
-  return `<b>${q.r}</b><i class="dl ${q.dl>0?'up':q.dl<0?'dn':'mute'}">${q.dl>0?'+':q.dl<0?'−':'±'}${Math.abs(q.dl)}</i><span>${w} · <span class="nt">${esc(q.opp||'?')}</span> · ${ehDay(q.at)}</span>`}
+  return `<b>${q.r}</b><i class="dl ${q.dl>0?'up':q.dl<0?'dn':'mute'}">${q.dl>0?'+':q.dl<0?'−':'±'}${Math.abs(q.dl)}</i><span>${w} · <span class="nt">${esc(isBlk(q.oid)?tx('Blocked player'):q.opp||'?')}</span> · ${ehDay(q.at)}</span>`}
 function ehSvg(P){const g=ehGeo(P),n=P.length,v=P.map(p=>p.r),X=P.map((p,i)=>g.x(i).toFixed(1)),Y=v.map(r=>g.y(r).toFixed(1));
   const hi=v.indexOf(Math.max(...v)),lo=v.indexOf(Math.min(...v)),line=X.map((x,i)=>x+' '+Y[i]).join('L'),bot=g.H-g.b;let s='';
   for(let t=g.lo;t<=g.hi;t+=g.st)s+=`<path class="gr" d="M${g.l} ${g.y(t)}H${g.W-g.r}"/><text class="ax" x="${g.l-7}" y="${g.y(t)+4}" text-anchor="end">${t}</text>`;
@@ -4387,7 +4439,7 @@ duelBox=()=>{const G=S.G,h=duelBox0();if(!G||!G.over||S.dg+1<dn()||h.includes('p
   const r=duelResult(),win=vs()?r.w===0:r.w>=0,draw=r.w<0,t=draw?tx('Draw'):vs()?(r.w?tx('Defeat'):tx('Victory!')):tx('Player {n} wins!',{n:r.w+1});
   return h+`<div class="resm ${draw?'dr':win?'wi':'lo'}${G.shown?' still':''}"><span class="rays"></span>${win&&!draw?`<span class="conf">${Array.from({length:26},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%9)*.12}s;--c:${['#ffc425','#39c6ff','#ff4d6d','#5be85f','#fff'][i%5]};--r:${i*47}deg"></i>`).join('')}</span>`:''}
 <div class="rbox">${im('i_crown','rcr')}<h2>${t}</h2><p>${G.over.txt||''}${dn()>1&&r.how?' '+r.how:''}</p>${S.net?netResultLine():''}${S.prof.mode==='bot'?`<div class="gain">${S.gx?`<span>${hexa('XP','s')}<b>+${S.gx}</b></span>`:''}${S.gc?`<span>${COIN}<b>+${S.gc}</b></span>`:''}</div>`:''}
-<button class="battle" data-a="again"><b>${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</b></button><div class="row"><button class="btn" data-a="seeB">${tx('Moves and analysis')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div></div></div>`};
+${canAgain()?`<button class="battle" data-a="again"><b>${S.net&&S.net.m&&S.net.m.friendly?tx('Rematch'):tx('New duel')}</b></button>`:''}<div class="row"><button class="btn" data-a="seeB">${tx('Moves and analysis')}</button><button class="btn" data-a="leave">${tx('Back to menu')}</button></div></div></div>`};
 const xpShow0=xpShow,popCoins0=popCoins;
 xpShow=(n,f,d)=>{S.gx=n;xpShow0(n,f,d+600)};popCoins=n=>{S.gc=n;popCoins0(n);if(S.scr==='game')render()};
 const settle0=settle;settle=()=>{const G=S.G;if(G&&G.over&&!G.paid){S.gx=0;S.gc=0}settle0()};
