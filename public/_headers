@@ -1,0 +1,3 @@
+# The iPhone app loads the chess engine from here, so other addresses may read these files.
+/fish/*
+  Access-Control-Allow-Origin: *

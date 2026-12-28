@@ -1,0 +1,11 @@
+{
+  "appId": "app.kingbreak.game",
+  "appName": "Kingbreak",
+  "webDir": "www",
+  "backgroundColor": "#5a1c92",
+  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 4000, "backgroundColor": "#5a1c92" },
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

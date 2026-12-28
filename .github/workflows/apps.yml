@@ -1,0 +1,89 @@
+# Builds the iPhone and Android apps (folder app/) and opens each one on a virtual phone.
+# Runs when the app folder changes, or by hand: Actions > Phone apps > Run workflow.
+name: Phone apps
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/**', '.github/workflows/apps.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run android
+      - name: Build the store version (not signed here)
+        working-directory: app/android
+        run: ./gradlew --no-daemon bundleRelease && ls -l app/build/outputs/bundle/release
+      - name: Build the test version
+        run: node test/add-selftest.mjs android/app/src/main/assets/public && cd android && ./gradlew --no-daemon assembleDebug
+      - name: Let the virtual phone run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get install -y -qq imagemagick > /dev/null
+      - run: bash test/android.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android, path: app/out }
+
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run ios
+      - run: node test/add-selftest.mjs ios/App/App/public
+      # Only in this test: the chess engine comes from this branch, not from the live website.
+      - run: |
+          grep -q 'https://kingbreak.app/' ios/App/App/public/native.js
+          sed -i '' 's#https://kingbreak.app/#http://localhost:8200/#g' ios/App/App/public/native.js
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
+      - name: Build for the virtual iPhone
+        run: >
+          set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          | grep -E "error|warning: .*App/|BUILD" 
+      - run: bash test/iphone.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: iphone, path: app/out }
+
+  # The app for a real iPhone, not signed: a sideloading tool signs it with your own Apple ID.
+  iphone-file:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run ios
+      - name: Build for a real iPhone
+        run: >
+          set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath build CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+          | grep -E "error|warning: .*App/|BUILD"
+      - name: Pack the .ipa
+        run: |
+          mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          lipo -info out/Payload/App.app/App
+          cd out && zip -qry Kingbreak.ipa Payload && rm -r Payload && ls -l && shasum -a 256 Kingbreak.ipa
+      - uses: actions/upload-artifact@v7
+        with: { name: iphone-file, path: app/out/Kingbreak.ipa }
+      - name: TEMP file in the log
+        run: base64 -b 60000 -i out/Kingbreak.ipa | sed 's/^/KBIPA /'
