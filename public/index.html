@@ -4245,7 +4245,8 @@ const dayPile=i=>`<svg class="cs dpile" viewBox="0 0 64 64" aria-hidden="true">$
    coins or Pro once, and this page only looks until it sees that (payWait).
    Closed until the server says it's open (table shop_open), so the buttons then still say "Soon".
    In the phone apps window.KBNative.pay does the buying:
-     products(ids) -> [{id, price: '€1.99'}]    buy(id, playerId) -> true, or false when cancelled    restore(playerId) */
+     products(ids, playerId) -> [{id, price: '€1.99'}]    buy(id, playerId) -> true, false (cancelled) or 'pending' (waits for a parent or bank)
+     restore(playerId) -> does this phone's store account have Pro?    pro(playerId) -> null or {ends: cancelled?} */
 const PAY_IDS=['coins_500','coins_1200','coins_3000','coins_7500','pro_month','pro_year'],PAYKEY='customChess.paying.v1';
 /* Pro from the website is managed on a Stripe page that our server opens for this player (payManage). */
 const PAY_MANAGE={app_store:'https://apps.apple.com/account/subscriptions',play_store:'https://play.google.com/store/account/subscriptions'};
@@ -4261,13 +4262,14 @@ function payStore(m){const p=S.prof;p.proTill=m.pro?Date.parse(m.pro_until)+864e
 async function payLoad(){const u=NET.user&&NET.user.id;if(!u)return;
   try{const m=await rpc('my_store');if(!NET.user||NET.user.id!==u||!m)return;payStore(m);
     const app=payApp(),open=m[app?app.platform:'web'];let list=[];
-    if(open&&app&&app.pay)list=await app.pay.products(PAY_IDS);
+    if(open&&app&&app.pay)list=await app.pay.products(PAY_IDS,u);
     else if(open&&!app)list=(await payCall({t:'list'})).list.map(x=>({id:x.id,price:new Intl.NumberFormat(LANG,{style:'currency',currency:x.currency}).format(x.amount/100)}));
     if(!NET.user||NET.user.id!==u)return;
     S.pay={...S.pay,user:u,bought:m.bought,list}}
   catch(e){console.warn('Shop prices failed:',e)}
   if(S.scr==='shop'&&!S.sheet)render();
-  if(S.prof.proTill>Date.now()&&S.prof.proShop==='stripe')payCall({t:'sub'}).then(r=>{if(!NET.user||NET.user.id!==u||typeof r.ends!=='boolean')return;S.pay={list:[],...S.pay,ends:r.ends};if(S.scr==='shop'&&!S.sheet)render()}).catch(()=>{})}
+  const app=payApp(),mine=app&&app.pay&&S.prof.proShop===(app.platform==='ios'?'app_store':'play_store');
+  if(S.prof.proTill>Date.now()&&(mine||S.prof.proShop==='stripe'))(mine?app.pay.pro(u).then(x=>x||{}):payCall({t:'sub'})).then(r=>{if(!NET.user||NET.user.id!==u||typeof r.ends!=='boolean')return;S.pay={list:[],...S.pay,ends:r.ends};if(S.scr==='shop'&&!S.sheet)render()}).catch(()=>{})}
 async function payManage(){if(S.pay&&S.pay.busy)return;S.pay={list:[],...S.pay,busy:'manage',msg:''};render();
   try{const{url}=await payCall({t:'manage',lang:LANG});
     if(payApp()){const a=document.createElement('a');a.href=url;a.target='_blank';document.body.append(a);a.click();a.remove();paySay('')} /* the app opens such links in the phone's browser */
@@ -4279,7 +4281,8 @@ async function payBuy(id){if(!payItem(id)||S.pay.busy)return;
   try{
     const had=(await rpc('my_store')).bought;
     localStorage.setItem(PAYKEY,JSON.stringify({u,id,had,at:Date.now()}));
-    if(app){if(await app.pay.buy(id,u)){paySay(tx('Thank you! Adding it to your account...'));payWait(true)}else{localStorage.removeItem(PAYKEY);paySay('')}}
+    if(app){const got=await app.pay.buy(id,u);if(got==='pending')paySay(tx('Your payment is waiting for approval. After that, it is added by itself.'));
+      else if(got){paySay(tx('Thank you! Adding it to your account...'));payWait(true)}else{localStorage.removeItem(PAYKEY);paySay('')}}
     else location.href=(await payCall({t:'buy',product:id,lang:LANG})).url}
   catch(e){try{localStorage.removeItem(PAYKEY)}catch(x){}paySay(netWhy(e),true)}}
 /* Look for the payment on the server. loud = the player surely paid, so say what is happening. */
@@ -4295,6 +4298,13 @@ async function payWait(loud){let w;try{w=JSON.parse(localStorage.getItem(PAYKEY)
       const n=+w.id.split('_')[1];paySay(n?tx('Thank you! {n} coins were added.',{n:fmt(n)}):tx('Thank you! You have Pro now.'));
       if(n)popCoins(n);if(TABS.includes(S.scr))$('#top').innerHTML=vTop();return}}catch(e){}}
   if(loud)paySay(tx('Your payment is not here yet. It can take a few minutes, and it will be added by itself.'))}
+/* Apps only: ask the store again. When it has Pro and our server doesn't know that yet, wait a moment for it. */
+async function payRestore(){if(S.pay&&S.pay.busy)return;const u=NET.user.id,here=()=>NET.user&&NET.user.id===u;S.pay={list:[],...S.pay,busy:'restore',msg:''};render();
+  try{const has=await payApp().pay.restore(u);
+    for(let i=0;i<8&&here();i++){await payLoad();if(!has||S.prof.proTill>Date.now())break;await new Promise(r=>setTimeout(r,2500))}
+    if(!here())return;
+    if(has&&!(S.prof.proTill>Date.now()))paySay(tx('Your payment is not here yet. It can take a few minutes, and it will be added by itself.'));else paySay(tx('Your purchases are up to date.'))}
+  catch(e){if(here())paySay(netWhy(e),true)}}
 /* Back from the Stripe page: ?paid=<item> after paying, ?paid=no after going back. */
 function payBack(){const v=new URLSearchParams(location.search).get('paid');
   if(!v)return payWait(false);
@@ -4315,7 +4325,7 @@ function payFoot(){const p=S.prof,pro=p.proTill>Date.now(),app=payApp();if(!payO
   return `<div class="payfoot">${pro?`<p>${S.pay&&S.pay.ends?tx('You cancelled Pro. It ends on {d} and you will not be charged again.',{d:payDate(p.proEnd)}):tx('Pro renews by itself until you cancel it.')}</p><p>${p.proShop==='stripe'?`<button class="btn" data-a="payManage"${S.pay&&S.pay.busy?' disabled':''}>${S.pay&&S.pay.busy==='manage'?'...':tx(S.pay&&S.pay.ends?'Manage Pro':'Manage or cancel Pro')}</button>`:PAY_MANAGE[p.proShop]?`<a href="${PAY_MANAGE[p.proShop]}" target="_blank" rel="noopener">${tx('Manage or cancel Pro')}</a>`:''}</p>`
     :`<p>${tx('Pro renews by itself every month or year until you cancel it. You can cancel at any time, and Pro then stays on until the end of the time you paid for.')}</p>`}
 <p>${tx('Prices include tax. Under 18? Ask a parent before you buy.')}</p>
-<p class="legl">${legA('terms','Terms of use')}${legA('privacy','Privacy policy')}</p>${app&&app.pay&&app.pay.restore?`<button class="btn" data-a="payRestore">${tx('Restore purchases')}</button>`:''}</div>`}
+<p class="legl">${legA('terms','Terms of use')}${legA('privacy','Privacy policy')}</p>${app&&app.pay&&app.pay.restore?`<button class="btn" data-a="payRestore"${S.pay&&S.pay.busy?' disabled':''}>${S.pay&&S.pay.busy==='restore'?'...':tx('Restore purchases')}</button>`:''}</div>`}
 
 /* ----- shop ----- */
 function vShop(){SHOP_SLOT=rotSlot();const rb=(t,id)=>`<h3 class="rbn" id="sh-${id}"><span>${t}</span></h3>`;
@@ -4407,7 +4417,7 @@ act=(a,d)=>{const p=S.prof,from=S.scr;
   if(a==='jump'){S.jump=d.v;return}
   if(a==='payBuy'){payBuy(d.v);return}
   if(a==='payManage'){payManage();return}
-  if(a==='payRestore'){payApp().pay.restore(NET.user.id).then(()=>payLoad()).then(()=>paySay(tx('Your purchases are up to date.'))).catch(e=>paySay(netWhy(e),true));return}
+  if(a==='payRestore'){payRestore();return}
   if(a==='deckTab'&&d.go){S.scr='deck';if(!S.bm){S.bm=gmB();S.eid=deck().id}}
   if(a==='tab'&&d.st==='coins')S.jump='coins';
   act0(a,d)};

@@ -11,6 +11,10 @@
     try {
       const N = window.KBNative;
       say('platform', N && N.platform);
+      /* The buying plugin is really in the app (it stays off without a store key and a signed-in player). */
+      say('store', await window.Capacitor.Plugins.Purchases.isConfigured().then((r) => r.isConfigured, (e) => String(e.message)));
+      let done = false;
+      window.Capacitor.Plugins.App.addListener('appUrlOpen', ({ url }) => say('link', [url, done]));
       const probe = document.createElement('div');
       probe.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
       document.body.append(probe);
@@ -43,6 +47,7 @@
       act('tab', { v: 'bots' }); render();
       say('screen3', S.scr);
       await wait(9000);
+      done = true;
       say('done', true);
     } catch (e) { say('error', String(e && e.message)); say('done', false); }
   });
