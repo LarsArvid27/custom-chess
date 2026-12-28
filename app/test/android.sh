@@ -44,7 +44,7 @@ sleep 3; adb exec-out screencap -p > out/4-phone-turned.png
 adb shell settings put system user_rotation 0
 # The address that Google sign-in uses must open the app.
 adb shell input keyevent HOME; sleep 1
-adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'app.kingbreak.game://auth?error=test' | tee out/link.txt
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'app.kingbreak.game://auth?error=test' | tee out/link.txt; sleep 5
 adb logcat -d > out/log.txt; grep -A12 'ANR in' out/log.txt | head -30; adb shell dumpsys webviewupdate | grep -i 'current webview'
 step results
 adb root > /dev/null; sleep 3

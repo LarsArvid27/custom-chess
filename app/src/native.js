@@ -5,7 +5,10 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { Purchases } from '@revenuecat/purchases-capacitor';
 import { createClient } from '@supabase/supabase-js';
+import { makePay } from './pay.js';
+import { STORE_KEYS } from './store-keys.js';
 
 const SITE = 'https://kingbreak.app/';
 /* Google sends the player back to this address, which opens the app. It must be in Supabase > Auth > URL Configuration. */
@@ -112,4 +115,5 @@ window.KBNative = {
   oauth: (main, url, key, provider, link) => (provider === 'apple' ? apple(main) : oauth(main, url, key, provider, link)),
   share: (o) => Share.share(o),
   fishWorker,
+  ...(STORE_KEYS[platform] ? { pay: makePay(Purchases, STORE_KEYS[platform]) } : {}),
 };
