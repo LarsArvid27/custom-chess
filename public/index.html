@@ -2929,7 +2929,7 @@ function useAb(m,byBot){
   if(m.kind==='revive')note=say('You brought back a {x}.','{p} brought back a {x}.',{x:pcL(m.t)});
   if(m.kind==='duck')note=say('You placed a duck.','{p} placed a duck.');
   commit(botPlay(e,m));
-  G.last=m.from?[[m.from.r,m.from.c],[m.to.r,m.to.c]]:[[m.to.r,m.to.c]];sfxAt(AB_FX[m.kind].hit,'move');
+  G.last=m.from?[[m.from.r,m.from.c],[m.to.r,m.to.c]]:[[m.to.r,m.to.c]];sfxAt(AB_FX[m.kind].hit,m.kind==='duck'?'duck':'move');
   G.note=G.e.passed?passNote():note}
 /* The red X that closes a menu. */
 function xBtn(a){return `<button class="xb" data-a="${a}" aria-label="${tx('Close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></button>`}
@@ -2975,7 +2975,7 @@ function tapPlay(r,c,start){
    like wood (filtered to the middle and low tones) plus a quick low "thump" for weight. No long ringing tones and
    no echo, so it sounds solid, not hollow. Built once, then reused. Original sounds. */
 const SND_LEN={ko:.5,checkX:.5,promoteX:.7,start:.9,win:1.4,lose:1.5,draw:1.2,promote:.8,check:.6,coin:.8,low:.4,notify:.6,sticker:.3};
-const SND_PEAK={ko:.8,checkX:.4,promoteX:.45,move:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
+const SND_PEAK={ko:.8,checkX:.4,promoteX:.45,move:.6,duck:.6,moveOpp:.55,capture:.75,castle:.6,check:.65,promote:.58,start:.45,win:.5,lose:.45,draw:.45,low:.55,notify:.45,coin:.42,sticker:.42};
 const SND_OPT={move:'d',start:'b'};
 function sndMake(k,sr,vr){
   let seed=(vr+1)*7919+k.length*104729;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x3fffffff-1};
@@ -3002,7 +3002,7 @@ function sndMake(k,sr,vr){
   const bell=(t0,f,amp=.4,d=.3)=>{const s0=Math.floor(t0*sr),n=Math.min(b.length-s0,Math.ceil(d*7*sr));
     for(const[m,a,dd]of[[1,1,1],[2.76,.3,.35],[5.4,.1,.15]]){const w=2*Math.PI*f*m/sr,q=Math.exp(-1/(d*dd*sr));let e=amp*a;for(let i=0;i<n;i++){b[s0+i]+=e*Math.sin(w*i)*(i<24?i/24:1);e*=q}}};
   switch(k){
-    case'move':hit(0,1);break;
+    case'move':case'duck':hit(0,1);break;
     case'moveOpp':hit(0,.95,.88);break;
     case'capture':knock(0,.8);hit(.012,1.1,.95,1);break;
     case'ko':thump(0,75,.05,1.2);knock(0,.9,.8);hit(.01,1.1,.8,1);[.07,.12,.19,.27].forEach((t,i)=>knock(t,.35-i*.06,1.2+i*.12));break;
@@ -3036,7 +3036,7 @@ function sndOut(){if(!VOL){VOL=AC.createGain();VOL.connect(AC.destination)}VOL.g
    in public/sounds (5 versions each of light, medium and heavy). They load after the first tap; until then (or if they
    can't load) the made-in-code sounds above are used. Jingles, bells and ticks are always made in code. */
 const WOOD=['light','medium','heavy'],WBUF={};let woodLoading=false;
-const SFILES=[...WOOD.map(t=>['wood-'+t,t,5]),['ui-bong','ui-bong',1]];
+const SFILES=[...WOOD.map(t=>['wood-'+t,t,5]),['ui-bong','ui-bong',1],['duck-quack','quack',1]];
 function woodLoad(){if(woodLoading||!AC)return;woodLoading=true;
   for(const[f,t,n]of SFILES)for(let i=0;i<n;i++)fetch('sounds/'+f+'-'+i+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject())
     .then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(b=>{(WBUF[t]=WBUF[t]||[]).push(b)}).catch(()=>{})}
@@ -3049,6 +3049,7 @@ function woodHit(t,when=0,rate=1,vol=1,hp=0){const L=WBUF[t];if(!L||!L.length)re
 function woodPlay(k,extra){if(!WOOD.every(t=>WBUF[t]&&WBUF[t].length))return false;const W=WSTY[SND_OPT.move]||WSTY.b,M=W.t,r=W.r,h=W.hp,v=1+h/1500;
   switch(k){
     case'move':woodHit(M,0,r,v,h);return true;
+    case'duck':woodHit(M,0,r,v*.7,h);woodHit('quack',.03,1,.7);return true; // the Duck ability: it lands on the board and quacks
     case'moveOpp':woodHit(M,0,r*.9,v*.9,h);return true;
     case'capture':woodHit('heavy',0,r*.95,v*1.1,h*.8);woodHit('light',0,r*1.25,v*.5,h);return true;
     case'ko':woodHit('heavy',0,.8,1.2);woodHit('heavy',.015,r*.8,v*.85,h*.5);[.08,.13,.2,.29,.36].forEach((t,i)=>woodHit('light',t,r*(1.05+i*.1),v*(.6-i*.09),h));return true;
@@ -4087,7 +4088,7 @@ function netStep(m,ending,old){const G=S.G,N=S.net,prev=G.e,O=old&&old.last;
   else if(!mine&&L.t==='drawOffer'){G.note=tx('{p} offers a draw.',{p:esc(N.opp.name)});sfx('notify')}
   else if(!mine&&L.t==='drawNo'){G.note=tx('{p} declined the draw.',{p:esc(N.opp.name)})}
   else if(!mine&&['push','bodyguard','revive','duck'].includes(L.t)){const a=L.a||L.from,b=L.b||L.to||L.sq;G.last=a?[[a.r,a.c],[b.r,b.c]]:[[b.r,b.c]];
-    const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfxAt(AB_FX[L.t].hit,'move')}
+    const op=esc(N.opp.name);G.note=L.t==='push'?tx('{p} pushed one of your pieces.',{p:op}):L.t==='bodyguard'?tx('{p} used {a}.',{p:op,a:abN('bodyguard')}):L.t==='revive'?tx('{p} brought back a {x}.',{p:op,x:pcL(L.pt)}):tx('{p} placed a duck.',{p:op});sfxAt(AB_FX[L.t].hit,L.t==='duck'?'duck':'move')}
   const quiet=!L.t||/^draw(Offer|No)$/.test(L.t);
   if(mine&&quiet)G.note='';
   if((!mine&&!quiet)||JSON.stringify(m.state.board)!==JSON.stringify(G.e.board)||m.state.turn!==G.e.turn){G.e=m.state;G.sel=null;G.mv=[];G.pick=null}

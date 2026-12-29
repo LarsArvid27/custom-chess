@@ -14,3 +14,9 @@ Mixed from "Impact Sounds" by Kenney (www.kenney.nl): impactMetal_medium_000, im
 impactGlass_heavy_001, impactGlass_heavy_004, impactGlass_medium_002, impactPunch_heavy_000, and "Interface Sounds" by Kenney: glass_002.
 License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
 Changes: pitched, filtered, timed to the animation and mixed with sounds made in code (whooshes, swell, booms, rumble, brass fanfare and chord), saved as MP3.
+
+duck-quack-0.mp3 (the Duck ability)
+From the npm package "game-sound-effects" by Chris Wu, file public/sounds/freesound/duck-1.mp3: a Freesound (freesound.org) recording
+that came through the FSD50K dataset (zenodo.org/records/4060432). The package does not name the person who recorded it.
+License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Changes: silence cut, shortened to 0.2 s with a fade, saved as MP3.
