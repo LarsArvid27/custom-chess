@@ -16,29 +16,7 @@ License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zer
 Changes: pitched, filtered, timed to the animation and mixed with sounds made in code (whooshes, swell, booms, rumble, brass fanfare and chord), saved as MP3.
 
 duck-quack-0.mp3 (the Duck ability)
-From the sound "duck/quack" of earshot by Leon Lin (github.com/Leonxlnx/earshot), which is made from the recording
-"Sound of a Duck" by florianreichelt (freesound.org/people/florianreichelt/sounds/448208/).
-License of the recording: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
-Changes: silence cut, played a little lower, deep rumble removed, volume evened out, saved as MP3.
-License of earshot:
-  MIT License
-
-  Copyright (c) 2026 Leon Lin
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in all
-  copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-  SOFTWARE.
+From the npm package "game-sound-effects" by Chris Wu, file public/sounds/freesound/duck-1.mp3: a Freesound (freesound.org) recording
+that came through the FSD50K dataset (zenodo.org/records/4060432). The package does not name the person who recorded it.
+License: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Changes: silence cut, shortened to 0.2 s with a fade, saved as MP3.
