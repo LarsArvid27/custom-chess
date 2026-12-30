@@ -435,8 +435,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .bot .bart{width:84px;height:84px}
 .bn{display:grid;line-height:1.2}.bn b{font:800 16px Rubik,var(--xf),sans-serif}.bn small,.bt{color:var(--mute);font-size:13px}
 .bart{display:block;flex:none;width:30px;height:30px;border-radius:50%}
-/* 3D bot portrait: the picture is bigger than its round frame, so a hat or crown can stick out at the top */
-.bart.b3{position:relative;overflow:visible;border-radius:50%!important}.bart.b3>img{position:absolute!important;left:-15%!important;top:-22.5%!important;width:130%!important;height:130%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;background:none!important;object-fit:fill!important;pointer-events:none}
+/* Bot portrait: the picture is bigger than its round frame, so a hat or crown can stick out at the top */
+.bart.bp{position:relative;overflow:visible;border-radius:50%!important}.bart.bp>img{position:absolute!important;left:-15%!important;top:-22.5%!important;width:130%!important;height:130%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;background:none!important;object-fit:fill!important;pointer-events:none}
 .tile .bart{width:34px;height:34px}
 .bsh{display:flex;align-items:center;gap:14px;margin-bottom:10px}.bsh .bart{width:72px;height:72px}
 .bots.boss .bot{background:linear-gradient(#3a4733,#262f21);border-color:#f6bd3c}
@@ -2129,12 +2129,12 @@ function botArmyFor(b,gm=S.prof.gm){
   a.abil=botAbils(3,room,abCost(b.abil)<=room&&Math.random()<.6?b.abil:null);
   return gm==='mayhem'?mayhemize(a,b):a}
 /*@end*/
-/* Bot portraits: 3D pictures in art/bots/<bot id>.webp. The round frame is 640 of the picture's 832 parts,
-   so hats, crowns and horns can stick out over the frame (see .bart.b3 in the style sheet). */
-const BOT3D=new Set(['puddles','waddles','mallard','bill','quackmate','duckling','fred','zoo','sarge','bee','fish']);
+/* Bot portraits: cartoon pictures in art/bots/<bot id>.webp. The round frame is 640 of the picture's 832 parts,
+   so hats, crowns and horns can stick out over the frame (see .bart.bp in the style sheet). */
+const BOTPICS=new Set(['puddles','waddles','mallard','bill','quackmate','duckling','fred','zoo','sarge','bee','fish']);
 const botPicSrc=id=>`art/bots/${id}.webp`;
 /* Loaded a moment after the start, so the Bots tab opens with all its pictures. */
-setTimeout(()=>{for(const id of BOT3D)new Image().src=botPicSrc(id)},2500);
+setTimeout(()=>{for(const id of BOTPICS)new Image().src=botPicSrc(id)},2500);
 let botPicN=0;
 /* Online fill-in bots: Lars's own duck drawing (Ducks.ai) in a random body colour, wearing 0 to 3 random things.
    DUCKART holds the layers in drawing order, on an 800x800 page; @b and @l are the body colour and its outline.
@@ -2175,7 +2175,7 @@ function botArt(b){
   if(b.kind==='net')return avBox(b);
   const up=loadBotArt()[b.id];
   if(up)return `<svg class="bart" viewBox="0 0 100 100"><defs><clipPath id="bc-${b.id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><image href="${up}" width="100" height="100" clip-path="url(#bc-${b.id})" preserveAspectRatio="xMidYMid slice"/></svg>`;
-  if(BOT3D.has(b.id))return `<span class="bart b3"><img src="${botPicSrc(b.id)}" alt="" draggable="false" decoding="sync"></span>`;
+  if(BOTPICS.has(b.id))return `<span class="bart bp"><img src="${botPicSrc(b.id)}" alt="" draggable="false" decoding="sync"></span>`;
   if(b.kind==='char'){
     const extra=b.id==='fred'?'<path d="M76 30c-4 7-4 11 0 13 4-2 4-6 0-13zM84 46c-3 5-3 8 0 9 3-1 3-4 0-9z" fill="#dff1ff" stroke="#3b6f96" stroke-width="1.5"/>':b.id==='sarge'?'<path d="M70 74l8-6 8 6M70 82l8-6 8 6" stroke="#2a1d17" stroke-width="3" fill="none"/>':b.id==='bee'?'<path d="M0 30h100M0 46h100M0 62h100" stroke="#2a1d17" stroke-width="5" opacity=".18"/>':'<circle cx="80" cy="26" r="7" fill="#f6bd3c"/>';
     return `<svg class="bart" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${b.bg}"/>${extra}<use href="#p-${b.piece}" x="18" y="14" width="64" height="64" style="--pf:#fbf7f1;--ps:#2a1d17;--pd:#2a1d17"/></svg>`}
@@ -2469,7 +2469,7 @@ function applyTheme(){const e=document.getElementById('arcade'),t=curTheme(),id=
   e.textContent=T?recol(AR0,T,id):AR0;
   let st=document.getElementById('themeStyle');if(!st){st=document.createElement('style');st.id='themeStyle'}e.after(st);
   st.textContent=T?thBase(T)+T.css.replaceAll('.CARD',ACARD):'';document.documentElement.dataset.theme=id;
-  if(old!==ART_DIR){document.querySelectorAll('img[src^="art/"]:not(.thp img,.thbig img,.b3 img)').forEach(i=>{i.src=ART_DIR+i.getAttribute('src').split('/').pop()})}}
+  if(old!==ART_DIR){document.querySelectorAll('img[src^="art/"]:not(.thp img,.thbig img,.bp img)').forEach(i=>{i.src=ART_DIR+i.getAttribute('src').split('/').pop()})}}
 /* the end of the page calls this, right after the arcade style sheet has arrived */
 window.kbTheme=()=>{if(S)applyTheme()};
 /* Piece art: the RhosGFX set (CC0, public domain, rhosgfx.itch.io). Giraffe, Soldier, Bomb (X), Archbishop (A), Chancellor (C), Lancer (L), Dragon (D) and Duck (U) drawn for Kingbreak in the same style.
@@ -4752,7 +4752,7 @@ body[data-scr=home] .wrap{padding:2px 0 10px;overflow-x:hidden}
 .orbs{position:absolute;top:10px;display:grid;gap:18px;z-index:3}.orbs.l{left:10px}.orbs.r{right:10px}
 .ob{position:relative;width:64px;height:78px;border:0;background:none;padding:0;cursor:pointer;display:grid;justify-items:center;align-content:start}
 .ob::before{content:"";width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#4fd8ff 0 52%,#1b9fe6 53%);box-shadow:0 0 0 3px #0d5fa6,0 0 0 5px var(--ol),0 6px 0 4px rgba(24,4,40,.4),inset 0 3px 0 rgba(255,255,255,.5)}
-.ob img,.ob .bart{position:absolute;top:0;left:3px;width:58px;height:58px;filter:drop-shadow(0 3px 0 rgba(8,40,90,.45))}/* .ob places it itself */.ob .bart.b3{position:absolute}.ob .bart{left:5px;top:4px;width:54px;height:54px;filter:none}
+.ob img,.ob .bart{position:absolute;top:0;left:3px;width:58px;height:58px;filter:drop-shadow(0 3px 0 rgba(8,40,90,.45))}/* .ob places it itself */.ob .bart.bp{position:absolute}.ob .bart{left:5px;top:4px;width:54px;height:54px;filter:none}
 .ob span{margin-top:-10px;font-size:13px;white-space:nowrap;position:relative}.ob:active{transform:scale(.92)}
 .fight{flex:none;margin:6px auto 0;width:calc(100% - 24px);max-width:430px;display:grid;grid-template-columns:84px 1fr 84px;gap:8px;align-items:stretch;background:var(--plate);border-radius:20px;padding:9px;box-shadow:inset 0 3px 0 rgba(0,0,0,.25),0 2px 0 rgba(255,255,255,.12)}
 .battle{border:0;cursor:pointer;border-radius:16px;min-height:86px;padding:0 14px 8px;background:radial-gradient(circle at 96% 10%,rgba(255,255,255,.95) 0 5px,transparent 6px),linear-gradient(#ffd23a,#ffbd12 60%,#ffb200);box-shadow:0 0 0 3px var(--ol),inset 0 4px 0 rgba(255,255,255,.7),inset 0 -10px 0 var(--y3),0 6px 0 3px rgba(24,4,40,.5);color:#fff}
