@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Stats · Kingbreak</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!-- Private stats page. There are no numbers in this file: they come from the database function admin_stats,
+     which answers only an admin account. Anyone else who opens this page sees only a short message. -->
+<style>
+:root{color-scheme:dark;--bg:#1c0a33;--card:#2b1450;--line:#4a2f7d;--ink:#fff;--mute:#cfc4ff;--gold:#ffc425;--s1:#338ced;--s2:#e76624}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font:400 30px/1.1 "Lilita One",system-ui,sans-serif;margin:0;flex:1}
+h2{font-size:17px;margin:0}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-weight:600;font-size:15px;line-height:1;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1c0a33}
+.btn:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.hero{display:flex;align-items:flex-end;gap:8px 24px;flex-wrap:wrap;margin-bottom:12px}
+.hero b{display:block;font-size:60px;line-height:1;font-weight:600}
+.hero p{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.tile b{display:block;font-size:30px;line-height:1.15;font-weight:600}
+.mute{color:var(--mute);font-size:14px}
+.chart{margin-bottom:12px}
+.key{display:flex;gap:4px 16px;flex-wrap:wrap;margin:6px 0 0;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;height:190px;margin-top:10px;overflow:visible}
+svg text{fill:var(--mute);font-size:12px}
+.slot{fill:transparent;outline:none}
+.slot:hover,.slot:focus{fill:rgba(255,255,255,.1)}
+#tip{position:fixed;z-index:5;pointer-events:none;background:#12041f;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
+#tip b{font-size:16px}
+#tip i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:4px}
+details{margin-bottom:12px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:right}
+th{font-weight:600;color:var(--mute);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+#msg p{margin:0 0 14px}
+@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr}.hero b{font-size:52px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Kingbreak stats</h1><button class="btn" id="again" hidden>Refresh</button><a class="btn" href="./">Back to the game</a></header>
+<div class="card" id="msg" role="status"><p id="msgT">Loading…</p><a class="btn pri" id="msgA" href="./" hidden>Open the game</a></div>
+<div id="out" hidden>
+<section class="card hero"><p><span class="mute">Players with an account</span><b id="users"></b></p><p class="mute" id="usersN"></p></section>
+<section class="tiles" id="tiles"></section>
+<section class="card chart"><h2>New sign-ups per day</h2><div id="c1"></div></section>
+<section class="card chart"><h2>Online matches per day</h2><p class="key"><span><i style="background:var(--s1)"></i>Against a person</span><span><i style="background:var(--s2)"></i>Against a fill-in bot</span></p><div id="c2"></div></section>
+<details class="card"><summary>See the numbers as a table</summary><table><thead><tr><th>Day</th><th>Sign-ups</th><th>Against a person</th><th>Against a fill-in bot</th></tr></thead><tbody id="rows"></tbody></table></details>
+<p class="mute" id="foot"></p>
+</div>
+<div id="tip" hidden></div>
+</main>
+<script type="module">
+// The same public address and key as in index.html. They open nothing by themselves.
+const SB_URL='https://eydseutrzihmlvllopwh.supabase.co',SB_KEY='sb_publishable__Pv81AJg2Or8xO57bUkV-w_BxAE0fsV';
+const $=(id)=>document.getElementById(id),n=(x)=>Number(x).toLocaleString('en');
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,at={},txt)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;return e};
+const h=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const day=(d,o={day:'numeric',month:'short'})=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+const slow=(p,ms=15000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),ms))]);
+let sb=null,DATA=null,busy=false;
+
+function say(text,link){$('msgT').textContent=text;$('msgA').hidden=!link;$('msg').hidden=false}
+
+async function load(){
+  if(busy)return;busy=true;$('again').disabled=true;
+  try{
+    if(!sb){const{createClient}=await slow(import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'));
+      sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
+    const{data:{session}}=await slow(sb.auth.getSession());
+    if(!session){hide();say('Sign in to the game first, then open this page again.',true);return}
+    let tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){}
+    const{data,error}=await slow(sb.rpc('admin_stats',{p_tz:tz}));
+    if(error)throw error;
+    DATA=data;$('msg').hidden=true;$('out').hidden=false;$('again').hidden=false;draw();
+    $('foot').textContent='Updated at '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'. Days are in your time zone ('+data.zone+'). Your own and test accounts count too. People who play without signing in, and accounts that were deleted, do not.';
+  }catch(e){const m=(e&&e.message||'')+'';
+    if(/private/i.test(m)){hide();say('This page is private.',true)}
+    else if(e&&e.code==='PGRST202'||/could not find the function/i.test(m)){hide();say('Run stats.sql in Supabase first, then refresh this page.')}
+    else if(/jwt|session/i.test(m)){hide();say('Your sign-in has expired. Sign in to the game again, then open this page.',true)}
+    else{say("We couldn't get the numbers. Check your connection and press Refresh.");$('again').hidden=false}
+  }finally{busy=false;$('again').disabled=false}
+}
+function hide(){DATA=null;$('out').hidden=true;$('again').hidden=true}
+
+function draw(){const D=DATA,A=D.days,sum=(k,c)=>A.slice(-c).reduce((t,x)=>t+x[k],0),m=(c)=>sum('h',c)+sum('b',c);
+  $('users').textContent=n(D.users);
+  $('usersN').textContent=`${n(D.played)} have finished at least one game`+(D.unconfirmed?` · ${n(D.unconfirmed)} have not confirmed their email`:'');
+  const T=[['New today',sum('s',1),`${n(sum('s',7))} in the last 7 days`],
+    ['Online now',D.online,`${n(D.active_1)} in the last 24 hours, ${n(D.active_7)} in 7 days`],
+    ['Online matches',D.matches,`${n(m(1))} today, ${n(m(7))} in the last 7 days. ${n(D.matches_h)} in total against a person`],
+    ['Games in the Bots tab',D.bot_games,'In total, by players with an account']];
+  $('tiles').replaceChildren(...T.map(([a,b,c])=>{const t=h('div','card tile');t.append(h('span','mute',a),h('b','',n(b)),h('span','mute',c));return t}));
+  chart($('c1'),A,[['s','Sign-ups','var(--s1)']]);
+  chart($('c2'),A,[['h','Against a person','var(--s1)'],['b','Against a fill-in bot','var(--s2)']]);
+  $('rows').replaceChildren(...A.slice().reverse().map(x=>{const r=h('tr');r.append(h('td','',day(x.d)),h('td','',n(x.s)),h('td','',n(x.h)),h('td','',n(x.b)));return r}));
+}
+
+// Bars, one for each day. Two series are stacked with a small gap between them.
+function chart(box,A,S){
+  const W=box.clientWidth||600,H=190,top=16,bot=24,tot=A.map(x=>S.reduce((t,s)=>t+x[s[0]],0)),max=Math.max(...tot);
+  const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000,20000,50000,100000].find(s=>s*4>=max)||Math.ceil(max/4);
+  const hi=Math.max(step,Math.ceil(max/step)*step),L=12+n(hi).length*7,w=(W-L)/A.length,bw=Math.min(24,Math.max(3,w-2)),y=(v)=>H-bot-v/hi*(H-bot-top);
+  const g=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':S.map(s=>s[1]).join(' and ')+' per day, last 30 days'});
+  for(let v=0;v<=hi;v+=step){g.append(el('line',{x1:L,x2:W,y1:y(v),y2:y(v),stroke:'var(--line)'}),el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},n(v)))}
+  const every=W<500?7:4;
+  A.forEach((x,i)=>{const X=L+i*w+(w-bw)/2;let base=0;const on=S.filter(s=>x[s[0]]>0);
+    on.forEach((s,k)=>{const y0=y(base)-(k?2:0),y1=Math.min(y(base+x[s[0]]),y0-1),r=k===on.length-1?Math.min(4,bw/2,y0-y1):0;base+=x[s[0]];
+      g.append(el('path',{d:`M${X} ${y0}V${y1+r}Q${X} ${y1} ${X+r} ${y1}H${X+bw-r}Q${X+bw} ${y1} ${X+bw} ${y1+r}V${y0}Z`,fill:s[2]}))});
+    if((A.length-1-i)%every===0)g.append(el('text',{x:Math.min(L+i*w+w/2,W),y:H-6,'text-anchor':i===A.length-1?'end':'middle'},i===A.length-1?'Today':day(x.d)));
+    const hit=el('rect',{class:'slot',x:L+i*w,y:top,width:w,height:H-bot-top,tabindex:0,role:'img','aria-label':day(x.d)+': '+S.map(s=>x[s[0]]+' '+s[1].toLowerCase()).join(', ')});
+    const show=()=>{const t=$('tip');t.replaceChildren(h('div','mute',day(x.d,{weekday:'short',day:'numeric',month:'short'})),...S.map(s=>{const r=h('div'),k=h('i');k.style.background=s[2];r.append(k,h('b','',n(x[s[0]])),' '+s[1].toLowerCase());return r}));
+      t.hidden=false;const b=hit.getBoundingClientRect(),q=t.getBoundingClientRect();t.style.left=Math.max(8,Math.min(innerWidth-q.width-8,b.left+b.width/2-q.width/2))+'px';t.style.top=Math.max(8,b.top-q.height-6)+'px'};
+    const off=()=>{$('tip').hidden=true};
+    hit.addEventListener('pointerenter',show);hit.addEventListener('pointerleave',off);hit.addEventListener('focus',show);hit.addEventListener('blur',off);
+    g.append(hit)});
+  if(!max)g.append(el('text',{x:(W+L)/2,y:H/2,'text-anchor':'middle'},'Nothing in the last 30 days'));
+  box.replaceChildren(g)}
+
+$('again').addEventListener('click',load);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DATA)load()});
+addEventListener('scroll',()=>{$('tip').hidden=true},{passive:true});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(DATA)draw()},150)});
+load();
+</script>
+</body>
+</html>
